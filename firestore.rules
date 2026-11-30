@@ -374,6 +374,31 @@ service cloud.firestore {
     // ---- renamed labels and the company stamp: everyone reads, the system admin (or general manager) writes ----
     match /config/labels { allow read: if valid(); allow write: if isAdmin(); }
     match /config/companyStamp { allow read: if valid(); allow write: if isAdmin() && request.resource.data.data is string && request.resource.data.data.size() < 400000; allow delete: if isAdmin(); }
+    // ---- branch cash custody: cash in from closings and the cashier; the branch clears it; finance approves ----
+    match /config/branchCfg { allow read: if valid(); allow write: if isAdmin(); }
+    match /bcash/{id} {
+      allow read: if isMgr() || isRole('finance') || posOwn(resource.data.branch);
+      allow create, update: if posOwn(request.resource.data.branch) && request.resource.data.kind == 'in' && request.resource.data.status == 'approved';
+      allow create: if brOwn(request.resource.data.branch) && request.resource.data.kind in ['handover', 'transfer', 'pay'] && request.resource.data.status == 'pending';
+      allow update: if isRole('finance') && resource.data.status == 'pending' && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'decidedAt', 'decidedBy', 'decNote', 'expense']);
+      match /photos/{p} {
+        allow read: if isMgr() || isRole('finance') || brOwn(resource.data.branch);
+        allow create: if brOwn(request.resource.data.branch);
+      }
+    }
+    // ---- branch logs: cancelled orders, temperatures, cleaning ----
+    match /config/branchLogs { allow read: if valid(); allow write: if isMgr(); }
+    match /blogs/{id} { allow read: if isMgr() || brOwn(resource.data.branch); allow create, update: if brOwn(request.resource.data.branch); }
+    // ---- excuses for lateness and absence: the branch sends, HR decides ----
+    match /excuses/{id} {
+      allow read: if isRole('hr') || isMgr() || brOwn(resource.data.branch);
+      allow create: if brOwn(request.resource.data.branch) && request.resource.data.status == 'pending';
+      allow update: if isRole('hr');
+      match /photos/{p} {
+        allow read: if isRole('hr') || brOwn(resource.data.branch);
+        allow create: if brOwn(request.resource.data.branch);
+      }
+    }
     // ---- the weekly backup note: the general manager ----
     match /config/backup { allow read, write: if isRole('owner'); }
     match /config/supList { allow read: if valid(); allow write: if isRole('finance'); }
@@ -417,7 +442,9 @@ service cloud.firestore {
       allow create: if isMgr() || brOwn(request.resource.data.branch);
     }
     match /bcounts/{id} {
-      allow read: if isMgr() || brOwn(resource.data.branch);
+      // finance reads the monthly counts and marks them matched
+      allow read: if isMgr() || brOwn(resource.data.branch) || (isRole('finance') && resource.data.get('monthly', false) == true);
+      allow update: if isRole('finance') && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['finOk', 'finAt', 'finBy']);
       allow create: if isMgr() || brOwn(request.resource.data.branch);
     }
     // ---- correspondence: only the parties of a thread (hr, ops, fin, gm, br:<branch>) ----

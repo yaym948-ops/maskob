@@ -284,7 +284,7 @@ test('finance department: expenses, supplier invoice paid by voucher, monthly su
   await d.signIn('6060');
   assert.equal(w.eval('S.role'), 'finance');
   const tabs = [...w.document.querySelectorAll('#tabsIn [data-act="tab"]')].map((b) => b.dataset.k);
-  assert.deepEqual(tabs, ['fsum', 'expenses', 'apps', 'payroll', 'vouchers', 'advances', 'assets', 'cash', 'close', 'comply', 'supinv', 'suppliers', 'supst', 'costs', 'poMatch', 'pnl', 'be', 'kpi', 'salesAll', 'menuEng', 'pcost', 'warn', 'offers', 'guide', 'archive', 'mail']);
+  assert.deepEqual(tabs, ['fsum', 'expenses', 'apps', 'payroll', 'vouchers', 'advances', 'assets', 'cash', 'close', 'comply', 'custodyAll', 'supinv', 'suppliers', 'supst', 'costs', 'poMatch', 'mcounts', 'pnl', 'be', 'kpi', 'salesAll', 'menuEng', 'pcost', 'warn', 'offers', 'guide', 'archive', 'mail']);
   // money, purchases and reports each sit in one group of the side menu, closed until opened
   assert.deepEqual([...w.document.querySelectorAll('#tabsIn [data-act="navGrp"]')].map((b) => b.dataset.g), ['money', 'buy', 'rep']);
   const sub = () => w.document.querySelector('#tabsIn [data-act="navGrp"][data-g="rep"]').nextElementSibling;
@@ -550,7 +550,7 @@ test('attached photos: kept with an expense, removed again, required with the da
   d.click('[data-act="tab"][data-k="sales"]');
   const day = w.eval('dayKey(Date.now())'), sid = 'القطيف_' + day;
   w.eval('MEMSET')('sales', []); w.eval('xLoadDemo()'); S.dsr = null; w.eval('render()'); await sleep(50);
-  d.setVal('dsr-a-cash_pm', '5000'); d.setVal('dsr-f-cash_pm', '5000');
+  d.setVal('dsr-a-cash_am', '5000'); d.setVal('dsr-f-cash_am', '5000');
   assert.ok(w.document.querySelector('.ph-block.need'), 'photo asked for');
   d.click('[data-act="dsrSave"]'); await sleep(200);
   assert.equal(w.eval('S.sales').filter((r) => r.id === sid).length, 0, 'not saved without a photo');
@@ -1388,4 +1388,42 @@ test('batch 1: renamed labels, account page/branch limits, new expense type, sig
   assert.equal(w.eval('S.branches').join(), all.join());
   d.setVal('ownerView', 'dash'); await sleep(200);
   assert.ok(w.document.querySelector('.dash-kpi'), 'the general manager first page shows the indicators');
+});
+
+test('batch 2: cash custody (closing in, invoice paid out, finance approves into expense), branch logs, excuses, monthly count', async () => {
+  const d = driver(w), S = w.eval('S'), b = w.eval('S.branches')[0], today = w.eval('dayKey(Date.now())');
+  for (const k of ['bcash', 'blogs', 'excuses', 'expenses']) w.eval('MEMSET')(k, []);
+  w.eval('MEMSET')('branchCfg', { custodyPay: true });
+  await d.signIn('9191'); d.setVal('ownerBranch', 'branch:' + b); await sleep(200);
+  await w.eval('bcIn')(b, today, 900, 'dsr'); await w.eval('bcIn')(b, today, 300, 'pos');
+  assert.equal(w.eval('bcBal')(b).bal, 900, 'the closing wins over the cashier for the same day');
+  d.click('[data-act="tab"][data-k="custody2"]'); d.click('[data-act="bcNew"][data-k="pay"]'); await sleep(20);
+  d.setVal('hr-amount', '120'); d.setVal('hr-payee', 'محل الثلج');
+  d.click('[data-act="bcSend"]'); await sleep(100);
+  assert.equal(w.eval('S.bcash').filter((x) => x.kind === 'pay').length, 0, 'invoice photo required');
+  w.eval('phEnsure')('bcash', null, { branch: b }).list.push({ pid: 'p0', data: 'data:image/jpeg;base64,/9j/Q', saved: false });
+  d.click('[data-act="bcSend"]'); await sleep(300);
+  assert.equal(w.eval('bcBal')(b).avail, 780, '900 − 120 pending');
+  // finance approves: a branch expense appears
+  d.setVal('ownerView', 'finance'); await sleep(200);
+  d.click('[data-act="tab"][data-k="custodyAll"]'); d.click('[data-act="bcOpen"]'); await sleep(20);
+  d.click('[data-act="bcDecide"][data-k="approved"]'); await sleep(400);
+  const ex = w.eval('MEM')('expenses').find((e) => e.payee === 'محل الثلج');
+  assert.ok(ex && ex.place === b && ex.amount === 120, 'expense recorded for the branch');
+  assert.equal(w.eval('bcBal')(b).bal, 780);
+  // branch logs: a fridge out of range is flagged, missed times counted
+  d.setVal('ownerBranch', 'branch:' + b); await sleep(200);
+  d.click('[data-act="tab"][data-k="blogs"]');
+  const inp = w.document.querySelector('[data-in="blTemp"][data-d="f1"]'); inp.value = '9';
+  d.click('[data-act="blTempSave"]'); await sleep(200);
+  assert.equal(w.eval('S.blogs').find((x) => x.device === 'f1').ok, false, '9° in a 1–5° fridge');
+  // an excuse goes to HR
+  const st = w.eval('MEM')('staff'); w.eval('MEMSET')('staff', st.filter((x) => x.id !== 'sx').concat([{ id: 'sx', branch: b, name: 'سالم', active: true }])); w.eval('xLoadDemo()');
+  d.click('[data-act="tab"][data-k="excuses"]'); d.click('[data-act="exNewX"]'); await sleep(20);
+  d.setVal('hr-staffId', 'sx'); d.setVal('hr-reason', 'موعد مستشفى'); d.click('[data-act="exSendX"]'); await sleep(200);
+  d.setVal('ownerView', 'hr'); await sleep(200);
+  assert.equal(w.eval('S.excuses').filter((x) => x.status === 'pending').length, 1, 'HR sees the excuse');
+  // the purchase order message is a checklist
+  assert.ok(w.eval('poWaText')({ num: 'P1', branch: b, lines: [{ name: 'حليب', qty: 2, unit: 'كرتون' }] }).includes('☐ حليب'));
+  d.setVal('ownerView', 'dash'); await sleep(200);
 });

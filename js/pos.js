@@ -195,7 +195,8 @@ async function posFeed(sh){const b=sh.branch,orders=(S.posOrders||[]).filter(o=>
     if(S.fb){const s=await db.doc('sales/'+id).get();old=s.exists?s.data():null}else old=MEM('sales').find(r=>r.id===id)||null;
     const pos0=(old&&old.pos)||{total:0,n:0,m:{}},pos={total:posR2((+pos0.total||0)+x.total),n:(+pos0.n||0)+x.n,m:Object.assign({},pos0.m||{})};Object.keys(x.m).forEach(k=>pos.m[k]=posR2((+pos.m[k]||0)+x.m[k]));
     const data=old&&old.dsr?{pos}:{branch:b,date:d,sales:pos.total,invoices:pos.n,src:'pos',pos,at:nowIso()};
-    if(S.fb){if(old)await db.doc('sales/'+id).update(data);else await db.doc('sales/'+id).set(data)}else MEMSET('sales',MEM('sales').filter(r=>r.id!==id).concat([Object.assign({},old||{},data,{id})]))}
+    if(S.fb){if(old)await db.doc('sales/'+id).update(data);else await db.doc('sales/'+id).set(data)}else MEMSET('sales',MEM('sales').filter(r=>r.id!==id).concat([Object.assign({},old||{},data,{id})]))
+    {const cid=(payMethods().find(m=>m.kind==='cash')||{}).id;if(cid&&x.m[cid]&&typeof bcIn==='function')await bcIn(b,d,x.m[cid],'pos').catch(()=>{})}}
   /* 2. item sales of the month (menu engineering) and 3. stock */
   const months={};orders.forEach(o=>{const mk=o.day.slice(0,7),q=months[mk]||(months[mk]={});o.lines.forEach(l=>{q[l.pid]=(q[l.pid]||0)+(+l.qty||0)})});
   for(const mk of Object.keys(months)){const id=b+'_'+mk;let doc=null;

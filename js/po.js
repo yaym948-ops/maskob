@@ -19,7 +19,7 @@ function poLastPrice(p,l){const key=l.item||poLineName(l);let best=null;
   (S.pos||[]).filter(x=>x.id!==p.id&&(x.supplierId?x.supplierId===p.supplierId:x.supplier===p.supplier)&&['approved','received','matched'].includes(x.status)&&String(x.at)<String(p.at||'9'))
     .forEach(x=>(x.lines||[]).forEach(y=>{if((y.item||poLineName(y))===key&&+y.price>0&&(!best||String(x.at)>best.at))best={at:String(x.at),price:+y.price}}));return best}
 function poRises(p){return(p.lines||[]).map(l=>{const b=poLastPrice(p,l);return b&&+l.price>b.price?{l,from:b.price,to:+l.price,pct:(+l.price-b.price)/b.price*100}:null}).filter(Boolean)}
-function poWaText(p){return[t('po_waHead',{n:p.num||'',b:p.branch}),...(p.lines||[]).map((l,i)=>`${i+1}. ${poLineName(l)} — ${invFmt(l.qty)} ${poLineUnit(l)}`),p.note?t('po_note')+': '+p.note:''].filter(Boolean).join('\n')}
+function poWaText(p){return[t('po_waHead',{n:p.num||'',b:p.branch}),...(p.lines||[]).map(l=>`☐ ${poLineName(l)} — ${invFmt(l.qty)} ${poLineUnit(l)}`),p.note?t('po_note')+': '+p.note:''].filter(Boolean).join('\n')}
 const poWaLink=p=>{const ph=typeof vsWaPhone==='function'?vsWaPhone(p.phone):'';return'https://wa.me/'+(ph||'')+'?text='+encodeURIComponent(poWaText(p))};
 
 function poLoadDemo(){const L=MEM('pos');S.pos=S.role==='branch'?L.filter(x=>x.branch===S.branch):['manager','finance'].includes(S.role)?L:[];const c=MEM('supList');S.supList=c&&!Array.isArray(c)?c:{}}

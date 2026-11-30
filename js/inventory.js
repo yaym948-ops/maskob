@@ -92,7 +92,7 @@ function invCountView(){
   const hv=typeof svHv==='function'?svHv():[],rows=ids.filter(id=>!S.countHvOnly||hv.includes(id)).map(invItem).sort((a,c)=>a.name.localeCompare(c.name,'ar'));
   const last=[...(S.bcounts||[])].sort((a,c)=>String(c.at).localeCompare(String(a.at)));
   return`<div class="row" style="justify-content:space-between"><h2>${t('tab_count')}</h2><button class="btn btn-sun" data-act="countSave" ${S.busy?'disabled':''}>${t('inv_countSave')}</button></div>
-  <p class="hint">${esc(t('inv_countHint'))}</p>${hv.length?`<div class="filters"><button class="chip" aria-pressed="${!!S.countHvOnly}" data-act="countHv">★ ${esc(t('sv_hvDaily',{n:hv.length}))}${typeof svHvDue==='function'&&svHvDue()?` <span class="badge num late">${svHvDue()}</span>`:''}</button></div>`:''}
+  <p class="hint">${esc(t('inv_countHint'))}</p>${typeof mcMonth==='function'&&mcMonth()?`<label class="row box" style="gap:8px"><input type="checkbox" id="cntMonthly" ${S.cntMonthly!==false?'checked':''} style="width:20px;height:20px"><span>${esc(t('mc_this',{m:mcMonth()}))}${mcDone(S.branch,mcMonth())?' · '+esc(t('mc_done')):''}</span></label>`:''}${hv.length?`<div class="filters"><button class="chip" aria-pressed="${!!S.countHvOnly}" data-act="countHv">★ ${esc(t('sv_hvDaily',{n:hv.length}))}${typeof svHvDue==='function'&&svHvDue()?` <span class="badge num late">${svHvDue()}</span>`:''}</button></div>`:''}
   <div class="scroll"><table class="tbl fn-tbl"><thead><tr><th>${t('inv_item')}</th><th>${t('inv_expected')}</th><th>${t('inv_counted')}</th><th>${t('inv_used')}</th></tr></thead><tbody>
   ${rows.length?rows.map(x=>{const exp=+st[x.id]||0,v=d[x.id],df=v!=null&&v!==''?Math.round((exp-(+v||0))*1000)/1000:null;
     return`<tr><td><b>${esc(x.name)}</b> <span class="hint">${esc(x.unit)}</span></td><td class="n">${esc(invFmt(exp))}</td>
@@ -179,7 +179,8 @@ Object.assign(A,{
     if(!lines.length){toast(t('inv_needCount'));return}
     const at=nowIso(),by=S.userName||roleL(S.realRole||S.role);
     guard(async()=>{
-      if(S.fb)await db.collection('bcounts').add({branch:b,at,by,lines});else MEMSET('bcounts',MEM('bcounts').concat([{id:'BC'+Date.now(),branch:b,at,by,lines}]));
+      const doc={branch:b,at,by,lines};if(typeof mcMonth==='function'&&mcMonth()&&S.cntMonthly!==false){doc.monthly=true;doc.month=mcMonth()}
+      if(S.fb)await db.collection('bcounts').add(doc);else MEMSET('bcounts',MEM('bcounts').concat([Object.assign({id:'BC'+Date.now()},doc)]));
       await bstockApply(b,lines.map(l=>[l.item,Math.round((l.counted-l.expected)*1000)/1000]),'count',t('tab_count'));
       S.countDraft={}},()=>t('inv_countSaved'))},
   rcTab(el){S.rcTab=el.dataset.k;render()},
@@ -223,3 +224,5 @@ document.addEventListener('change',ev=>{const el=ev.target;
   if(el.dataset&&(el.dataset.in==='rcF'&&el.dataset.f==='out'||el.dataset.in==='rcL'&&el.dataset.f==='item'))render();
   if(el.id==='prodMonth'&&/^[0-9]{4}-[0-9]{2}$/.test(el.value)){S.prodMonth=el.value;render()}
   if(el.id==='invBr'){S.invBr=el.value;render()}});
+
+document.addEventListener('change',ev=>{if(ev.target.id==='cntMonthly')S.cntMonthly=ev.target.checked});

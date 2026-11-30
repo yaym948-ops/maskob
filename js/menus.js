@@ -4,10 +4,10 @@
 const NAV_MAP={
   finance:{pnl:'rep',be:'rep',kpi:'rep',salesAll:'rep',menuEng:'rep',pcost:'rep',warn:'rep',offers:'rep',
     supinv:'buy',suppliers:'buy',supst:'buy',poMatch:'buy',costs:'buy',
-    expenses:'money',vouchers:'money',payroll:'money',advances:'money',apps:'money',cash:'money',close:'money',assets:'money',comply:'money'},
+    custodyAll:'money',mcounts:'buy',expenses:'money',vouchers:'money',payroll:'money',advances:'money',apps:'money',cash:'money',close:'money',assets:'money',comply:'money'},
   manager:{pending:'ord',all:'ord',poAll:'ord',report:'rep',salesAll:'rep',kpi:'rep',offers:'rep',
     stock:'inv',bstockAll:'inv',prodAll:'inv',recipes:'inv',stockVal:'inv',xferAll:'inv',
-    products:'menu',menuOff:'menu',menuEng:'menu',pcost:'menu',maintAll:'fol',visits:'fol',work:'fol'}};
+    products:'menu',menuOff:'menu',menuEng:'menu',pcost:'menu',maintAll:'fol',visits:'fol',work:'fol',blogsAll:'fol'}};
 const hiddenKey=()=>'mk.hidden.'+S.role;
 const hiddenTabs=()=>LS.get(hiddenKey(),[])||[];
 {const _tabs=tabsFor;

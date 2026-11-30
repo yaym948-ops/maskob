@@ -20,7 +20,7 @@ const DSR_SALES_KEYS=[...DSR_SHIFT_KEYS,...DSR_APPS];
 const DSR_KEYS=[...DSR_SALES_KEYS,...DSR_ADJ];
 const dsrNum=v=>{const n=parseFloat(String(v??'').replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/,/g,''));return isFinite(n)?Math.round(n*100)/100:0};
 const dsrHas=v=>v!==''&&v!=null;
-const dsrLabel=k=>{const m=k.match(/^(cash|mada|apple)_(am|pm)$/);return m?t('dsr_'+m[1])+' — '+t('dsr_'+m[2]):t('dsr_'+k)};
+const dsrLabel=k=>{const m=k.match(/^(cash|mada|apple)_(am|pm)$/);return m?(m[2]==='am'?t('dsr_'+m[1]):t('dsr_'+m[1])+' — '+t('dsr_pm')):t('dsr_'+k)};
 /* totals: the sum of the payments (END D.S.R), then less voids and discounts (TOTAL SALES) */
 function dsrTotals(D){
   const sum=(o,keys)=>keys.reduce((s,k)=>s+dsrNum(o&&o[k]),0),r2=x=>Math.round(x*100)/100;
@@ -262,8 +262,8 @@ function dsrTable(d,ro){
   const T=dsrTotals(d),sec=(l,keys)=>`<tr class="dsr-sec"><th colspan="4">${esc(t(l))}</th></tr>`+keys.map(k=>dsrRow(d,k,ro)).join('');
   const tot=(l,a,f,id)=>`<tr class="dsr-tot"><th scope="row">${esc(t(l))}</th><td class="n" id="${id}-a">${esc(sar2(a))}</td><td class="n" id="${id}-f">${esc(sar2(f))}</td><td class="n" id="${id}-d">${Math.round((a-f)*100)/100?esc(sar2(Math.round((a-f)*100)/100)):''}</td></tr>`;
   return`<div class="scroll"><table class="tbl dsr-tbl"><thead><tr><th>${t('dsr_details')}</th><th>${t('dsr_actual')}</th><th>${t('dsr_foodics')}</th><th>${t('dsr_diff')}</th></tr></thead><tbody>
-    ${sec('dsr_secCash',['cash_am','cash_pm'])}${tot('dsr_total',T.cashA,T.cashF,'dsr-tc')}
-    ${sec('dsr_secCard',['mada_am','mada_pm','apple_am','apple_pm'])}${tot('dsr_total',T.cardA,T.cardF,'dsr-tk')}
+    ${sec('dsr_secCash',['cash_am','cash_pm'].filter(k=>k.endsWith('_am')||dsrHas(d.a[k])||dsrHas(d.f[k])))}${tot('dsr_total',T.cashA,T.cashF,'dsr-tc')}
+    ${sec('dsr_secCard',['mada_am','mada_pm','apple_am','apple_pm'].filter(k=>k.endsWith('_am')||dsrHas(d.a[k])||dsrHas(d.f[k])))}${tot('dsr_total',T.cardA,T.cardF,'dsr-tk')}
     ${sec('dsr_secApps',DSR_APPS)}${tot('dsr_total',T.appsA,T.appsF,'dsr-tp')}
     ${tot('dsr_end',T.endA,T.endF,'dsr-te')}
     ${sec('dsr_secAdj',DSR_ADJ)}
@@ -277,7 +277,7 @@ function dsrForm(day,ex){
     <div class="row" style="justify-content:space-between;flex-wrap:wrap;gap:8px"><b class="dsr-h">${esc(t('dsr_title'))}</b>
       <label><span class="hint">${t('sl_day')}</span> <input class="field" type="date" id="slDay" value="${esc(day)}" max="${dayKey(Date.now())}" style="width:auto"></label></div>
     <p class="hint">${esc(t('dsr_hint'))}</p>
-    <div class="row dsr-scan">${DSR_SHIFTS.map(s=>`<label class="btn btn-navy rp-btn io-imp">${ic('camera')}${esc(t('dsr_scan_'+s))}<input type="file" class="dsr-scan-in" data-s="${s}" accept="image/*" capture="environment" aria-label="${esc(t('dsr_scan_'+s))}"></label>`).join('')}</div>
+    <div class="row dsr-scan">${DSR_SHIFTS.filter(s=>s==='am'||(d.fs&&d.fs.pm)).map(s=>`<label class="btn btn-navy rp-btn io-imp">${ic('camera')}${esc(t('dsr_scan_'+s))}<input type="file" class="dsr-scan-in" data-s="${s}" accept="image/*" capture="environment" aria-label="${esc(t('dsr_scan_'+s))}"></label>`).join('')}</div>
     <div class="row" style="gap:6px;flex-wrap:wrap;margin:6px 0">${tillNote('am')}${tillNote('pm')}</div>
     ${S.dsrText!=null&&S.dsrTextScore<4?`<details class="dsr-raw"><summary>${esc(t('dsr_rawShow'))}</summary><p class="hint">${esc(t('dsr_rawHint'))}</p><textarea class="field" rows="8" readonly dir="ltr">${esc(S.dsrText)}</textarea></details>`:''}
     ${dsrUnkBox(d)}
@@ -327,7 +327,7 @@ Object.assign(A,{
     const dsr={a:clean(d.a),f:clean(d.f),fs:d.fs,cashier:d.cashier,till:d.till,net:d.net??null,tax:d.tax??null};
     const data={branch:S.branch,date:day,sales:T.totF>0?T.totF:T.totA,invoices:Math.round(dsrNum(d.inv))||0,at:nowIso(),dsr,dsrA:T.totA,dsrF:T.totF,dsrDiff:T.diff};
     if(pn!=null)data.photos=pn;if(bn!=null)data.balPhotos=bn;
-    guard(async()=>{await X.put('sales',id,data);if(typeof phCommit==='function'){await phCommit('sales',id,id,S.branch);await phCommit('sales',id+DSR_BAL,id+DSR_BAL,S.branch)}S.dsr=null},()=>t('dsr_saved'));
+    guard(async()=>{await X.put('sales',id,data);if(typeof bcIn==='function')await bcIn(S.branch,day,T.cashA,'dsr').catch(()=>{});if(typeof phCommit==='function'){await phCommit('sales',id,id,S.branch);await phCommit('sales',id+DSR_BAL,id+DSR_BAL,S.branch)}S.dsr=null},()=>t('dsr_saved'));
   }
 });
 document.addEventListener('input',ev=>{const el=ev.target,k=el.dataset&&el.dataset.in;if(!S.dsr||!k)return;
