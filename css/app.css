@@ -934,3 +934,6 @@ body{background:var(--bg) var(--grad-page) fixed no-repeat;background-size:100% 
 
 .bp-cmd{background:#0b2545;color:#e8f0ff;border-radius:12px;padding:12px;font-size:12.5px;overflow:auto;white-space:pre;line-height:1.7;user-select:all}
 .bp-steps li{margin-bottom:4px}
+
+.dw-note{justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:8px}
+.bk-card{margin-top:14px}

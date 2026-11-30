@@ -147,7 +147,9 @@ async function ioRead(k,file){
   if(k==='sales'&&S.role==='manager'&&at.branch==null)imp.missing.push(t('r_branch'));
   if(k==='employees'&&at.name==null&&at.no==null&&at.idNo==null)imp.missing.push(t('hr_name'));
   if(imp.missing.length){imp.fatal=t('io_missing',{c:imp.missing.join('، ')});S.imp=imp;render();return}
-  const list=def.list().map(x=>Object.assign({},x));   // copies: nothing changes until the import is confirmed
+  /* sales: every record, not only the loaded months, so an old day is updated and not overwritten */
+  const all=k==='sales'&&S.fb&&S.role!=='branch'&&typeof dataAllSales==='function'?await dataAllSales():def.list();
+  const list=all.map(x=>Object.assign({},x));   // copies: nothing changes until the import is confirmed
   for(let i=hi+1;i<aoa.length;i++){
     const row=aoa[i];if(!row.some(v=>String(v).trim()!==''))continue;
     const r={},errs=[];

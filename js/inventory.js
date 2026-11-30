@@ -43,8 +43,8 @@ function invStart(u,onErr){if(!['branch','manager'].includes(S.role))return;
   if(S.role==='branch'){const b=S.branch;
     u.push(db.doc('bstock/'+b).onSnapshot(s=>{S.bstock={[b]:s.exists?(s.data().items||{}):{}};render()},onErr));
     for(const [col,key] of [['bmoves','bmoves'],['prods','prods'],['bcounts','bcounts']])list(db.collection(col).where('branch','==',b),key)}
-  else{list(db.collection('bmoves'),'bmoves');u.push(db.collection('bstock').onSnapshot(s=>{const m={};s.docs.forEach(d=>m[d.id]=d.data().items||{});S.bstock=m;render()},onErr));
-    for(const [col,key] of [['prods','prods'],['bcounts','bcounts']])list(db.collection(col),key)}}
+  else{const since=q=>typeof sinceQ==='function'?sinceQ(q,'at'):q;list(since(db.collection('bmoves')),'bmoves');u.push(db.collection('bstock').onSnapshot(s=>{const m={};s.docs.forEach(d=>m[d.id]=d.data().items||{});S.bstock=m;render()},onErr));
+    for(const [col,key] of [['prods','prods'],['bcounts','bcounts']])list(since(db.collection(col)),key)}}
 
 /* ---------- branch: stock ---------- */
 function invStockView(){

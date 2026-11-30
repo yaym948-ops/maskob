@@ -27,7 +27,7 @@ async function fxImport(file){await ensureXlsx();const wb=XLSX.read(await file.a
   if(!P.from||!P.to)throw new Error('range');
   const at=nowIso(),by=S.userName||roleL(S.realRole||S.role),unmatched=[];let n=0;
   for(const r of P.rows){const b=fxBranch(r.ref,r.name);if(!b){unmatched.push(r);if(P.from===P.to)continue}
-    if(P.from===P.to){const id=b+'_'+P.from,old=(S.sales||[]).find(x=>x.id===id);
+    if(P.from===P.to){const id=b+'_'+P.from,old=await fxOld(id);
       const data=old&&old.dsr?{foodics:r.f}:{branch:b,date:P.from,sales:r.f.netVat||r.f.gross||0,invoices:Math.round(r.f.orders||0),foodics:r.f,src:'foodics',at};
       if(S.fb){if(old)await db.doc('sales/'+id).update(data);else await db.doc('sales/'+id).set(data)}
       else MEMSET('sales',MEM('sales').filter(x=>x.id!==id).concat([Object.assign({},old||{},data,{id})]))}
@@ -35,6 +35,7 @@ async function fxImport(file){await ensureXlsx();const wb=XLSX.read(await file.a
       if(S.fb)await db.doc('fsales/'+id).set(data);else MEMSET('fsales',MEM('fsales').filter(x=>x.id!==id).concat([Object.assign({id},data)]))}
     if(b)n++}
   if(!S.fb)xLoadDemo();S.fxPending=unmatched.length?{P,rows:unmatched}:null;return{n,day:P.from===P.to,unmatched:unmatched.length}}
+async function fxOld(id){if(S.fb){const s=await db.doc('sales/'+id).get();return s.exists?Object.assign({id},s.data()):undefined}return(S.sales||[]).find(x=>x.id===id)}
 /* matching a Foodics period with the daily closings */
 function fxMatchRows(){return(S.fsales||[]).filter(x=>x.branch).map(x=>{const own=(S.sales||[]).filter(r=>r.branch===x.branch&&r.date>=x.from&&r.date<=x.to);
   const ours=own.reduce((s0,r)=>s0+(+r.sales||0),0),theirs=+x.f.netVat||0;return Object.assign({},x,{ours,theirs,days:own.length,diff:ours-theirs,pct:theirs?(ours-theirs)/theirs*100:null})})
@@ -46,7 +47,7 @@ function fxSection(){const L=fxMatchRows(),P=S.fxPending,fin=S.role==='finance';
     <div class="row" style="justify-content:flex-end;margin-top:8px"><button class="btn btn-sun rp-btn" data-act="fxMapSave">${t('fx_mapSave')}</button></div></div>`:''}
   ${fxPeriodTable()}
   ${L.length?`<h4 class="hr-sub">${t('fx_matchTitle')}</h4><div class="scroll"><table class="tbl fn-tbl"><thead><tr><th>${t('r_branch')}</th><th>${t('fx_period')}</th><th>${t('fx_theirs')}</th><th>${t('fx_ours')}</th><th>${t('fx_diff')}</th></tr></thead><tbody>
-  ${L.map(x=>`<tr><td><b>${esc(x.branch)}</b><div class="hint">${esc(x.name)}</div></td><td class="hint">${esc(x.from)} → ${esc(x.to)}<div>${esc(t('kp_days',{n:x.days}))}</div></td><td class="n">${esc(sar2(x.theirs))}</td><td class="n">${esc(sar2(x.ours))}</td>
+  ${L.map(x=>`<tr><td><b>${esc(x.branch)}</b><div class="hint">${esc(x.name)}</div></td><td class="hint">${esc(x.from)} → ${esc(x.to)}<div>${esc(t('kp_days',{n:x.days}))}</div></td><td class="n">${esc(sar2(x.theirs))}</td><td class="n">${typeof dataLimited==='function'&&dataLimited()&&x.from<dataFrom()?`<button class="btn btn-ghost rp-btn" data-act="dataLoad" data-k="${esc(x.from.slice(0,7))}">${t('dw_loadPeriod')}</button>`:esc(sar2(x.ours))}</td>
     <td class="n"><span class="kpi-v ${x.pct==null?'':Math.abs(x.pct)<=1?'ok':Math.abs(x.pct)<=3?'mid':'bad'}">${esc(sar2(x.diff))}${x.pct!=null?' ('+esc(sar2(x.pct))+'%)':''}</span></td></tr>`).join('')}</tbody></table></div>`:`<div class="empty">${esc(t('fx_none'))}</div>`}</div>`}
 /* export: our sales in the Foodics columns for the chosen month */
 function fxExportRows(mk){const vat=1+VAT_RATE/100;const R=S.branches.map(b=>{const L=(S.sales||[]).filter(r=>r.branch===b&&String(r.date).startsWith(mk));
@@ -66,7 +67,7 @@ Object.assign(A,{
     guard(async()=>{if(S.fb)await db.doc('config/foodicsMap').set({map});else MEMSET('foodicsMap',{map});S.foodicsMap={map};
       /* the rows just chosen are saved now */
       const keep=P.rows.filter((r,i)=>!sel[i]);for(const r of P.rows.filter((r,i)=>sel[i])){const b=map[r.ref||r.name];
-        if(P.P.from===P.P.to){const id=b+'_'+P.P.from,old=(S.sales||[]).find(x=>x.id===id),data=old&&old.dsr?{foodics:r.f}:{branch:b,date:P.P.from,sales:r.f.netVat||0,invoices:Math.round(r.f.orders||0),foodics:r.f,src:'foodics',at:nowIso()};
+        if(P.P.from===P.P.to){const id=b+'_'+P.P.from,old=await fxOld(id),data=old&&old.dsr?{foodics:r.f}:{branch:b,date:P.P.from,sales:r.f.netVat||0,invoices:Math.round(r.f.orders||0),foodics:r.f,src:'foodics',at:nowIso()};
           if(S.fb){if(old)await db.doc('sales/'+id).update(data);else await db.doc('sales/'+id).set(data)}else MEMSET('sales',MEM('sales').filter(x=>x.id!==id).concat([Object.assign({},old||{},data,{id})]))}
         else{const id=(r.ref||b||r.name)+'_'+P.P.from+'_'+P.P.to,data={ref:r.ref,name:r.name,branch:b,from:P.P.from,to:P.P.to,f:r.f,at:nowIso(),by:S.userName||''};
           if(S.fb)await db.doc('fsales/'+id).set(data);else MEMSET('fsales',MEM('fsales').filter(x=>x.id!==id).concat([Object.assign({id},data)]))}}

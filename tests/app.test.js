@@ -1277,3 +1277,22 @@ test('network printers: branch adds printers (IP checked); invoice to the invoic
   assert.ok(J.every((j) => j.status === 'new' && typeof j.data === 'string' && j.data.length > 0), 'queued ESC/POS data');
   d.setVal('ownerView', 'dash'); await sleep(200);
 });
+
+test('lighter loading: the window covers this month and the 3 before; queries narrow only for all-branch roles; backup holds records, never codes', async () => {
+  const S = w.eval('S'), d = driver(w);
+  const start = w.eval('dataStartDefault()'), today = w.eval('dayKey(Date.now())');
+  assert.match(start, /^\d{4}-\d{2}-01$/);
+  const months = (+today.slice(0, 4) - +start.slice(0, 4)) * 12 + (+today.slice(5, 7) - +start.slice(5, 7));
+  assert.equal(months, 3);
+  const calls = [], q = { where: (...a) => { calls.push(a); return q; } };
+  const fb = S.fb, role = S.role;
+  S.fb = true; S.role = 'finance'; S.dataFrom = null; w.eval('sinceQ')(q, 'date');
+  S.role = 'branch'; w.eval('sinceQ')(q, 'date');
+  S.fb = fb; S.role = role;
+  assert.equal(JSON.stringify(calls), JSON.stringify([['date', '>=', start]]), 'narrowed for finance only');
+  await d.signIn('9191'); d.setVal('ownerView', 'dash'); await sleep(200);
+  w.eval('MEMSET')('users', [{ id: 'U1', h: 'secret' }]);
+  const data = await w.eval('bkCollect()');
+  assert.ok('sales' in data.collections && 'employees' in data.collections);
+  assert.ok(!('users' in data.collections) && !('codes' in data.collections) && !JSON.stringify(data.config).includes('pins'), 'no accounts or codes');
+});

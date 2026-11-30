@@ -9,7 +9,9 @@ function svRows(b){const st=(S.bstock||{})[b]||{},today=dayKey(Date.now()),d30=a
   return Object.keys(st).map(id=>{const qty=+st[id]||0,c=typeof unitCostOf==='function'?unitCostOf(id):(+itemCost(id)||0),used=svUsed(b,id,d30,today),daily=used/30;
     const last=(S.bmoves||[]).filter(m=>m.branch===b&&m.item===id&&m.qty<0).map(m=>String(m.at).slice(0,10)).sort().pop()||'';
     const firstIn=(S.bmoves||[]).filter(m=>m.branch===b&&m.item===id).map(m=>String(m.at).slice(0,10)).sort()[0]||today;
-    return{id,it:invItem(id),qty,cost:c,value:qty*c,used,cover:daily>0?qty/daily:null,dead:qty>0&&(!last||last<d60)&&firstIn<=d60,hv:svHv().includes(id)}}).sort((a,c)=>c.value-a.value)}
+    /* only the last months are loaded: no move at all in them means idle at least that long */
+    const idleAll=typeof dataLimited==='function'&&dataLimited()&&!(S.bmoves||[]).some(m=>m.branch===b&&m.item===id);
+    return{id,it:invItem(id),qty,cost:c,value:qty*c,used,cover:daily>0?qty/daily:null,dead:qty>0&&(idleAll||((!last||last<d60)&&firstIn<=d60)),hv:svHv().includes(id)}}).sort((a,c)=>c.value-a.value)}
 /* the month's actual use in riyals, and the theoretical cost of the products sold (menu engineering upload) */
 function svMonth(b,mk){const from=mk+'-01',to=mk+'-31';let actual=0;
   (S.bmoves||[]).filter(m=>m.branch===b&&String(m.at).startsWith(mk)&&['count','prod_out','waste','sale'].includes(m.kind)&&m.qty<0&&!(m.kind==='prod_out')).forEach(m=>{actual+=(-m.qty)*(typeof unitCostOf==='function'?unitCostOf(m.item):(+itemCost(m.item)||0))});
