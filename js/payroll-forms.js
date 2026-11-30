@@ -179,7 +179,7 @@ function voucherSheet(){
   <div class="hint" id="vcWords" style="margin-top:8px">${+d.amount>0?esc(tafqeet(num(d.amount))):''}</div>
   <label style="display:block;margin-top:10px"><span class="hint">${t('vc_purpose')}</span><textarea class="field" id="hr-purpose" rows="2" dir="auto" data-in="hrF" data-f="purpose">${esc(d.purpose||'')}</textarea></label>`;
   const foot=`${isNew?'':`<button class="btn btn-bad" data-act="vcDel">${S.confirm==='vcDel'?t('li_delConfirm'):t('del')}</button>`}<span class="spacer"></span><button class="btn btn-ghost" data-act="vcSave" data-k="1" ${S.busy?'disabled':''}>${t('vc_savePrint')}</button><button class="btn btn-sun" data-act="vcSave" ${S.busy?'disabled':''}>${t('waSave')}</button>`;
-  return hrSheetWrap(isNew?t('vc_add'):t('vc_title')+' #'+(d.no||''),body+(typeof phBlock==='function'?phBlock('vouchers',isNew?null:S.openVc):''),foot);
+  return hrSheetWrap(isNew?t('vc_add'):t('vc_title')+' #'+(d.no||''),body+(typeof phBlock==='function'?phBlock('vouchers',isNew?null:S.openVc):'')+(typeof sigPad==='function'?sigPad('vcRecv',t('sig_payee'),d.sigRecv):''),foot);
 }
 /* ---------- printing ---------- */
 const PRINT_CSS=`@page{size:A4;margin:14mm}*{box-sizing:border-box}body{font-family:"IBM Plex Sans Arabic",Arial,sans-serif;color:#13233a;margin:0;font-size:13px;line-height:1.75}
@@ -189,12 +189,13 @@ table{width:100%;border-collapse:collapse;margin:8px 0 14px}td,th{border:1px sol
 .big{font-size:16px;font-weight:800;color:#0758A7}.en{direction:ltr;text-align:left;color:#33445c}
 .para{border:1px solid #c9d5e3;border-radius:8px;padding:12px 14px;margin:10px 0}
 .sig{display:flex;gap:16px;margin-top:26px}.sig div{flex:1;border:1px solid #c9d5e3;border-radius:8px;padding:10px 12px;min-height:100px}.sig b{color:#0758A7;display:block}
-.line{border-bottom:1px dashed #8a9ab0;height:34px;margin-bottom:4px}`;
+.line{border-bottom:1px dashed #8a9ab0;height:34px;margin-bottom:4px}
+.sig div{position:relative}.sgi{display:block;max-height:60px;max-width:100%;margin:4px 0}.stp{position:absolute;left:8px;bottom:6px;max-height:84px;max-width:110px;opacity:.85}`;
 function printDoc(titleAr,titleEn,meta,body,sigs,win){
   const co=coInfo();
   const html=`<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><title>${esc(titleAr)}</title><link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@300;400;500;600;700&display=swap" rel="stylesheet"><style>${PRINT_CSS}</style></head><body>
 ${letterhead(co,titleAr,titleEn,meta)}<div class="bar"></div>${body}
-${sigs&&sigs.length?`<div class="sig">${sigs.map(s=>`<div><b>${s[0]}</b>${s[1]?`<div>${esc(s[1])}</div>`:''}<div class="line"></div>التوقيع / Signature</div>`).join('')}</div>`:''}
+${sigs&&sigs.length?`<div class="sig">${sigs.map((s,i)=>`<div><b>${s[0]}</b>${s[1]?`<div>${esc(s[1])}</div>`:''}${s[2]?`<img class="sgi" src="${s[2]}" alt="">`:'<div class="line"></div>'}التوقيع / Signature${i===sigs.length-1&&typeof stampImg==='function'&&stampImg()?`<img class="stp" src="${stampImg()}" alt="">`:''}</div>`).join('')}</div>`:''}
 ${letterfoot(co)}
 <script>window.onload=function(){(document.fonts&&document.fonts.ready?document.fonts.ready:Promise.resolve()).then(function(){setTimeout(function(){window.print()},250)})}<\/script></body></html>`;
   printHtml(html,win);
@@ -207,7 +208,7 @@ function printVoucher(v,win){
     ...(()=>{const e=v.emp&&empById(v.emp);const ib=v.iban||(v.method==='bank'&&e&&e.iban)||'';const bk=v.bank||(e&&e.bank)||'';
       return ib?[['البنك / Bank',esc(bk||'—')],['رقم الآيبان / IBAN','<span dir="ltr" style="font-weight:700;letter-spacing:.04em">'+esc(ibanFmt(ib))+'</span>']]:[]})(),['التاريخ / Date',dmy(v.date)]];
   printDoc('سند صرف','Payment Voucher','No. '+esc(v.no)+' &nbsp;·&nbsp; '+dmy(v.date),`<table class="info">${rows.map(r=>`<tr><td>${r[0]}</td><td>${r[1]}</td></tr>`).join('')}</table>`,
-    [['المستلم / Received by',v.payee],['المحاسب / Accountant',''],['المدير المعتمد / Approved by',coInfo().rep]],win);
+    [['المستلم / Received by',v.payee,v.sigRecv||''],['المحاسب / Accountant',''],['المدير المعتمد / Approved by',coInfo().rep]],win);
 }
 const FT={deduction:['نموذج خصم','Deduction Notice'],warning:['إنذار','Warning Notice'],notice:['لفت نظر','Notice'],reward:['مكافأة','Reward'],thanks:['شكر وتقدير','Letter of Appreciation']};
 const LVL={1:['إنذار أول','First warning'],2:['إنذار ثانٍ','Second warning'],3:['إنذار نهائي','Final warning']};
@@ -222,7 +223,7 @@ function printForm(f,win){
   if(f.status==='approved')rows.push(['اعتماد الموارد البشرية / HR approval','معتمد / Approved'+(f.hrNote?' — '+esc(f.hrNote):'')]);
   const text=f.type==='thanks'?'تتقدم إدارة المنشأة بخالص الشكر والتقدير للموظف المذكور أعلاه على جهوده المتميزة، متمنين له دوام التوفيق.':f.type==='notice'?'نلفت نظركم إلى الملاحظة الموضحة أعلاه، ونأمل مراعاتها مستقبلاً.':f.type==='reward'?'تقديراً لجهود الموظف المذكور أعلاه، تقرر منحه المكافأة الموضحة.':f.type==='warning'?'نلفت انتباهكم إلى المخالفة الموضحة أعلاه، ونأمل عدم تكرارها، وفي حال التكرار ستُتخذ الإجراءات النظامية.':'بناءً على المخالفة الموضحة أعلاه، تقرر الخصم الموضح وفق لائحة تنظيم العمل.';
   printDoc(FT[f.type][0],FT[f.type][1],dmy(f.date),`<table class="info">${rows.map(r=>`<tr><td>${r[0]}</td><td>${r[1]}</td></tr>`).join('')}</table><div class="para">${text}</div>`,
-    [['مدير الفرع / Branch manager',''],['الموظف (للعلم) / Employee (acknowledged)',f.empName],['الموارد البشرية / HR','']],win);
+    [['مدير الفرع / Branch manager','',f.sigMgr||''],['الموظف (للعلم) / Employee (acknowledged)',f.empName,f.sigEmp||''],['الموارد البشرية / HR','']],win);
 }
 /* ready-made HR documents built from the employee file */
 const TEMPLATES=['salary','experience','start','clear'];
@@ -295,7 +296,7 @@ function formSheet(){
   const opts=S.role==='hr'?[['',t('hr_pickEmp')],...(S.emps||[]).filter(e=>e.status!=='left').sort((a,b)=>String(a.name).localeCompare(String(b.name),'ar')).map(e=>['e:'+e.id,e.name+(e.no?' #'+e.no:'')+' — '+placeL(e.branch)])]
     :[['',t('hr_pickEmp')],...activeStaff().map(st=>['s:'+st.id,st.name+(st.no?' #'+st.no:'')])];
   const foot=`<span class="spacer"></span><button class="btn btn-sun" data-act="fmSend" ${S.busy?'disabled':''}>${t(S.role==='hr'?'waSave':'fm_send')}</button>`;
-  return hrSheetWrap(t('fm_new'),formFields(d,opts)+(S.role==='branch'&&!activeStaff().length?`<p class="hint">${esc(t('sh_noStaff'))}</p>`:'')+(typeof phBlock==='function'?phBlock('forms',null,{title:'ph_proof'}):''),foot);
+  return hrSheetWrap(t('fm_new'),formFields(d,opts)+(S.role==='branch'&&!activeStaff().length?`<p class="hint">${esc(t('sh_noStaff'))}</p>`:'')+(typeof phBlock==='function'?phBlock('forms',null,{title:'ph_proof'}):'')+(typeof sigPad==='function'?sigPad('fmEmp',t('sig_emp'))+sigPad('fmMgr',t('sig_mgr')):''),foot);
 }
 /* ---------- HR: forms tab ---------- */
 function hrFormsView(){
@@ -327,6 +328,7 @@ Object.assign(A,{
     const id=S.openVc==='new'?hrId('V'):S.openVc;const old=(S.vouchers||[]).find(x=>x.id===id)||{};const tm=nowIso();
     const data={no:Math.round(num(d.no))||nextVoucherNo(),date:isDay(d.date)?d.date:dayKey(Date.now()),emp:d.emp||'',payee,amount,cat:VC_CATS.includes(d.cat)?d.cat:'other',method:PAY_METHODS.includes(d.method)?d.method:'cash',
       ref:String(d.ref||'').trim(),bank:String(d.bank||'').trim(),iban:normIban(d.iban),purpose:String(d.purpose||'').trim(),form:old.form||d.form||'',createdAt:old.createdAt||tm,updatedAt:tm};
+    {const sg=typeof sigGet==='function'?sigGet('vcRecv'):undefined;if(sg!==undefined)data.sigRecv=sg;else if(old.sigRecv)data.sigRecv=old.sigRecv;if(typeof SIG!=='undefined')SIG.vcRecv=undefined}
     const phId=S.openVc==='new'?null:S.openVc;if(typeof phCount==='function'){const _n=phCount('vouchers',phId);if(_n!=null)data.photos=_n}
     const win=el&&el.dataset.k?window.open('','_blank'):null;if(win)printVoucher(data,win);
     guard(async()=>{await X.put('vouchers',id,data);if(typeof phCommit==='function')await phCommit('vouchers',phId,id,'');if(data.form)await X.upd('forms',data.form,{voucher:id}).catch(()=>{});S.openVc=null;S.hrDraft=null},()=>t('vc_saved'))},
@@ -348,7 +350,7 @@ Object.assign(A,{
     const data={branch,staffId,emp,empName:who.name,empNo:String(who.no||''),type:ty,date:isDay(d.date)?d.date:dayKey(Date.now()),reason:String(d.reason).trim(),
       amount:ty!=='warning'&&num(d.amount)>0?num(d.amount):null,days:ty==='deduction'&&num(d.days)>0?num(d.days):null,level:ty==='warning'?String(d.level||'1'):null,
       status:hr?'approved':'pending',by:hr?'hr':'branch',createdAt:tm};
-    if(hr)data.decidedAt=tm;if(typeof phCount==='function'){const _n=phCount('forms',null);if(_n!=null)data.photos=_n}
+    if(hr)data.decidedAt=tm;if(typeof sigGet==='function'){const se=sigGet('fmEmp'),sm=sigGet('fmMgr');if(se)data.sigEmp=se;if(sm)data.sigMgr=sm;SIG.fmEmp=undefined;SIG.fmMgr=undefined}if(typeof phCount==='function'){const _n=phCount('forms',null);if(_n!=null)data.photos=_n}
     const fid=hrId('F');
     guard(async()=>{await X.put('forms',fid,data);if(typeof phCommit==='function')await phCommit('forms',null,fid,branch);S.openForm=null;S.hrDraft=null},()=>t(hr?'fm_saved':'fm_sent'));
   },

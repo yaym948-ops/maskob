@@ -27,7 +27,7 @@ function userSheet(){
     ${['branch','cashier','kitchen','display'].includes(d.role)?hrSel('branch',t('r_branch'),S.branches.map(b=>[b,b])):''}
     <label><span class="hint">${esc(isNew?t('us_code'):t('us_newCode'))}</span><input class="field" type="password" inputmode="numeric" id="hr-pin" data-in="hrF" data-f="pin" maxlength="${codeLenSet()||6}" autocomplete="new-password" placeholder="${esc(codePh())}" value="${esc(d.pin||'')}" style="direction:ltr;text-align:center;letter-spacing:.3em"></label></div>
   ${isNew?'':`<div class="kind" style="margin-top:12px">${[['on','es_active'],['off','cat_off']].map(([k,l])=>`<button aria-pressed="${(d.active===false?'off':'on')===k}" data-act="usActive" data-k="${k}">${esc(t(l))}</button>`).join('')}</div>`}
-  <p class="hint" style="margin-top:8px">${esc(t(isNew?'us_codeHint':'us_codeKeep'))}</p>`;
+  <p class="hint" style="margin-top:8px">${esc(t(isNew?'us_codeHint':'us_codeKeep'))}</p>${typeof aclBlock==='function'?aclBlock(d):''}`;
   const foot=`${isNew?'':`<button class="btn btn-bad" data-act="usDel">${S.confirm==='usDel'?t('li_delConfirm'):t('del')}</button>`}<span class="spacer"></span><button class="btn btn-sun" data-act="usSave" ${S.busy?'disabled':''}>${t('waSave')}</button>`;
   return hrSheetWrap(isNew?t('us_add'):(d.name||''),body,foot);
 }
@@ -72,12 +72,12 @@ Object.assign(A,{
       h=await hashPin('u',pin);
     }
     const active=isNew?true:d.active!==false,tm=nowIso();
-    const data={name,role,branch:['branch','cashier','kitchen','display'].includes(role)?d.branch:'',h,active,createdAt:old.createdAt||tm,updatedAt:tm};
+    const data={name,role,branch:['branch','cashier','kitchen','display'].includes(role)?d.branch:'',h,active,createdAt:old.createdAt||tm,updatedAt:tm};data.pages=Array.isArray(d.pages)?d.pages:[];data.branches=['branch','cashier','kitchen','display'].includes(role)?[]:(Array.isArray(d.branches)?d.branches:[]);
     guard(async()=>{
       await X.put('users',id,data);
       if(S.fb){
         if(old.h&&(old.h!==h||!active))await db.doc('codes/'+old.h).delete().catch(()=>{});
-        if(active)await db.doc('codes/'+h).set({role,branch:data.branch,user:id,name});
+        if(active)await db.doc('codes/'+h).set({role,branch:data.branch,user:id,name,pages:data.pages,branches:data.branches});
       }
       S.openUser=null;S.hrDraft=null;
     },()=>t('us_saved'));

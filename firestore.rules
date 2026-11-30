@@ -93,7 +93,7 @@ service cloud.firestore {
       allow read, delete: if signedIn() && request.auth.uid == uid;
       allow create, update: if signedIn() && request.auth.uid == uid
         && exists(pinsPath())
-        && request.resource.data.role in ['admin', 'manager', 'warehouse', 'branch', 'hr', 'finance', 'owner']
+        && request.resource.data.role in ['admin', 'manager', 'warehouse', 'branch', 'hr', 'finance', 'owner', 'cashier', 'kitchen', 'display']
         && codeMatches(request.resource.data);
     }
 
@@ -317,7 +317,7 @@ service cloud.firestore {
       allow create: if brOwn(request.resource.data.branch) && request.resource.data.status == 'pending';
       allow update: if (isMgr() && resource.data.status == 'pending' && request.resource.data.status in ['approved', 'rejected'])
                     || (brOwn(resource.data.branch) && resource.data.status == 'approved' && request.resource.data.status == 'received'
-                        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['lines', 'status', 'recvAt', 'recvBy', 'recvNote']))
+                        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['lines', 'status', 'recvAt', 'recvBy', 'recvNote', 'recvSig']))
                     || (isRole('finance') && resource.data.status == 'received' && request.resource.data.status == 'matched'
                         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'invoice', 'matchAt', 'matchBy', 'matchNote']));
       match /photos/{p} {
@@ -371,6 +371,9 @@ service cloud.firestore {
     }
     // ---- yearly obligations calendar (finance; the general manager passes) ----
     match /obligations/{id} { allow read, write: if isRole('finance'); }
+    // ---- renamed labels and the company stamp: everyone reads, the system admin (or general manager) writes ----
+    match /config/labels { allow read: if valid(); allow write: if isAdmin(); }
+    match /config/companyStamp { allow read: if valid(); allow write: if isAdmin() && request.resource.data.data is string && request.resource.data.data.size() < 400000; allow delete: if isAdmin(); }
     // ---- the weekly backup note: the general manager ----
     match /config/backup { allow read, write: if isRole('owner'); }
     match /config/supList { allow read: if valid(); allow write: if isRole('finance'); }

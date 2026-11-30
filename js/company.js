@@ -41,6 +41,9 @@ function companyView(){
     <div class="row co-logo" style="margin-top:12px"><span class="hint">${t('co_logo')}</span><img src="${esc(logo||DEFAULT_LOGO())}" alt="">
       <label class="btn btn-ghost rp-btn io-imp">${esc(t('co_logoAdd'))}<input type="file" id="coLogoFile" accept="image/*"></label>
       ${logo?`<button class="btn btn-ghost rp-btn" data-act="coLogoDel">${t('co_logoDel')}</button>`:`<span class="hint">${esc(t('co_logoDefault'))}</span>`}</div>
+    <div class="row co-logo" style="margin-top:12px"><span class="hint">${t('co_stamp')}</span>${(d._stamp!==undefined?d._stamp:S.coStamp)?`<img src="${esc(d._stamp!==undefined?d._stamp:S.coStamp)}" alt="">`:''}
+      <label class="btn btn-ghost rp-btn io-imp">${esc(t('co_stampAdd'))}<input type="file" id="coStampFile" accept="image/*"></label>
+      ${(d._stamp!==undefined?d._stamp:S.coStamp)?`<button class="btn btn-ghost rp-btn" data-act="coStampDel">${t('co_logoDel')}</button>`:''}</div>
     <div class="hint" style="margin-top:12px">${t('co_preview')}</div>
     <iframe class="co-prev" title="${esc(t('co_preview'))}" srcdoc="${esc(prev)}"></iframe>
     <div class="row" style="justify-content:flex-end;margin-top:10px"><button class="btn btn-navy" data-act="coSave" ${S.busy?'disabled':''}>${t('waSave')}</button></div>
@@ -62,14 +65,17 @@ Object.assign(A,{
   coSave(){
     const d=S.coSet||{};const data={};CO_FIELDS.forEach(([f])=>data[f]=String(d[f]||'').trim());data.at=nowIso();
     const logoChanged=d._logo!==undefined;
-    guard(async()=>{await X.company(data);if(logoChanged)await X.companyLogo(d._logo||null);S.coSet=null},()=>t('co_saved'));
+    const stampChanged=d._stamp!==undefined;
+    guard(async()=>{await X.company(data);if(logoChanged)await X.companyLogo(d._logo||null);if(stampChanged&&typeof stampSave==='function')await stampSave(d._stamp||null);S.coSet=null},()=>t('co_saved'));
   },
-  coLogoDel(){S.coSet=S.coSet||{};S.coSet._logo=null;render()}
+  coLogoDel(){S.coSet=S.coSet||{};S.coSet._logo=null;render()},
+  coStampDel(){S.coSet=S.coSet||{};S.coSet._stamp=null;render()}
 });
 document.addEventListener('input',ev=>{const el=ev.target;if(el.dataset&&el.dataset.in==='coSet'){S.coSet=S.coSet||{};S.coSet[el.dataset.f]=el.value;
   clearTimeout(S._coT);S._coT=setTimeout(()=>{const f=document.querySelector('.co-prev');if(f){const keep=document.activeElement&&document.activeElement.id;render();const k=keep&&document.getElementById(keep);if(k)k.focus()}},600)}});
 document.addEventListener('change',async ev=>{
-  const el=ev.target;if(el.id!=='coLogoFile'||!el.files||!el.files[0])return;
+  const el=ev.target;if(el.id==='coStampFile'&&el.files&&el.files[0]){try{const d=await compressLogo(el.files[0]);S.coSet=S.coSet||{};S.coSet._stamp=d;render()}catch(e){toast(t('m_photoFail'))}return}
+  if(el.id!=='coLogoFile'||!el.files||!el.files[0])return;
   try{const d=await compressLogo(el.files[0]);S.coSet=S.coSet||{};S.coSet._logo=d;render()}catch(e){toast(t('m_photoFail'))}
 });
 

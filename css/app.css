@@ -942,3 +942,10 @@ body{background:var(--bg) var(--grad-page) fixed no-repeat;background-size:100% 
 .mg-chips{display:flex;flex-wrap:wrap;gap:6px}
 .mg-chip{cursor:pointer}.mg-chip.bad{border-color:var(--late);color:var(--late)}
 .al-on{margin:6px 10px}
+
+/* ---------- signatures, stamp, update bar ---------- */
+.sig-box{border:1px dashed var(--line);border-radius:12px;padding:8px 10px;margin-top:10px}
+.sig-pad{width:100%;max-width:480px;height:160px;background:#fff;border:1px solid var(--line);border-radius:10px;touch-action:none;display:block;cursor:crosshair}
+.sig-img{max-height:80px;max-width:100%;background:#fff;border-radius:8px;display:block;margin-top:6px}
+.sw-bar{position:fixed;bottom:12px;inset-inline:12px;z-index:70;display:flex;align-items:center;justify-content:space-between;gap:10px}
+.dash-kpi{margin:6px 0 16px}

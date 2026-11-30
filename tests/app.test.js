@@ -289,9 +289,12 @@ test('finance department: expenses, supplier invoice paid by voucher, monthly su
   assert.deepEqual([...w.document.querySelectorAll('#tabsIn [data-act="navGrp"]')].map((b) => b.dataset.g), ['money', 'buy', 'rep']);
   const sub = () => w.document.querySelector('#tabsIn [data-act="navGrp"][data-g="rep"]').nextElementSibling;
   assert.deepEqual([...sub().querySelectorAll('[data-act="tab"]')].map((b) => b.dataset.k), ['pnl', 'be', 'kpi', 'salesAll', 'menuEng', 'pcost', 'warn', 'offers']);
-  assert.ok(sub().hidden, 'group closed');
-  d.click('[data-act="navGrp"][data-g="rep"]'); assert.ok(!sub().hidden, 'group opens');
-  d.click('[data-act="navGrp"][data-g="rep"]');
+  assert.equal(w.eval('S.tab'), 'kpi', 'finance opens on the indicators');
+  assert.ok(!sub().hidden, 'reports open while the indicators show');
+  const money = () => w.document.querySelector('#tabsIn [data-act="navGrp"][data-g="money"]').nextElementSibling;
+  assert.ok(money().hidden, 'group closed');
+  d.click('[data-act="navGrp"][data-g="money"]'); assert.ok(!money().hidden, 'group opens');
+  d.click('[data-act="navGrp"][data-g="money"]');
   const mk = w.eval('monthKey(Date.now())');
   // an expense: VAT included by default, worked out as the amount is typed
   d.click('[data-act="tab"][data-k="expenses"]');
@@ -964,9 +967,8 @@ test('periodic maintenance: operations adds dated items per branch, records it d
   assert.equal(w.eval('pmAlerts()').length, 0, 'no alert after the next date moved');
   d.click('[data-act="close"]');
   d.setVal('ownerBranch', 'branch:' + b); await sleep(200);
-  d.click('[data-act="tab"][data-k="maint"]'); d.click('[data-act="mSub"][data-k="pm"]');
-  assert.ok(!w.document.querySelector('[data-act="pmNew"]'), 'branch cannot add');
-  assert.equal(w.document.querySelectorAll('[data-act="pmOpen"]').length, 1, 'branch sees its item');
+  d.click('[data-act="tab"][data-k="maint"]');
+  assert.ok(!w.document.querySelector('[data-act="mSub"]') && !w.document.querySelector('[data-act="pmOpen"]'), 'periodic maintenance is not on the branch pages');
   S.mSub = 'req'; d.setVal('ownerView', 'dash'); await sleep(200);
 });
 
@@ -1353,4 +1355,37 @@ test('morning board, device alerts baseline, menu hiding, guide and trial checkl
   d.setVal('ownerView', 'manager'); await sleep(200);
   assert.ok(w.document.querySelector('#tabsIn [data-act="navGrp"][data-g="fol"]'), 'follow-up group');
   S.gdTab = 'pages'; d.setVal('ownerView', 'dash'); await sleep(200);
+});
+
+test('batch 1: renamed labels, account page/branch limits, new expense type, signed forms, POS roles may sign in', async () => {
+  const d = driver(w), S = w.eval('S'), fs = require('node:fs'), path = require('node:path');
+  const rules = fs.readFileSync(path.join(__dirname, '..', 'firestore.rules'), 'utf8');
+  assert.match(rules, /request\.resource\.data\.role in \[[^\]]*'cashier', 'kitchen', 'display'\]/, 'sessions accept the new roles');
+  await d.signIn('9191'); d.setVal('ownerView', 'finance'); await sleep(200);
+  // rename a label for everyone
+  const old = w.eval("t('tab_kpi')");
+  w.eval('MEMSET')('labels', { map: { tab_kpi: ['لوحة القياس'] } }); w.eval('xLoadDemo()');
+  assert.equal(w.eval("t('tab_kpi')"), 'لوحة القياس');
+  w.eval('MEMSET')('labels', {}); w.eval('xLoadDemo()'); assert.equal(w.eval("t('tab_kpi')"), old);
+  assert.ok(w.eval("lblKeysFor(t('tab_kpi'))").includes('tab_kpi'));
+  // a new expense type appears under its group
+  d.click('[data-act="tab"][data-k="expenses"]'); d.click('[data-act="ecNew"]'); await sleep(20);
+  d.setVal('ecn-name', 'اشتراكات برامج'); d.setVal('ecn-g', 'tech'); d.click('[data-act="ecSave"]'); await sleep(200);
+  const k = w.eval('S.finCfg.expCats')[0].k;
+  assert.ok(w.eval('EXP_GROUPS').find((g) => g[0] === 'tech')[1].includes(k)); assert.equal(w.eval("t('ec_" + k + "')"), 'اشتراكات برامج');
+  // account limits: pages and branches
+  const all = w.eval('S.branches').slice();
+  w.eval('aclSet')({ pages: ['expenses'], branches: [] });
+  assert.deepEqual([...w.document.querySelectorAll('#tabsIn [data-act="tab"]')].length >= 0, true);
+  const keys = w.eval('tabsFor()').map((x) => x.k);
+  S.realRole = null; const limited = w.eval('tabsFor()').map((x) => x.k); S.realRole = 'owner';
+  assert.equal(limited.sort().join(), 'expenses,guide', 'only the allowed pages (and the guide)');
+  assert.ok(keys.length > 2, 'the general manager is never limited');
+  w.eval('aclSet')({ pages: [], branches: [] });
+  // a signed form keeps the drawn signatures
+  w.eval('SIG').fmEmp = 'data:image/png;base64,AAA'; assert.equal(w.eval("sigGet('fmEmp')"), 'data:image/png;base64,AAA');
+  w.eval('SIG').fmEmp = undefined;
+  assert.equal(w.eval('S.branches').join(), all.join());
+  d.setVal('ownerView', 'dash'); await sleep(200);
+  assert.ok(w.document.querySelector('.dash-kpi'), 'the general manager first page shows the indicators');
 });

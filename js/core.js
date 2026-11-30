@@ -305,7 +305,7 @@ const Store={
       if(!s.exists&&s.metadata.fromCache)return;
       S.pins=s.exists?Object.assign({},s.data()):{};S.pinsLoaded=true;checkAuth();render();
     },()=>{S.pins={};S.pinsLoaded=true;checkAuth();render()});
-    db.doc('config/main').onSnapshot(s=>{if(s.exists){const d=s.data();if(Array.isArray(d.branches)&&d.branches.length)S.branches=d.branches.map(String)}render()},()=>{});
+    db.doc('config/main').onSnapshot(s=>{if(s.exists){const d=s.data();if(Array.isArray(d.branches)&&d.branches.length){S.branches=d.branches.map(String);S.allBranches=S.branches.slice();if(typeof aclApply==='function')aclApply()}}render()},()=>{});
   },
   demo(){
     let o=LS.get(DEMO_KEY,null);
@@ -351,7 +351,7 @@ const Store={
     // public config: branch list + whether first-time setup is done
     db.doc('config/main').onSnapshot(s=>{
       const d=s.exists?s.data():{};
-      if(Array.isArray(d.branches)&&d.branches.length)S.branches=d.branches.map(String);
+      if(Array.isArray(d.branches)&&d.branches.length){S.branches=d.branches.map(String);S.allBranches=S.branches.slice();if(typeof aclApply==='function')aclApply()}
       S.days=d.days&&typeof d.days==='object'?d.days:{};
       S.codeLen=[4,5,6].includes(d.codeLen)?d.codeLen:null;
       S.mainReady=!!d.ready;S.mainSeen=true;this.fbReadyCheck();render();
@@ -359,7 +359,8 @@ const Store={
     // resume an existing session on this device
     try{const s=await db.doc('sessions/'+S.uid).get();
       if(s.exists){const a=s.data();S.role=a.role;S.branch=a.branch||null;if(a.role==='owner'){applyOwnerView();const want=S.role==='branch'?S.branch:null;
-        if((a.branch||null)!==want){const n=Object.assign({},a);delete n.branch;if(want)n.branch=want;try{await db.doc('sessions/'+S.uid).set(n);S.auth=n}catch(e){}}}else S.realRole=null;S.auth=a;S.userId=a.user||null;S.userName=a.name||null;S.me=a.name||S.me}else{S.role=null;S.auth=null}
+        if((a.branch||null)!==want){const n=Object.assign({},a);delete n.branch;if(want)n.branch=want;try{await db.doc('sessions/'+S.uid).set(n);S.auth=n}catch(e){}}}else S.realRole=null;S.auth=a;S.userId=a.user||null;S.userName=a.name||null;S.me=a.name||S.me;
+        if(typeof aclSet==='function'){aclSet(LS.get('mk.acl',{})||{});if(a.user&&a.h)db.doc('codes/'+a.h).get().then(c=>{if(c.exists)aclSet({pages:c.data().pages||[],branches:c.data().branches||[]});render()}).catch(()=>{})}}else{S.role=null;S.auth=null}
     }catch(e){S.role=null}
     S.sessChecked=true;this.fbReadyCheck();
   },
@@ -414,7 +415,7 @@ const Store={
   async saveBranches(list){
     if(S.fb)return queue('config',()=>db.doc('config/main').set({branches:list,ready:true},{merge:true}));
     if(S.mode==='live')return queue('config',()=>db.doc('config/main').set({branches:list}));
-    S.branches=list;LS.set('mk.demo.branches',list);render();
+    S.branches=list;S.allBranches=list.slice();LS.set('mk.demo.branches',list);render();
   },
   async savePins(p){
     if(S.mode==='live')return queue('pins',()=>db.doc('config/pins').set(p));
@@ -529,7 +530,7 @@ function tabsFor(){const L=tabsFor0(),ex=extTabs(S.role);if(!ex.length)return L;
   const i=L.findIndex(x=>x.k==='archive'||x.k==='mail');if(i<0)return[...L,...ex];return[...L.slice(0,i),...ex,...L.slice(i)]}
 function tabsFor0(){
   const c=counts();
-  if(S.role==='branch')return[{k:'new',l:t('tab_new')},{k:'tasks',l:t('tab_tasks'),b:c.tasks,late:c.tasksLate},{k:'orders',l:t('tab_mine'),b:notices(visible()).length},{k:'sales',l:t('tab_sales')},...(typeof menuBranchView==='function'?[{k:'menu',l:t('tab_menu')}]:[]),...(typeof invStockView==='function'?[{k:'bstock',l:t('tab_bstock'),g:'inv'},{k:'prod',l:t('tab_prod'),g:'inv'},{k:'count',l:t('tab_count'),g:'inv',b:typeof svHvDue==='function'?svHvDue():0},...(typeof xferView==='function'?[{k:'xfer',l:t('tab_xfer'),g:'inv',b:xfIncoming().length}]:[])]:[]),{k:'maint',l:t('tab_maint'),b:typeof pmAlerts==='function'?pmAlerts().length:0,late:typeof pmAlerts==='function'&&pmAlerts().some(x=>pmState(x)==='out')},{k:'checks',l:t('tab_checks')},{k:'lr',l:t('tab_shifts'),b:(S.leaveReqs||[]).filter(r=>r.status==='pending').length},{k:'forms',l:t('tab_forms')},...(typeof visitsView==='function'?[{k:'visits',l:t('tab_visits')}]:[]),...(typeof mailView==='function'?[{k:'mail',l:t('tab_mail'),b:mailUnreadN()}]:[])];
+  if(S.role==='branch')return[{k:'new',l:t('tab_new')},{k:'tasks',l:t('tab_tasks'),b:c.tasks,late:c.tasksLate},{k:'orders',l:t('tab_mine'),b:notices(visible()).length},{k:'sales',l:t('tab_sales')},...(typeof menuBranchView==='function'?[{k:'menu',l:t('tab_menu')}]:[]),...(typeof invStockView==='function'?[{k:'bstock',l:t('tab_bstock'),g:'inv'},{k:'prod',l:t('tab_prod'),g:'inv'},{k:'count',l:t('tab_count'),g:'inv',b:typeof svHvDue==='function'?svHvDue():0},...(typeof xferView==='function'?[{k:'xfer',l:t('tab_xfer'),g:'inv',b:xfIncoming().length}]:[])]:[]),{k:'maint',l:t('tab_maint')},{k:'checks',l:t('tab_checks')},{k:'lr',l:t('tab_shifts'),b:(S.leaveReqs||[]).filter(r=>r.status==='pending').length},{k:'forms',l:t('tab_forms')},...(typeof visitsView==='function'?[{k:'visits',l:t('tab_visits')}]:[]),...(typeof mailView==='function'?[{k:'mail',l:t('tab_mail'),b:mailUnreadN()}]:[])];
   if(S.role==='manager')return[{k:'pending',l:t('tab_pending'),b:c.pending,late:c.pendingLate,g:'ord'},{k:'report',l:t('tab_report'),g:'rep'},{k:'all',l:t('tab_all'),g:'ord'},{k:'salesAll',l:t('tab_sales'),g:'rep',b:typeof slWaiting==='function'?slWaiting():0},{k:'maintAll',l:t('tab_maint'),b:(S.maint||[]).filter(m=>m.status!=='done').length+(typeof pmAlerts==='function'?pmAlerts().length:0),late:(S.maint||[]).some(m=>m.urgent&&m.status!=='done')||(typeof pmAlerts==='function'&&pmAlerts().some(x=>pmState(x)==='out'))},...(typeof opsWorkView==='function'?[{k:'work',l:t('tab_shifts')}]:[]),...(typeof visitsView==='function'?[{k:'visits',l:t('tab_visits'),b:vsDue().length,late:vsDue().some(v=>v.date<dayKey(Date.now()))}]:[]),{k:'stock',l:t('tab_stock'),g:'inv',b:typeof stockLow==='function'?stockLow().length:0},...(typeof invRecipesView==='function'?[{k:'bstockAll',l:t('tab_bstockAll'),g:'inv'},{k:'prodAll',l:t('tab_prod'),g:'inv'},{k:'recipes',l:t('tab_recipes'),g:'inv'},...(typeof xferOpsView==='function'?[{k:'xferAll',l:t('tab_xferAll'),g:'inv'}]:[])]:[]),...(typeof menuOpsView==='function'?[{k:'products',l:t('tab_products'),g:'menu'},{k:'menuOff',l:t('tab_menuOff'),g:'menu',b:menuOffAll().length}]:[]),...(typeof archiveView==='function'?[{k:'archive',l:t('tab_archive'),b:arcAlerts().length,late:arcAlerts().some(x=>arcExp(x)==='out')}]:[]),...(typeof mailView==='function'?[{k:'mail',l:t('tab_mail'),b:mailUnreadN()}]:[])];
   if(S.role==='admin')return[{k:'branches',l:t('tab_settings')},{k:'users',l:t('tab_users')},{k:'actlog',l:t('tab_log2')},{k:'catalog',l:t('tab_catalog')}];
   if(S.role==='hr')return hrTabs();
@@ -1183,7 +1184,7 @@ async function findCode(pin){
   // look the code up: codes/{hash} exists only for the role/branch the code belongs to
   // a personal account first: codes/{hash} names the account behind the code
   try{const h=await hashPin('u',pin);const s=await db.doc('codes/'+h).get();
-    if(s.exists&&s.data().user){const c=s.data();const e={role:c.role,branch:c.branch||null,key:'u',h,user:c.user,name:c.name||''};
+    if(s.exists&&s.data().user){const c=s.data();const e={role:c.role,branch:c.branch||null,key:'u',h,user:c.user,name:c.name||'',acl:{pages:c.pages||[],branches:c.branches||[]}};
       if(await Store.fbTrySession(e.role,e.branch,e.h,e.user,e.name))return e;return null}}catch(e){}
   const keys=[['admin',null],['manager',null],['warehouse',null],['hr',null],['finance',null],...S.branches.map(b=>['branch',b])];
   const hits=await Promise.all(keys.map(async([role,branch])=>{
@@ -1226,7 +1227,7 @@ async function autoCheck(final){
   const e=await findCode(pin);
   if(seq!==chkSeq||S.pad.val!==pin)return;           // the person kept typing; a newer check decides
   L.checking=false;
-  if(e){S.signingIn=true;clearTimeout(chkTimer);S.fails=0;loginOk(e.role,e.h,e.branch,e.user,e.name);S.signingIn=false;render();return}
+  if(e){S.signingIn=true;clearTimeout(chkTimer);S.fails=0;if(typeof aclSet==='function')aclSet(e.acl||{});loginOk(e.role,e.h,e.branch,e.user,e.name);if(['manager','finance'].includes(e.role)&&EXT.tabs.some(x=>x.k==='kpi'))S.tab='kpi';S.signingIn=false;render();return}
   L.miss=pin;
   if(final)wrongCode();else render();
 }

@@ -17,7 +17,7 @@ function pmStart(u,onErr){let q=db.collection('pm');if(S.role==='branch')q=q.whe
   u.push(q.onSnapshot(s=>{S.pm=s.docs.map(d=>Object.assign({},d.data(),{id:d.id}));render()},onErr))}
 
 /* the maintenance page with its two parts: requests | periodic maintenance */
-function pmWrap(html){const sub=S.mSub==='pm'?'pm':'req',n=pmAlerts().length;
+function pmWrap(html){if(S.role==='branch')return html;const sub=S.mSub==='pm'?'pm':'req',n=pmAlerts().length;
   return`<div class="kind" style="margin-bottom:12px">${[['req','pm_req'],['pm','pm_tab']].map(([k,l])=>`<button aria-pressed="${sub===k}" data-act="mSub" data-k="${k}">${esc(t(l))}${k==='pm'&&n?` <span class="badge num${pmAlerts().some(x=>pmState(x)==='out')?' late':''}">${n}</span>`:''}</button>`).join('')}</div>`+(sub==='pm'?pmView():html)}
 function pmView(){
   const ed=S.role==='manager',bf=ed?(S.pmBranch||''):S.branch,tf=S.pmType||'';

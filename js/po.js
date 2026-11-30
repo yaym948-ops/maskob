@@ -55,11 +55,10 @@ function poNewSheet(){const d=S.poDraft,sups=poSups(),ids=ITEMS.map(it=>it.id);
   ${d.lines.map((l,i)=>`<div class="row po-line" style="gap:6px;margin-top:6px;flex-wrap:wrap"><select class="field" data-in="poL" data-i="${i}" data-f="item" style="flex:2;min-width:150px"><option value="">${esc(t('po_freeItem'))}</option>${ids.map(id=>`<option value="${esc(id)}" ${l.item===id?'selected':''}>${esc(nameOf_(ITEM[id]))}</option>`).join('')}</select>
     ${l.item?'':`<input class="field" data-in="poL" data-i="${i}" data-f="name" dir="auto" placeholder="${esc(t('po_itemName'))}" value="${esc(l.name||'')}" style="flex:2;min-width:120px"><input class="field" data-in="poL" data-i="${i}" data-f="unit" dir="auto" placeholder="${esc(t('inv_unit'))}" value="${esc(l.unit||'')}" style="width:80px">`}
     <input class="field num" data-in="poL" data-i="${i}" data-f="qty" inputmode="decimal" dir="ltr" placeholder="${esc(t('inv_qty'))}" value="${esc(l.qty||'')}" style="width:80px">
-    <input class="field num" data-in="poL" data-i="${i}" data-f="price" inputmode="decimal" dir="ltr" placeholder="${esc(t('po_price'))}" value="${esc(l.price||'')}" style="width:90px">
     <button class="btn btn-ghost rp-btn" data-act="poLDel" data-i="${i}" aria-label="${esc(t('del'))}" title="${esc(t('del'))}"></button></div>`).join('')}
   <button class="btn btn-ghost rp-btn" data-act="poLAdd" style="margin-top:8px">+ ${t('inv_item')}</button>
   <label style="display:block;margin-top:10px"><span class="hint">${t('po_note')}</span><input class="field" id="po-note" data-in="poF" data-f="note" dir="auto" value="${esc(d.note||'')}"></label>
-  <p class="hint">${esc(t('po_est',{a:sar2(est)}))}${est>PO_QUOTES?' · '+esc(t('po_quotesNeed',{a:sar2(PO_QUOTES)})):''}</p>
+  <p class="hint">${esc(t('po_quotesHint',{a:sar2(PO_QUOTES)}))}</p>
   ${typeof phBlock==='function'?phBlock('pos',null,{title:'po_quotes',branch:S.branch}):''}`;
   return hrSheetWrap(t('po_new'),body,`<span class="spacer"></span><button class="btn btn-sun" data-act="poSend" ${S.busy?'disabled':''}>${t('po_send')}</button>`)}
 function poSheet(){const p=poById(S.openPo);if(!p)return'';const r=S.poEdit||{},role=S.role;
@@ -69,7 +68,7 @@ function poSheet(){const p=poById(S.openPo);if(!p)return'';const r=S.poEdit||{},
   const inv=p.invoice?(S.supInv||[]).find(i=>i.id===p.invoice):(r.invoice?(S.supInv||[]).find(i=>i.id===r.invoice):null);
   const T1=poTotal(p),T2=poTotal(p,'recv'),T3=inv?+inv.amount||0:null,ok=(a,b)=>a!=null&&b!=null&&Math.abs(a-b)<=Math.max(1,b*0.01);
   const body=`<div class="box"><div><b>${esc(p.supplier)}</b> · ${esc(p.branch)} <span class="hint num" dir="ltr">${esc(p.num||'')}</span></div><div class="hint">${esc(when(p.at))}${p.by?' · '+esc(p.by):''}${p.note?' · '+esc(p.note):''}</div>
-    ${p.apAt?`<div class="hint">${esc(t(p.status==='rejected'?'po_rejBy':'po_apBy',{b:p.apBy||'',d:when(p.apAt)}))}${p.apNote?' · '+esc(p.apNote):''}</div>`:''}${p.recvAt?`<div class="hint">${esc(t('po_recvBy',{b:p.recvBy||'',d:when(p.recvAt)}))}${p.recvNote?' · '+esc(p.recvNote):''}</div>`:''}</div>
+    ${p.apAt?`<div class="hint">${esc(t(p.status==='rejected'?'po_rejBy':'po_apBy',{b:p.apBy||'',d:when(p.apAt)}))}${p.apNote?' · '+esc(p.apNote):''}</div>`:''}${p.recvAt?`<div class="hint">${esc(t('po_recvBy',{b:p.recvBy||'',d:when(p.recvAt)}))}${p.recvNote?' · '+esc(p.recvNote):''}</div>`:''}${p.recvSig?`<img class="sig-img" src="${esc(p.recvSig)}" alt="">`:''}</div>
   ${rises.length?`<div class="box" style="border-color:var(--late)"><b>${esc(t('po_riseTitle'))}</b>${rises.map(x=>`<div class="hint">${esc(poLineName(x.l))}: ${esc(sar2(x.from))} ← ${esc(sar2(x.to))} (+${esc(sar2(x.pct))}%)</div>`).join('')}</div>`:''}
   <table class="tbl fn-tbl" style="margin-top:10px"><thead><tr><th>${t('inv_item')}</th><th>${t('inv_qty')}</th><th>${t('po_price')}</th><th>${t('xf_recv')}</th></tr></thead><tbody>
   ${(p.lines||[]).map((l,i)=>`<tr><td>${esc(poLineName(l))} <span class="hint">${esc(poLineUnit(l))}</span></td>
@@ -77,7 +76,7 @@ function poSheet(){const p=poById(S.openPo);if(!p)return'';const r=S.poEdit||{},
     <td class="n">${canAp?`<input class="field num" data-in="poE" data-k="p${i}" inputmode="decimal" dir="ltr" value="${esc(r['p'+i]??(l.price||''))}" style="width:90px">`:l.price?esc(sar2(l.price)):'—'}</td>
     <td class="n">${canRecv?`<input class="field num" data-in="poE" data-k="r${i}" inputmode="decimal" dir="ltr" value="${esc(r['r'+i]??l.qty)}" style="width:80px">`:l.recv!=null?`<span class="${+l.recv!==+l.qty?'mis':''}">${esc(invFmt(l.recv))}</span>`:'—'}</td></tr>`).join('')}</tbody></table>
   ${typeof phBlock==='function'?phBlock('pos',p.id,{readOnly:true,title:'po_quotes',branch:p.branch}):''}
-  ${canAp||canRecv?`<label style="display:block;margin-top:10px"><span class="hint">${t(canAp?'po_apNote':'xf_recvNote')}</span><input class="field" id="po-enote" data-in="poE" data-k="note" dir="auto" value="${esc(r.note||'')}"></label>`:''}
+  ${canRecv&&typeof sigPad==='function'?sigPad('poRecv',t('sig_recv')):''}${canAp||canRecv?`<label style="display:block;margin-top:10px"><span class="hint">${t(canAp?'po_apNote':'xf_recvNote')}</span><input class="field" id="po-enote" data-in="poE" data-k="note" dir="auto" value="${esc(r.note||'')}"></label>`:''}
   ${canMatch||p.status==='matched'?`<div class="box" style="margin-top:10px"><b>${t('po_match3')}</b>
     ${canMatch?`<label style="display:block;margin-top:6px"><span class="hint">${t('po_invoice')}</span><select class="field" id="po-inv" data-in="poE" data-k="invoice"><option value="">${esc(t('inv_pick'))}</option>${invs.map(i=>`<option value="${esc(i.id)}" ${r.invoice===i.id?'selected':''}>${esc(i.number||i.id)} · ${esc(dateLabel(i.date))} · ${esc(sar2(i.amount))}</option>`).join('')}</select></label>${invs.length?'':`<p class="hint">${esc(t('po_noInv'))}</p>`}`:''}
     <table class="tbl fn-tbl" style="margin-top:6px"><tbody><tr><td>${t('po_t1')}</td><td class="n">${esc(sar2(T1))}</td></tr><tr><td>${t('po_t2')}</td><td class="n ${ok(T2,T1)?'':'mis'}">${esc(sar2(T2))}</td></tr>
@@ -101,8 +100,7 @@ Object.assign(A,{
   poSend(){const d=S.poDraft||{},s=poSups().find(x=>x.id===d.supplierId);if(!s){toast(t('po_needSup'));return}
     const lines=d.lines.filter(l=>(l.item||String(l.name||'').trim())&&num(l.qty)>0).map(l=>({item:l.item||'',name:l.item?'':String(l.name).trim(),unit:l.item?'':String(l.unit||'').trim(),qty:num(l.qty),price:num(l.price)||null}));
     if(!lines.length){toast(t('xf_needLines'));return}
-    const est=lines.reduce((s0,l)=>s0+l.qty*(l.price||0),0),ph=typeof phCount==='function'?phCount('pos',null):null;
-    if(est>PO_QUOTES&&!(ph>0)){toast(t('po_quotesNeed',{a:sar2(PO_QUOTES)}));return}
+    const ph=typeof phCount==='function'?phCount('pos',null):null;
     const id=hrId('PO'),data={num:id.replace(/^PO-\d{4}/,'PO-'),branch:S.branch,supplierId:s.id,supplier:s.name,phone:s.phone||'',lines,note:String(d.note||'').trim(),status:'pending',at:nowIso(),by:S.userName||roleL(S.realRole||S.role)};
     if(ph!=null)data.photos=ph;
     guard(async()=>{if(S.fb)await db.doc('pos/'+id).set(data);else{MEMSET('pos',MEM('pos').concat([Object.assign({id},data)]));xLoadDemo()}
@@ -116,7 +114,8 @@ Object.assign(A,{
     guard(async()=>{await poUpd(p,{status:'rejected',apAt:nowIso(),apBy:S.userName||roleL(S.realRole||S.role),apNote:note});S.openPo=null;S.confirm=null},()=>t('po_rejected'))},
   poRecv(){const p=poById(S.openPo);if(!p||p.status!=='approved')return;const r=S.poEdit||{};
     const lines=p.lines.map((l,i)=>{const v=r['r'+i];return Object.assign({},l,{recv:v==null||v===''?+l.qty:Math.max(0,+String(v).replace(',','.')||0)})});
-    guard(async()=>{await poUpd(p,{lines,status:'received',recvAt:nowIso(),recvBy:S.userName||roleL(S.realRole||S.role),recvNote:String(r.note||'').trim()});
+    const sg=typeof sigGet==='function'?sigGet('poRecv'):'';const rf={lines,status:'received',recvAt:nowIso(),recvBy:S.userName||roleL(S.realRole||S.role),recvNote:String(r.note||'').trim()};if(sg)rf.recvSig=sg;
+    guard(async()=>{await poUpd(p,rf);SIG.poRecv=undefined;
       const pairs=lines.filter(l=>l.item&&l.recv>0).map(l=>[l.item,l.recv]);if(pairs.length&&typeof bstockApply==='function')await bstockApply(p.branch,pairs,'recv',p.num||p.id).catch(()=>{})},()=>t('po_received'))},
   poMatch(){const p=poById(S.openPo);if(!p||p.status!=='received')return;const r=S.poEdit||{};if(!r.invoice){toast(t('po_needInv'));return}
     guard(async()=>{await poUpd(p,{status:'matched',invoice:r.invoice,matchAt:nowIso(),matchBy:S.userName||roleL(S.realRole||S.role),matchNote:String(r.mnote||'').trim()})},()=>t('po_matched'))},
