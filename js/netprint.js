@@ -8,10 +8,11 @@
 const bpDoc=()=>((S.bprinters||{})[S.branch])||{};
 const bpList=()=>bpDoc().printers||[];
 const bpOnline=()=>{const a=bpDoc().bridgeAt;return!!a&&Date.now()-new Date(a)<150000};
-function bpLoadDemo(){if(BR_ROLES.includes(S.role)){const m=MEM('bprinters');const all=m&&!Array.isArray(m)?m:{};S.bprinters={[S.branch]:all[S.branch]||{}};S.printJobs=MEM('printJobs').filter(j=>j.branch===S.branch)}}
-function bpStart(u,onErr){if(!BR_ROLES.includes(S.role))return;const b=S.branch;
+function bpLoadDemo(){if(S.role==='cashier'){const m=MEM('bprinters');const all=m&&!Array.isArray(m)?m:{};S.bprinters={[S.branch]:all[S.branch]||{}};S.printJobs=MEM('printJobs').filter(j=>j.branch===S.branch)}}
+/* printers belong to the cashier: only its page loads them and the print queue */
+function bpStart(u,onErr){if(S.role!=='cashier')return;const b=S.branch;
   u.push(db.doc('bprinters/'+b).onSnapshot(s=>{S.bprinters={[b]:s.exists?s.data():{}};render()},onErr));
-  if(S.role==='branch'||S.role==='cashier')u.push(db.collection('printJobs').where('branch','==',b).onSnapshot(s=>{S.printJobs=s.docs.map(d=>Object.assign({},d.data(),{id:d.id}));render()},onErr))}
+  u.push(db.collection('printJobs').where('branch','==',b).onSnapshot(s=>{S.printJobs=s.docs.map(d=>Object.assign({},d.data(),{id:d.id}));render()},onErr))}
 async function bpSaveList(list){const b=S.branch;if(S.fb)await db.doc('bprinters/'+b).set({printers:list},{merge:true});
   else{const m=MEM('bprinters'),all=m&&!Array.isArray(m)?Object.assign({},m):{};all[b]=Object.assign({},all[b]||{},{printers:list});MEMSET('bprinters',all);bpLoadDemo()}}
 const b64=bytes=>{let s='';for(let i=0;i<bytes.length;i+=0x8000)s+=String.fromCharCode.apply(null,bytes.subarray(i,i+0x8000));return btoa(s)};
@@ -28,7 +29,7 @@ async function bpPrint(kind,o){const cfg=prnCfg(),L=bpList();if(!L.length){toast
   return n>0}
 
 function bprintersView(){const L=bpList(),on=bpOnline(),jobs=[...(S.printJobs||[])].sort((a,c)=>String(c.at).localeCompare(String(a.at))).slice(0,12),cats=typeof menuCats==='function'?menuCats():[];
-  const edit=S.role==='branch'||S.realRole==='owner';
+  const edit=true;
   return`<div class="row" style="justify-content:space-between"><h2>${t('tab_bprinters')}</h2>${edit?`<button class="btn btn-sun" data-act="bpNew">+ ${t('bp_new')}</button>`:''}</div>
   <div class="box"><div class="row" style="justify-content:space-between;gap:8px;flex-wrap:wrap"><b>${t('bp_bridge')}</b><span class="pill ${on?'ms-done':'ms-open'}">${esc(on?t('bp_on',{n:bpDoc().bridgeName||''}):t('bp_off'))}</span></div>
     <p class="hint">${esc(on?t('bp_onHint',{d:when(bpDoc().bridgeAt)}):t('bp_offHint'))}</p></div>
@@ -71,6 +72,6 @@ Object.assign(A,{
 });
 document.addEventListener('input',ev=>{const el=ev.target;if(el.dataset&&el.dataset.in==='bpD'&&S.bpDraft)S.bpDraft[el.dataset.f]=el.value});
 document.addEventListener('change',ev=>{const el=ev.target;if(el.dataset&&el.dataset.in==='bpD'&&el.dataset.f==='kind')render();if(el.id==='prnNetReceipt'){const c=prnCfg();c.netReceipt=el.value;prnSave(c)}});
-EXT.tabs.push({k:'bprinters',l:'tab_bprinters',roles:['branch','cashier'],view:bprintersView,badge:()=>{const e=(S.printJobs||[]).filter(j=>j.status==='error').length;return e?{b:e,late:true}:0}});
-EXT.sheets.push(()=>S.openBp?bprinterSheet():'');
+EXT.tabs.push({k:'bprinters',l:'tab_bprinters',roles:['cashier'],view:bprintersView,badge:()=>{const e=(S.printJobs||[]).filter(j=>j.status==='error').length;return e?{b:e,late:true}:0}});
+EXT.sheets.push(()=>S.openBp&&S.role==='cashier'?bprinterSheet():'');
 EXT.close.push(()=>{S.openBp=false});

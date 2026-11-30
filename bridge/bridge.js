@@ -38,7 +38,7 @@ async function loadConfig() {
   try { return JSON.parse(fs.readFileSync(CFG_FILE, 'utf8')); } catch (e) {}
   console.log('— إعداد الجهاز الوسيط لطباعة مسكوب —');
   const branch = await ask('اسم الفرع كما هو في التطبيق: ');
-  const code = await ask('رمز دخول الفرع: ');
+  const code = await ask('رمز دخول الكاشير (أو رمز الفرع): ');
   const cfg = { branch, code };
   fs.writeFileSync(CFG_FILE, JSON.stringify(cfg), { mode: 0o600 });
   return cfg;
@@ -58,8 +58,8 @@ async function openSession() {
   const su = await getDoc(doc(db, 'codes', hu)).catch(() => null);
   if (su && su.exists() && su.data().user) {
     const c = su.data();
-    if (c.role !== 'branch' || c.branch !== cfg.branch) throw new Error('هذا الرمز ليس رمز الفرع «' + cfg.branch + '»');
-    await setDoc(doc(db, 'sessions', uid), { role: 'branch', branch: cfg.branch, h: hu, user: c.user, name: c.name || '', at });
+    if (!['branch', 'cashier'].includes(c.role) || c.branch !== cfg.branch) throw new Error('هذا الرمز ليس رمز كاشير أو رمز الفرع «' + cfg.branch + '»');
+    await setDoc(doc(db, 'sessions', uid), { role: c.role, branch: cfg.branch, h: hu, user: c.user, name: c.name || '', at });
     return;
   }
   const hb = sha('maskob:branch:' + cfg.branch + ':' + cfg.code);

@@ -5,7 +5,9 @@
      window. The receipt is drawn as an image and sent as raster data, so Arabic prints correctly on any thermal printer.
    The receipt is a simplified tax invoice with the ZATCA phase-1 QR. */
 const PRN_KEY='mk.printer';
-const prnCfg=()=>Object.assign({mode:'browser',width:80,autoReceipt:true,autoKitchen:false,kitchenCopy:false},LS.get(PRN_KEY,{})||{});
+const prnCfg=()=>Object.assign({mode:'browser',width:80,autoReceipt:true,kitchenCopy:null},LS.get(PRN_KEY,{})||{});
+/* kitchen tickets come from the cashier: on by default with network printers, where they go to the kitchen / bar ones */
+const prnKitchen=c=>c.kitchenCopy==null?c.mode==='network':!!c.kitchenCopy;
 const prnSave=c=>{LS.set(PRN_KEY,c);render()};
 const PRN_BLE_SERVICES=['000018f0-0000-1000-8000-00805f9b34fb','e7810a71-73ae-499d-8c15-faa9aef0c3f2','49535343-fe7d-4ae5-8fa9-9fafd205e455','0000ff00-0000-1000-8000-00805f9b34fb','0000ffe0-0000-1000-8000-00805f9b34fb','0000fee7-0000-1000-8000-00805f9b34fb'];
 let PRN={dev:null,ch:null,port:null,writer:null};
@@ -73,10 +75,10 @@ async function prnPrint(kind,o){const m=receiptModel(o,kind),cfg=prnCfg();
   try{if(cfg.mode!=='browser'&&prnConnected()){await prnSend(escposRaster(await receiptCanvas(m)));return}}catch(e){toast(t('prn_fail'))}
   const html=await receiptHTML(m),f=document.createElement('iframe');f.style.cssText='position:fixed;width:0;height:0;border:0;opacity:0';document.body.appendChild(f);
   f.contentDocument.open();f.contentDocument.write(html);f.contentDocument.close();setTimeout(()=>{try{f.contentWindow.focus();f.contentWindow.print()}catch(e){}setTimeout(()=>f.remove(),2000)},400)}
-/* automatic printing after a sale (cashier) or on a new order (kitchen), once per order on this device */
-function prnAuto(kind,o){const cfg=prnCfg(),key='mk.printed.'+kind,done=LS.get(key,[])||[];if(done.includes(o.id))return;
-  const want=kind==='receipt'?cfg.autoReceipt:cfg.autoKitchen;if(!want)return;LS.set(key,[...done.slice(-200),o.id]);
-  prnPrint(kind,o).then(()=>{if(kind==='receipt'&&cfg.kitchenCopy)prnPrint('kitchen',o)})}
+/* automatic printing after a sale, once per order on this device: the invoice, then the kitchen tickets */
+function prnAuto(o){const cfg=prnCfg(),key='mk.printed',done=LS.get(key,[])||[];if(done.includes(o.id))return;
+  const rec=!!cfg.autoReceipt,kit=prnKitchen(cfg);if(!rec&&!kit)return;LS.set(key,[...done.slice(-200),o.id]);
+  (rec?prnPrint('receipt',o):Promise.resolve()).then(()=>{if(kit)return prnPrint('kitchen',o)})}
 
 function printerView(){const c=prnCfg(),con=prnConnected();
   return`<h2>${t('tab_printer')}</h2><p class="hint">${esc(t('prn_hint'))}</p>
@@ -87,14 +89,14 @@ function printerView(){const c=prnCfg(),con=prnConnected();
       <span class="pill ${con?'ms-done':'ms-open'}">${esc(con?t('prn_on',{n:S.prnName||''}):t('prn_off'))}</span></div>
       ${prnCan.bt||prnCan.serial?'':`<p class="hint" style="color:var(--late)">${esc(t('prn_noApi'))}</p>`}<p class="hint">${esc(t('prn_directHint'))}</p>`:''}</div>
   <div class="box"><b>${t('prn_paper')}</b><div class="kind" style="margin-top:8px">${[80,58].map(w=>`<button aria-pressed="${c.width===w}" data-act="prnWidth" data-k="${w}">${w} mm</button>`).join('')}</div></div>
-  <div class="box">${[['autoReceipt','prn_autoReceipt'],['kitchenCopy','prn_kitchenCopy'],['autoKitchen','prn_autoKitchen']].map(([k,l])=>`<label class="row" style="gap:8px;margin:6px 0"><input type="checkbox" data-prn="${k}" ${c[k]?'checked':''} style="width:20px;height:20px"><span>${esc(t(l))}</span></label>`).join('')}</div>
+  <div class="box">${[['autoReceipt','prn_autoReceipt'],['kitchenCopy','prn_kitchenCopy']].map(([k,l])=>`<label class="row" style="gap:8px;margin:6px 0"><input type="checkbox" data-prn="${k}" ${(k==='kitchenCopy'?prnKitchen(c):c[k])?'checked':''} style="width:20px;height:20px"><span>${esc(t(l))}</span></label>`).join('')}</div>
   <button class="btn btn-sun" data-act="prnTest">${t('prn_test')}</button>`}
 Object.assign(A,{
   prnMode(el){const c=prnCfg();c.mode=['browser','network'].includes(el.dataset.k)?el.dataset.k:'direct';prnSave(c)},
   prnWidth(el){const c=prnCfg();c.width=+el.dataset.k;prnSave(c)},
   async prnBT(){try{S.prnName=await prnConnectBT();toast(t('prn_connected'))}catch(e){if(!(e&&e.name==='NotFoundError'))toast(t('prn_connFail'))}render()},
   async prnSerial(){try{S.prnName=await prnConnectSerial();toast(t('prn_connected'))}catch(e){if(!(e&&e.name==='NotFoundError'))toast(t('prn_connFail'))}render()},
-  prnTest(){prnPrint(S.role==='kitchen'?'kitchen':'receipt',{id:'test',branch:S.branch||'',no:0,at:nowIso(),type:'in',by:'',lines:[{name:t('prn_testItem'),qty:1,price:10,addons:[{name:'إضافة',price:0}]}],total:10,vat:vatOf(10),payments:[{name:'نقدي',kind:'cash',amount:10}],change:0})}
+  prnTest(){prnPrint('receipt',{id:'test',branch:S.branch||'',no:0,at:nowIso(),type:'in',by:'',lines:[{name:t('prn_testItem'),qty:1,price:10,addons:[{name:'إضافة',price:0}]}],total:10,vat:vatOf(10),payments:[{name:'نقدي',kind:'cash',amount:10}],change:0})}
 });
 document.addEventListener('change',ev=>{const el=ev.target;if(el.dataset&&el.dataset.prn){const c=prnCfg();c[el.dataset.prn]=el.checked;prnSave(c)}});
-EXT.tabs.push({k:'printer',l:'tab_printer',roles:['cashier','kitchen'],view:printerView});
+EXT.tabs.push({k:'printer',l:'tab_printer',roles:['cashier'],view:printerView});

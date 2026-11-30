@@ -357,7 +357,14 @@ service cloud.firestore {
     match /bmoves/{id} { allow create: if posOwn(request.resource.data.branch); }
     match /menuOff/{b} { allow read: if posOwn(b); }
     // ---- network printers: the branch lists them; the bridge (signed in with the branch code) prints the queue ----
-    match /bprinters/{b} { allow read, write: if posOwn(b) || isMgr(); }
+    // printers are the cashier's (and the general manager's); the bridge may also report that it is alive
+    function cashierOf(b) { return valid() && ((sess().role == 'cashier' && sess().get('branch', '') == b) || sess().role == 'owner'); }
+    match /bprinters/{b} {
+      allow read: if posOwn(b);
+      allow write: if cashierOf(b);
+      allow create: if posOwn(b) && request.resource.data.keys().hasOnly(['bridgeAt', 'bridgeName']);
+      allow update: if posOwn(b) && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['bridgeAt', 'bridgeName']);
+    }
     match /printJobs/{id} {
       allow read, update, delete: if posOwn(resource.data.branch);
       allow create: if posOwn(request.resource.data.branch) && request.resource.data.data is string && request.resource.data.data.size() < 900000;

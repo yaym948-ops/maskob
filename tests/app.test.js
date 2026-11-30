@@ -1256,6 +1256,10 @@ test('network printers: branch adds printers (IP checked); invoice to the invoic
   w.eval('MEMSET')('menuCats', { cats: ['مشروبات', 'فطائر'] });
   w.eval('MEMSET')('products', [{ id: 'D1', name: 'شاي', cat: 'مشروبات', price: 6, addons: [] }, { id: 'F1', name: 'فطيرة', cat: 'فطائر', price: 11, addons: [] }]);
   await d.signIn('9191'); d.setVal('ownerBranch', 'branch:' + b); await sleep(200);
+  const noPrn = () => !w.document.querySelector('#tabsIn [data-k="bprinters"], #tabsIn [data-k="printer"]');
+  assert.ok(noPrn(), 'branch has no printer pages');
+  for (const v of ['manager', 'kitchen']) { d.setVal('ownerView', v); await sleep(200); assert.ok(noPrn(), v + ' has no printer pages'); }
+  d.setVal('ownerView', 'cashier'); await sleep(200);
   d.click('[data-act="tab"][data-k="bprinters"]'); d.click('[data-act="bpNew"]'); await sleep(20);
   d.setVal('bp-name', 'الكاشير'); d.setVal('bp-ip', '192.168.1.300'); d.setVal('bp-kind', 'receipt'); d.click('[data-act="bpSave"]'); await sleep(100);
   assert.equal(w.eval('bpList()').length, 0, 'bad IP refused');

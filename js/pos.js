@@ -48,7 +48,7 @@ function posStart(u,onErr){
   if(S.role==='cashier')u.push(db.doc('config/invUnits').onSnapshot(s=>{S.invUnits=s.exists?s.data():{};render()},onErr))}
 /* new orders on the kitchen screen / ready ones on the hand-off screen: a short sound, and the kitchen ticket if set */
 function posOnOrders(prev){if(!prev.size)return;const L=S.posOrders||[];
-  if(S.role==='kitchen'){const fresh=L.filter(o=>o.status==='new'&&!prev.has(o.id+'new'));if(fresh.length){posBeep(880);fresh.forEach(o=>{if(typeof prnAuto==='function')prnAuto('kitchen',o)})}}
+  if(S.role==='kitchen'&&L.some(o=>o.status==='new'&&!prev.has(o.id+'new')))posBeep(880);
   if(S.role==='display'&&L.some(o=>o.status==='ready'&&!prev.has(o.id+'ready')))posBeep(660)}
 function posBeep(f){try{const a=new (window.AudioContext||window.webkitAudioContext)(),o=a.createOscillator(),g=a.createGain();o.frequency.value=f;o.connect(g);g.connect(a.destination);g.gain.value=0.15;o.start();setTimeout(()=>{o.stop();a.close()},350)}catch(e){}}
 async function posNextNo(b,d){const id=b+'_'+d;
@@ -171,7 +171,7 @@ Object.assign(A,{
       const o={branch:S.branch,day:d,no,at,by:S.userName||roleL(S.realRole||S.role),type:S.posType||'in',lines:cart.map(l=>Object.assign({},l)),total:tot,vat:vatOf(tot),
         payments:pays.map(x=>({m:x.m,name:x.name,kind:x.kind,amount:posR2(x.amount)})),paid,change,status:'new',shift:sh.id};
       const id=await posSave(o);S.posLast=Object.assign({id},o);S.posCart=[];S.posPays=[];S.openPosPay=false;
-      if(typeof prnAuto==='function')prnAuto('receipt',S.posLast)},()=>t('pos_saved',{n:S.posLast?S.posLast.no:''}))},
+      if(typeof prnAuto==='function')prnAuto(S.posLast)},()=>t('pos_saved',{n:S.posLast?S.posLast.no:''}))},
   posReprint(el){const o=(S.posOrders||[]).find(x=>x.id===el.dataset.id)||(S.posLast&&S.posLast.id===el.dataset.id?S.posLast:null);if(o&&typeof prnPrint==='function')prnPrint('receipt',o)},
   posOOpen(el){S.posOpen=el.dataset.id;S.posVoidR='';S.confirm=null;render()},
   posVoid(){const o=(S.posOrders||[]).find(x=>x.id===S.posOpen);if(!o)return;const r=String(S.posVoidR||'').trim();if(!r){toast(t('xf_needReason'));return}
