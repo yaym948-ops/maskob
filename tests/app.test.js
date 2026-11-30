@@ -284,11 +284,11 @@ test('finance department: expenses, supplier invoice paid by voucher, monthly su
   await d.signIn('6060');
   assert.equal(w.eval('S.role'), 'finance');
   const tabs = [...w.document.querySelectorAll('#tabsIn [data-act="tab"]')].map((b) => b.dataset.k);
-  assert.deepEqual(tabs, ['fsum', 'expenses', 'supinv', 'payroll', 'pnl', 'be', 'supst', 'kpi', 'salesAll', 'menuEng', 'cash', 'pcost', 'suppliers', 'apps', 'vouchers', 'advances', 'costs', 'assets', 'poMatch', 'close', 'archive', 'mail']);
+  assert.deepEqual(tabs, ['fsum', 'expenses', 'supinv', 'payroll', 'pnl', 'be', 'supst', 'kpi', 'salesAll', 'menuEng', 'cash', 'pcost', 'warn', 'offers', 'suppliers', 'apps', 'vouchers', 'advances', 'costs', 'assets', 'poMatch', 'close', 'comply', 'archive', 'mail']);
   // the reports sit in one group of the side menu, closed until opened
   const grp = w.document.querySelector('#tabsIn [data-act="navGrp"]');
   assert.ok(grp, 'reports group shown');
-  assert.deepEqual([...w.document.querySelectorAll('#tabsIn .tab-sub [data-act="tab"]')].map((b) => b.dataset.k), ['supinv', 'payroll', 'pnl', 'be', 'supst', 'kpi', 'salesAll', 'menuEng', 'cash', 'pcost']);
+  assert.deepEqual([...w.document.querySelectorAll('#tabsIn .tab-sub [data-act="tab"]')].map((b) => b.dataset.k), ['supinv', 'payroll', 'pnl', 'be', 'supst', 'kpi', 'salesAll', 'menuEng', 'cash', 'pcost', 'warn', 'offers']);
   assert.ok(w.document.querySelector('#tabsIn .tab-sub').hidden, 'group closed');
   d.click('[data-act="navGrp"]'); assert.ok(!w.document.querySelector('#tabsIn .tab-sub').hidden, 'group opens');
   d.click('[data-act="navGrp"]');
@@ -1295,4 +1295,37 @@ test('lighter loading: the window covers this month and the 3 before; queries na
   const data = await w.eval('bkCollect()');
   assert.ok('sales' in data.collections && 'employees' in data.collections);
   assert.ok(!('users' in data.collections) && !('codes' in data.collections) && !JSON.stringify(data.config).includes('pins'), 'no accounts or codes');
+});
+
+test('early warning, offer calculator, obligations and VAT helper', async () => {
+  const d = driver(w), S = w.eval('S'), today = w.eval('dayKey(Date.now())'), b = w.eval('S.branches')[0];
+  w.eval('MEMSET')('obligations', []);
+  w.eval('MEMSET')('sales', [
+    { id: 'a', branch: b, date: w.eval('addDays(dayKey(Date.now()),-3)'), sales: 800, invoices: 40 },
+    { id: 'c', branch: b, date: w.eval('addDays(dayKey(Date.now()),-35)'), sales: 1000, invoices: 100 }]);
+  await d.signIn('9191'); d.setVal('ownerView', 'finance'); await sleep(200);
+  const L = w.eval('warnSignals()');
+  assert.equal(L.length, 10);
+  assert.equal(L.find((x) => x.k === 'orders').s, 'bad', 'orders fell 60%');
+  // offer: price 23 incl VAT (20 net), cost 8, 25% off, 100 a day → margin 12 → 7, need 171.4
+  const r = w.eval('offerCalc')({ price: '23', cost: '8', disc: '25', qty: '100', days: '10' });
+  assert.ok(Math.abs(r.m0 - 12) < 1e-9 && Math.abs(r.m1 - 7) < 1e-9);
+  assert.ok(Math.abs(r.need - 100 * 12 / 7) < 1e-9);
+  assert.equal(w.eval('offerCalc')({ price: '11.5', cost: '9', disc: '30', qty: '10', days: '1' }).need, null, 'losing offer has no target');
+  // obligations: yearly one moves a year on when done
+  d.click('[data-act="tab"][data-k="comply"]'); d.click('[data-act="obNew"]'); await sleep(20);
+  d.setVal('hr-type', 'cr'); d.setVal('hr-due', '2026-12-31'); d.click('[data-act="obSave"]'); await sleep(200);
+  d.click('[data-act="obOpen"]'); d.click('[data-act="obDoneNow"]'); await sleep(200);
+  assert.equal(w.eval('S.obligations')[0].due, '2027-12-31');
+  assert.equal(w.eval('addMonthsKey')('2026-11-30', 3), '2027-02-28');
+  assert.equal(w.eval('quarterOf')('2026-Q3').due, '2026-10-31');
+  assert.equal(w.eval('quarterOf')('2026-Q4').due, '2027-01-31');
+  // VAT: sales 1150 incl → 150 out; supplier VAT 30 → 120 payable
+  w.eval('MEMSET')('sales', [{ id: 'v', branch: b, date: '2026-08-10', sales: 1150, invoices: 10 }]);
+  w.eval('MEMSET')('supInvoices', [{ id: 'si', supplier: 's', date: '2026-08-01', amount: 230, vat: 30, payments: [] }]);
+  w.eval('MEMSET')('expenses', []); w.eval('xLoadDemo()');
+  const v = w.eval('vatCalc')('2026-Q3');
+  assert.ok(Math.abs(v.out - 150) < 1e-9 && v.input === 30 && Math.abs(v.net - 120) < 1e-9 && v.noNo === 1);
+  d.setVal('ownerView', 'dash'); await sleep(200);
+  assert.ok(w.document.querySelector('#tabsIn [data-k="warn"]'), 'general manager sees early warning');
 });

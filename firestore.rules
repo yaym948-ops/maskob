@@ -369,6 +369,8 @@ service cloud.firestore {
       allow read, update, delete: if posOwn(resource.data.branch);
       allow create: if posOwn(request.resource.data.branch) && request.resource.data.data is string && request.resource.data.data.size() < 900000;
     }
+    // ---- yearly obligations calendar (finance; the general manager passes) ----
+    match /obligations/{id} { allow read, write: if isRole('finance'); }
     // ---- the weekly backup note: the general manager ----
     match /config/backup { allow read, write: if isRole('owner'); }
     match /config/supList { allow read: if valid(); allow write: if isRole('finance'); }
