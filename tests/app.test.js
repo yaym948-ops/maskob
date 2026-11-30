@@ -284,14 +284,14 @@ test('finance department: expenses, supplier invoice paid by voucher, monthly su
   await d.signIn('6060');
   assert.equal(w.eval('S.role'), 'finance');
   const tabs = [...w.document.querySelectorAll('#tabsIn [data-act="tab"]')].map((b) => b.dataset.k);
-  assert.deepEqual(tabs, ['fsum', 'expenses', 'supinv', 'payroll', 'pnl', 'be', 'supst', 'kpi', 'salesAll', 'menuEng', 'cash', 'pcost', 'warn', 'offers', 'suppliers', 'apps', 'vouchers', 'advances', 'costs', 'assets', 'poMatch', 'close', 'comply', 'archive', 'mail']);
-  // the reports sit in one group of the side menu, closed until opened
-  const grp = w.document.querySelector('#tabsIn [data-act="navGrp"]');
-  assert.ok(grp, 'reports group shown');
-  assert.deepEqual([...w.document.querySelectorAll('#tabsIn .tab-sub [data-act="tab"]')].map((b) => b.dataset.k), ['supinv', 'payroll', 'pnl', 'be', 'supst', 'kpi', 'salesAll', 'menuEng', 'cash', 'pcost', 'warn', 'offers']);
-  assert.ok(w.document.querySelector('#tabsIn .tab-sub').hidden, 'group closed');
-  d.click('[data-act="navGrp"]'); assert.ok(!w.document.querySelector('#tabsIn .tab-sub').hidden, 'group opens');
-  d.click('[data-act="navGrp"]');
+  assert.deepEqual(tabs, ['fsum', 'expenses', 'apps', 'payroll', 'vouchers', 'advances', 'assets', 'cash', 'close', 'comply', 'supinv', 'suppliers', 'supst', 'costs', 'poMatch', 'pnl', 'be', 'kpi', 'salesAll', 'menuEng', 'pcost', 'warn', 'offers', 'guide', 'archive', 'mail']);
+  // money, purchases and reports each sit in one group of the side menu, closed until opened
+  assert.deepEqual([...w.document.querySelectorAll('#tabsIn [data-act="navGrp"]')].map((b) => b.dataset.g), ['money', 'buy', 'rep']);
+  const sub = () => w.document.querySelector('#tabsIn [data-act="navGrp"][data-g="rep"]').nextElementSibling;
+  assert.deepEqual([...sub().querySelectorAll('[data-act="tab"]')].map((b) => b.dataset.k), ['pnl', 'be', 'kpi', 'salesAll', 'menuEng', 'pcost', 'warn', 'offers']);
+  assert.ok(sub().hidden, 'group closed');
+  d.click('[data-act="navGrp"][data-g="rep"]'); assert.ok(!sub().hidden, 'group opens');
+  d.click('[data-act="navGrp"][data-g="rep"]');
   const mk = w.eval('monthKey(Date.now())');
   // an expense: VAT included by default, worked out as the amount is typed
   d.click('[data-act="tab"][data-k="expenses"]');
@@ -381,7 +381,7 @@ test('suppliers, credit terms and VAT: supplier card fills the invoice, cash inv
   assert.equal(w.eval('supBalance')(w.eval('S.suppliers')[0]), 750);
   d.click('[data-act="tab"][data-k="supst"]');
   assert.ok(w.document.querySelector('.ss-tbl'), 'statement table shown');
-  assert.ok(!w.document.querySelector('#tabsIn .tab-sub').hidden, 'reports group open while a report is shown');
+  assert.ok(!w.document.querySelector('#tabsIn [data-k="supst"]').closest('.tab-sub').hidden, 'its group stays open while shown');
   // a supplier with invoices cannot be deleted
   w.eval('A.supOpen')({ dataset: { id: sup.id } }); w.eval('render()');
   d.click('[data-act="supDel"]'); await sleep(50);
@@ -1291,8 +1291,10 @@ test('lighter loading: the window covers this month and the 3 before; queries na
   S.fb = fb; S.role = role;
   assert.equal(JSON.stringify(calls), JSON.stringify([['date', '>=', start]]), 'narrowed for finance only');
   await d.signIn('9191'); d.setVal('ownerView', 'dash'); await sleep(200);
+  const users = w.eval('MEM')('users');
   w.eval('MEMSET')('users', [{ id: 'U1', h: 'secret' }]);
   const data = await w.eval('bkCollect()');
+  w.eval('MEMSET')('users', users);
   assert.ok('sales' in data.collections && 'employees' in data.collections);
   assert.ok(!('users' in data.collections) && !('codes' in data.collections) && !JSON.stringify(data.config).includes('pins'), 'no accounts or codes');
 });
@@ -1328,4 +1330,27 @@ test('early warning, offer calculator, obligations and VAT helper', async () => 
   assert.ok(Math.abs(v.out - 150) < 1e-9 && v.input === 30 && Math.abs(v.net - 120) < 1e-9 && v.noNo === 1);
   d.setVal('ownerView', 'dash'); await sleep(200);
   assert.ok(w.document.querySelector('#tabsIn [data-k="warn"]'), 'general manager sees early warning');
+});
+
+test('morning board, device alerts baseline, menu hiding, guide and trial checklist', async () => {
+  const d = driver(w), S = w.eval('S'), b = w.eval('S.branches')[0];
+  await d.signIn('9191'); d.setVal('ownerView', 'dash'); await sleep(200);
+  assert.ok(w.document.querySelector('.mg-card'), 'morning board on the general manager dashboard');
+  const M = w.eval('morningData()');
+  assert.equal(M.rows.length, w.eval('S.branches').length);
+  // the guide lists this role's pages and keeps trial ticks
+  d.click('[data-act="tab"][data-k="guide"]');
+  assert.ok(w.document.querySelectorAll('.oc[data-act="tab"]').length >= 1);
+  d.click('[data-act="gdTab"][data-k="trial"]');
+  const cb = w.document.querySelector('[data-trial]'); cb.checked = true; cb.dispatchEvent(new w.Event('change', { bubbles: true }));
+  assert.equal(w.eval('trialState()')['dash0'].ok, true);
+  // hide a page, then it leaves the menu
+  d.click('[data-act="gdTab"][data-k="menu"]'); d.click('[data-act="gdHide"][data-k="mail"]');
+  assert.ok(!w.document.querySelector('#tabsIn [data-k="mail"]'), 'hidden page gone');
+  d.click('[data-act="gdHide"][data-k="mail"]');
+  assert.ok(w.document.querySelector('#tabsIn [data-k="mail"]'));
+  // operations grouping
+  d.setVal('ownerView', 'manager'); await sleep(200);
+  assert.ok(w.document.querySelector('#tabsIn [data-act="navGrp"][data-g="fol"]'), 'follow-up group');
+  S.gdTab = 'pages'; d.setVal('ownerView', 'dash'); await sleep(200);
 });

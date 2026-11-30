@@ -547,7 +547,7 @@ const navIcon=k=>typeof ico==='function'?ico(NAV_ICON[k]||'dot'):'';
 function navHtml(tabs){
   /* groups of the side menu: pages marked g:'rep' (reports) or g:'inv' (stock) sit under one entry that opens
      and closes (open by itself while one of its pages is shown); a group with a single page stays a plain entry */
-  const GROUPS={ord:['nav_orders','orders'],rep:['nav_reports','rep'],inv:['nav_inv','inv'],menu:['nav_menu','menu']};
+  const GROUPS={ord:['nav_orders','orders'],rep:['nav_reports','rep'],inv:['nav_inv','inv'],menu:['nav_menu','menu'],buy:['nav_buy','buy'],money:['nav_money','money'],fol:['nav_follow','fol']};
   const one=x=>`<button class="tab" role="tab" aria-selected="${x.k===S.tab}" data-act="tab" data-k="${x.k}"><span class="tab-ico${typeof NAV_WARM!=='undefined'&&NAV_WARM.has(x.k)?' warm':''}">${navIcon(x.k)}</span><span class="tab-l">${esc(x.l)}</span>${x.b?`<span class="badge num${x.late?' late':''}">${x.b}</span>`:''}</button>`;
   const open=S.navOpen||(S.navOpen={}),done={};
   return tabs.map(x=>{const g=x.g&&GROUPS[x.g]?x.g:null,grp=g?tabs.filter(y=>y.g===g):[];

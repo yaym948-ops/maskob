@@ -14,7 +14,10 @@ function warnSignals(){const today=dayKey(Date.now()),mk=(()=>{const d=fromKey(t
     if(hasCash){const daily=C.weeks.reduce((s0,w)=>s0+w.out,0)/(C.weeks.length*7);cover=daily>0?(+C.start.amount||0)/daily:null;const i=C.weeks.findIndex(w=>w.bal<0);negWeek=i<0?99:i}}
   let prime=null,rent=null,net=null;
   if(typeof kpiCalc==='function'){const R=kpiCalc(mk).filter(r=>r.labourV!=null),sales=R.reduce((s0,r)=>s0+r.sales,0);
-    if(sales>0){prime=R.reduce((s0,r)=>s0+(+r.cogsV||0)+(+r.labourV||0),0)/sales*100;rent=R.reduce((s0,r)=>s0+(+r.rentV||0),0)/sales*100;net=R.reduce((s0,r)=>s0+(+r.netV||0),0)/sales*100}}
+    /* nothing recorded (no goods, pay or rent) means no data, not a healthy 0% */
+    const costs=R.reduce((s0,r)=>s0+(+r.cogsV||0)+(+r.labourV||0),0),rentSum=R.reduce((s0,r)=>s0+(+r.rentV||0),0);
+    if(sales>0&&costs>0){prime=costs/sales*100;net=R.reduce((s0,r)=>s0+(+r.netV||0),0)/sales*100}
+    if(sales>0&&rentSum>0)rent=rentSum/sales*100}
   const late=(S.supInv||[]).filter(i=>typeof supRemain==='function'&&supRemain(i)>0&&i.due&&i.due<today),lateAmt=late.reduce((s0,i)=>s0+supRemain(i),0),oldest=late.map(i=>i.due).sort()[0];
   const emps=S.emps||[],active=emps.filter(e=>e.status!=='left').length,left=emps.filter(e=>e.status==='left'&&e.endDate&&e.endDate>=addDays(today,-90)).length;
   const turn=active?left/active*100:null;

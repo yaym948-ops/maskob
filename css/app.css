@@ -937,3 +937,8 @@ body{background:var(--bg) var(--grad-page) fixed no-repeat;background-size:100% 
 
 .dw-note{justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:8px}
 .bk-card{margin-top:14px}
+
+.mg-card{margin-bottom:14px}
+.mg-chips{display:flex;flex-wrap:wrap;gap:6px}
+.mg-chip{cursor:pointer}.mg-chip.bad{border-color:var(--late);color:var(--late)}
+.al-on{margin:6px 10px}
