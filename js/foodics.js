@@ -27,6 +27,7 @@ async function fxImport(file){await ensureXlsx();const wb=XLSX.read(await file.a
   if(!P.from||!P.to)throw new Error('range');
   const at=nowIso(),by=S.userName||roleL(S.realRole||S.role),unmatched=[];let n=0;
   for(const r of P.rows){const b=fxBranch(r.ref,r.name);if(!b){unmatched.push(r);if(P.from===P.to)continue}
+    if(P.from===P.to&&typeof gpLocked==='function'&&gpLocked(P.from))throw Object.assign(new Error('locked'),{msgKey:'gp_locked'});
     if(P.from===P.to){const id=b+'_'+P.from,old=await fxOld(id);
       const data=old&&old.dsr?{foodics:r.f}:{branch:b,date:P.from,sales:r.f.netVat||r.f.gross||0,invoices:Math.round(r.f.orders||0),foodics:r.f,src:'foodics',at};
       if(S.fb){if(old)await db.doc('sales/'+id).update(data);else await db.doc('sales/'+id).set(data)}
@@ -67,6 +68,7 @@ Object.assign(A,{
     guard(async()=>{if(S.fb)await db.doc('config/foodicsMap').set({map});else MEMSET('foodicsMap',{map});S.foodicsMap={map};
       /* the rows just chosen are saved now */
       const keep=P.rows.filter((r,i)=>!sel[i]);for(const r of P.rows.filter((r,i)=>sel[i])){const b=map[r.ref||r.name];
+        if(P.P.from===P.P.to&&typeof gpLocked==='function'&&gpLocked(P.P.from))throw Object.assign(new Error('locked'),{msgKey:'gp_locked'});
         if(P.P.from===P.P.to){const id=b+'_'+P.P.from,old=await fxOld(id),data=old&&old.dsr?{foodics:r.f}:{branch:b,date:P.P.from,sales:r.f.netVat||0,invoices:Math.round(r.f.orders||0),foodics:r.f,src:'foodics',at:nowIso()};
           if(S.fb){if(old)await db.doc('sales/'+id).update(data);else await db.doc('sales/'+id).set(data)}else MEMSET('sales',MEM('sales').filter(x=>x.id!==id).concat([Object.assign({},old||{},data,{id})]))}
         else{const id=(r.ref||b||r.name)+'_'+P.P.from+'_'+P.P.to,data={ref:r.ref,name:r.name,branch:b,from:P.P.from,to:P.P.to,f:r.f,at:nowIso(),by:S.userName||''};
@@ -81,7 +83,7 @@ document.addEventListener('change',async ev=>{const el=ev.target;
   if(el.dataset&&el.dataset.in==='fxMap'){(S.fxSel||(S.fxSel={}))[+el.dataset.i]=el.value;return}
   if(el.id!=='fxFile'||!el.files||!el.files[0])return;
   try{const r=await fxImport(el.files[0]);toast(t(r.day?'fx_doneDay':'fx_donePeriod',{n:r.n})+(r.unmatched?' · '+t('fx_unmatched',{n:r.unmatched}):''))}
-  catch(e){toast(t(String(e&&e.message)==='range'?'fx_noRange':String(e&&e.message)==='format'?'fx_badFile':'saveFail'))}el.value='';render()});
+  catch(e){toast(e&&e.msgKey?t(e.msgKey):t(String(e&&e.message)==='range'?'fx_noRange':String(e&&e.message)==='format'?'fx_badFile':'saveFail'))}el.value='';render()});
 
 /* the sales report shows the Foodics matching under the month summary */
 if(typeof salesAllView==='function'){const _sa=salesAllView;salesAllView=function(){const h=_sa();if(S.slView==='days')return h;

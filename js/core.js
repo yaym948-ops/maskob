@@ -216,6 +216,13 @@ const num=v=>{const n=parseFloat(String(v).replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦
 const when=iso=>{if(!iso)return'';try{return new Date(iso).toLocaleString(LOCALE[LANG],{day:'numeric',month:'short',hour:'numeric',minute:'2-digit'})}catch(e){return iso.slice(0,16)}};
 const nowIso=()=>new Date().toISOString();
 const roleL=r=>t('r_'+r);
+/* departments: the ones with a shared code (in this order on the codes page), the views of the general manager's account,
+   and the ones that do not load orders. A new department is added here (plus its sessions rule and its pages). */
+const DEPTS=['admin','manager','warehouse','hr','finance','marketing','purchasing'];
+const DEPT_LEAD={warehouse:'warehouse'};          // who may set the department code beside the admin (default: operations)
+const OWNER_VIEWS=['dash','manager','warehouse','purchasing','hr','finance','marketing','admin','cashier','kitchen','display'];
+const NO_ORDER_ROLES=['hr','finance','cashier','kitchen','display','marketing','purchasing'];
+const ALL_ROLES=['owner','manager','warehouse','purchasing','branch','cashier','kitchen','display','hr','finance','marketing','admin'];
 const statusL=s=>T['s_'+s]?t('s_'+s):s;
 const kindL=k=>T['k_'+k]?t('k_'+k):'';
 const lineInfo=l=>{const it=ITEM[l.id];if(it)return{name:nameOf_(it),u:unitL(it.uk),cat:it.cat,par:it.par};return{name:l.ar||l.id,u:l.u||'',cat:l.cat||'other',par:null}};
@@ -236,7 +243,7 @@ const S={
 /* code keys: 'manager' | 'warehouse' | 'branch:<name>' — each salts its own hash */
 function pinEntries(){
   const e=[];
-  for(const k of ['admin','manager','warehouse','hr','finance','marketing','purchasing'])if(hashForKey(k))e.push({role:k,key:k,h:S.pins[k]});
+  for(const k of DEPTS)if(hashForKey(k))e.push({role:k,key:k,h:S.pins[k]});
   const br=S.pins.br||{};Object.keys(br).forEach(b=>{if(hashForKey('branch:'+b))e.push({role:'branch',branch:b,key:'branch:'+b,h:br[b]})});
   (S.users||[]).forEach(u=>{if(u.h&&u.active!==false)e.push({role:u.role,branch:u.branch||null,key:'u',ukey:'user:'+u.id,h:u.h,user:u.id,name:u.name})});
   return e;
@@ -374,7 +381,7 @@ const Store={
     this.fbStop();
     xStart();
     this._unsubC=db.doc('config/contact').onSnapshot(s=>{S.contact=s.exists?s.data():{};render()},()=>{});
-    if(['hr','finance','cashier','kitchen','display','marketing','purchasing'].includes(S.role)){S.loaded=true;render();return}   // finance: no orders either   // human resources: employees and leave only, no orders
+    if(NO_ORDER_ROLES.includes(S.role)){S.loaded=true;render();return}   // finance: no orders either   // human resources: employees and leave only, no orders
     if(S.role==='admin'){            // system admin: settings only, no orders
       S.loaded=true;
       this._unsubP=db.doc('config/pins').onSnapshot(s=>{S.pins=s.exists?Object.assign({},s.data()):{};S.pinsReadable=true;render()},
@@ -598,7 +605,7 @@ function renderWho(authed){
   const lo=document.getElementById('logoutBox');
   if(!authed){el.innerHTML='';lo.innerHTML='';const b0=document.getElementById('bellBox');if(b0)b0.innerHTML='';return}
   if(S.realRole==='owner'){const cur=S.role==='branch'?'branch:'+S.branch:S.role;
-    el.innerHTML=`<div class="who ow"><span>${S.userName?`<b>${esc(S.userName)}</b>`:esc(roleL('owner'))}</span><select class="ow-sel" id="ownerView" aria-label="${esc(t('ow_view'))}">${cur.startsWith('branch:')?`<option value="" selected disabled>${esc(t('ow_depts'))}</option>`:''}${['dash','manager','warehouse','purchasing','hr','finance','marketing','admin','cashier','kitchen','display'].map(r=>`<option value="${r}" ${cur===r?'selected':''}>${esc(roleL(r))}</option>`).join('')}</select>${S.branches.length?`<select class="ow-sel${cur.startsWith('branch:')?' on':''}" id="ownerBranch" aria-label="${esc(t('ow_branches'))}"><option value="" disabled ${cur.startsWith('branch:')?'':'selected'}>${esc(t('ow_branches'))}</option>${S.branches.map(b=>`<option value="branch:${esc(b)}" ${cur==='branch:'+b?'selected':''}>${esc(b)}</option>`).join('')}</select>`:''}</div>`}
+    el.innerHTML=`<div class="who ow"><span>${S.userName?`<b>${esc(S.userName)}</b>`:esc(roleL('owner'))}</span><select class="ow-sel" id="ownerView" aria-label="${esc(t('ow_view'))}">${cur.startsWith('branch:')?`<option value="" selected disabled>${esc(t('ow_depts'))}</option>`:''}${OWNER_VIEWS.map(r=>`<option value="${r}" ${cur===r?'selected':''}>${esc(roleL(r))}</option>`).join('')}</select>${S.branches.length?`<select class="ow-sel${cur.startsWith('branch:')?' on':''}" id="ownerBranch" aria-label="${esc(t('ow_branches'))}"><option value="" disabled ${cur.startsWith('branch:')?'':'selected'}>${esc(t('ow_branches'))}</option>${S.branches.map(b=>`<option value="branch:${esc(b)}" ${cur==='branch:'+b?'selected':''}>${esc(b)}</option>`).join('')}</select>`:''}</div>`}
   else el.innerHTML=`<div class="who"><span>${S.userName?`<b>${esc(S.userName)}</b> · `:''}${esc(roleL(S.role))}${S.role==='branch'?`: <b>${esc(S.branch||'')}</b>`:''}</span></div>`;
   const bb=document.getElementById('bellBox');if(bb)bb.innerHTML=bellHtml();
   lo.innerHTML=`<button class="logout-btn" data-act="logout">${typeof ico==='function'?ico('logout','b-ic'):''}${esc(t('logout'))}</button>`;
@@ -934,7 +941,7 @@ function lenView(){
   const CL=codeLenSet();
   const btn=(v,l)=>`<button class="dday${(CL===v)?' on':''}" data-act="setLen" data-n="${v||0}" aria-pressed="${CL===v}">${esc(l)}</button>`;
   let warn='';
-  if(CL){const keys=['admin','manager','warehouse','hr','finance','marketing','purchasing',...S.branches.map(b=>'branch:'+b)].filter(k=>hashForKey(k));
+  if(CL){const keys=[...DEPTS,...S.branches.map(b=>'branch:'+b)].filter(k=>hashForKey(k));
     const lens=(S.pins&&S.pins.lens)||{};
     const bad=keys.filter(k=>lens[k]!==CL).map(k=>k.startsWith('branch:')?k.slice(7):roleL(k));
     if(bad.length)warn=`<div class="len-warn">${esc(t('lenWarn',{n:CL,list:bad.join('، ')}))}</div>`}
@@ -951,7 +958,7 @@ function adminBootBox(){
 function branchesView(){
   const row=(key,icon,label,id,extra)=>{const set=!!hashForKey(key);return`<div class="code"><div><b>${esc(label)}</b><div class="${set?'set':'unset'}">${set?t('isSet'):t('notSet')}</div></div>
     <div class="wide"><input class="field" type="password" inputmode="numeric" maxlength="${codeLenSet()||6}" id="${id}" placeholder="${esc(codePh())}" value="${esc(S.pinIn[key]||'')}" data-in="pinIn" data-k="${esc(key)}" autocomplete="new-password"><button class="btn btn-navy" data-act="savePin" data-k="${esc(key)}">${set?t('change'):t('assign')}</button>${set&&(S.users||[]).length?`<button class="btn btn-ghost" data-act="delShared" data-k="${esc(key)}">${S.confirm==='delShared:'+key?t('us_delSharedConfirm'):t('us_delShared')}</button>`:''}${extra||''}</div></div>`};
-  const codes=row('admin','manager',t('codeOf',{r:roleL('admin')}),'pin-admin')+row('manager','manager',t('codeOf',{r:roleL('manager')}),'pin-manager')+row('warehouse','warehouse',t('codeOf',{r:roleL('warehouse')}),'pin-warehouse')+row('hr','manager',t('codeOf',{r:roleL('hr')}),'pin-hr')+row('finance','manager',t('codeOf',{r:roleL('finance')}),'pin-finance')+row('marketing','manager',t('codeOf',{r:roleL('marketing')}),'pin-marketing')+row('purchasing','manager',t('codeOf',{r:roleL('purchasing')}),'pin-purchasing');
+  const codes=DEPTS.map(k=>row(k,DEPT_LEAD[k]||'manager',t('codeOf',{r:roleL(k)}),'pin-'+k)).join('');
   const brs=S.branches.map((b,i)=>{const r=row('branch:'+b,'branch',b,'pin-br-'+i,S.branches.length>1?`<button class="btn btn-bad" data-act="delBranch" data-i="${i}">${t('del')}</button>`:'');return r.slice(0,-6)+daysRow(b,i)+'</div>'}).join('');
   return`<h2>${t('codesTitle')}</h2>${lenView()}
   <div class="codes">${codes}</div>
@@ -1165,7 +1172,7 @@ let toastT=null;
 function toast(msg){const el=document.getElementById('toast');el.innerHTML=`<div class="toast" role="status">${esc(msg)}</div>`;clearTimeout(toastT);toastT=setTimeout(()=>el.innerHTML='',2600)}
 async function guard(fn,ok){
   if(S.busy)return;S.busy=true;render();
-  try{await fn();if(ok)toast(typeof ok==='function'?ok():ok)}catch(e){toast(e&&(e.code==='invalid_argument'||e.code==='permission-denied')?t('noPerm'):t('saveFail'))}
+  try{await fn();if(ok)toast(typeof ok==='function'?ok():ok)}catch(e){toast(e&&e.msgKey?t(e.msgKey):e&&(e.code==='invalid_argument'||e.code==='permission-denied')?t('noPerm'):t('saveFail'))}
   S.busy=false;render();
 }
 function loginOk(r,h,br,user,name){
@@ -1186,7 +1193,7 @@ async function findCode(pin){
   try{const h=await hashPin('u',pin);const s=await db.doc('codes/'+h).get();
     if(s.exists&&s.data().user){const c=s.data();const e={role:c.role,branch:c.branch||null,key:'u',h,user:c.user,name:c.name||'',acl:{pages:c.pages||[],branches:c.branches||[]}};
       if(await Store.fbTrySession(e.role,e.branch,e.h,e.user,e.name))return e;return null}}catch(e){}
-  const keys=[['admin',null],['manager',null],['warehouse',null],['hr',null],['finance',null],['marketing',null],['purchasing',null],...S.branches.map(b=>['branch',b])];
+  const keys=[...DEPTS.map(k=>[k,null]),...S.branches.map(b=>['branch',b])];
   const hits=await Promise.all(keys.map(async([role,branch])=>{
     const key=role==='branch'?'branch:'+branch:role;const h=await hashPin(key,pin);
     try{const s=await db.doc('codes/'+h).get();return s.exists?{role,branch,key,h}:null}catch(e){return null}

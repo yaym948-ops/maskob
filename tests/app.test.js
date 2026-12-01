@@ -1666,3 +1666,48 @@ test('menus: indicators first, new order under orders, expiry under stock, excus
   assert.ok(w.eval('itemCls()').some((x) => x[0] === 'مواد تجميل'), 'finance adds a class');
   d.setVal('ownerView', 'dash'); await sleep(200);
 });
+
+test('accounting made binding: post and lock a month, owner reopens, year close, VAT from the journal, bank reconciliation, cost centres, home panel', async () => {
+  const d = driver(w), b = w.eval('S.branches')[0];
+  for (const k of ['periods', 'glp', 'yclose', 'bankSt', 'journal']) w.eval('MEMSET')(k, []);
+  w.eval('MEMSET')('sales', [{ id: 'lk1', branch: b, date: '2025-12-10', sales: 1150, invoices: 5, dsr: { a: { mada_am: 1150 }, f: {} } }]);
+  w.eval('MEMSET')('expenses', [{ id: 'lkx', date: '2025-12-05', place: b, cat: 'electricity', amount: 230, vat: 30, method: 'bank', terms: 'cash' }]);
+  w.eval('MEMSET')('fincfg', { salesVat: true, appFees: {} });
+  await d.signIn('9191'); d.setVal('ownerView', 'finance'); await sleep(250);
+  d.click('[data-act="tab"][data-k="ledger"]'); d.click('[data-act="glTab"][data-k="post"]');
+  d.click('[data-act="gpPost"][data-m="2025-12"]'); d.click('[data-act="gpPost"][data-m="2025-12"]'); await sleep(400);
+  assert.ok(w.eval('gpLocked("2025-12-10")'), 'December posted and locked');
+  assert.ok(w.eval('MEM')('glp').length >= 1, 'entries saved');
+  // a change to a December expense is refused; a new January one is fine
+  let err = null; try { await w.eval('X.upd')('expenses', 'lkx', { amount: 999 }); } catch (e) { err = e; }
+  assert.ok(err && err.msgKey === 'gp_locked', 'locked month refuses edits');
+  await w.eval('X.put')('expenses', 'lky', { date: '2026-01-03', place: b, cat: 'water', amount: 50, vat: 0, method: 'cash', terms: 'cash' });
+  // year close puts revenue and expenses into retained earnings
+  d.click('[data-act="gpYear"][data-y="2025"]'); d.click('[data-act="gpYear"][data-y="2025"]'); await sleep(300);
+  const yc = w.eval('MEM')('yclose').find((x) => x.id === '2025');
+  assert.ok(yc && yc.lines.some((l) => l.a === '3201' && l.cr === 800), 'profit 1000 − 200 to retained earnings');
+  // VAT return for Q4 2025 from the journal
+  w.eval('S').gpQ = '2025-Q4'; d.click('[data-act="glTab"][data-k="vat"]');
+  assert.ok(w.document.querySelector('#main').textContent.includes('150'), 'output VAT 150');
+  // cost centres show the branch
+  d.click('[data-act="glTab"][data-k="cc"]'); assert.ok(w.document.querySelector('#main').textContent.includes(b));
+  // bank: a statement line matched automatically with the card sales
+  const L = w.eval('gpParseSt')([['Date', 'Description', 'Debit', 'Credit'], ['2025-12-11', 'MADA SETTLEMENT', '', '1150'], ['2025-12-06', 'SEC', '230', '']]);
+  assert.equal(L.length, 2); assert.equal(L[0].amt, 1150); assert.equal(L[1].amt, -230);
+  for (const x of L) await w.eval('X.put')('bankSt', 'bs' + x.amt, Object.assign({ acc: '1102', match: null, at: '' }, x));
+  w.eval('S').gpAcc = '1102'; d.click('[data-act="glTab"][data-k="bank"]'); d.click('[data-act="gpAuto"]'); await sleep(300);
+  assert.equal(w.eval('MEM')('bankSt').filter((x) => x.match).length, 2, 'both lines matched');
+  // only the general manager reopens, with a reason
+  d.click('[data-act="glTab"][data-k="post"]'); d.click('[data-act="gpReopen"][data-m="2025-12"]'); await sleep(20);
+  d.click('[data-act="gpReopenGo"]'); await sleep(100);
+  assert.ok(w.eval('gpLocked("2025-12-10")'), 'a reason is required');
+  w.eval('S').gpWhy = 'تصحيح فاتورة'; d.click('[data-act="gpReopenGo"]'); await sleep(300);
+  assert.ok(!w.eval('gpLocked("2025-12-10")'), 'reopened');
+  assert.ok(!w.eval('MEM')('yclose').some((x) => x.id === '2025'), 'year close removed with it');
+  // home panel on a department first page
+  d.setVal('ownerView', 'hr'); await sleep(250);
+  w.eval('S').tab = w.eval('tabsFor()')[0].k; w.eval('render()');
+  assert.ok(w.document.querySelector('.home-card, .home-ok'), 'what is waiting shows first');
+  assert.ok(w.eval('DEPTS').includes('purchasing'));
+  d.setVal('ownerView', 'dash'); await sleep(200);
+});

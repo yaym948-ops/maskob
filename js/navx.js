@@ -48,3 +48,10 @@ document.addEventListener('change',ev=>{const el=ev.target;if(el&&el.id==='catCl
 /* the first-time admin code box also shows on the indicators page, now operations' first page */
 {const _kv=kpiView;kpiView=function(){return(typeof adminBootBox==='function'?adminBootBox():'')+_kv()};
   EXT.tabs.forEach(x=>{if(x.k==='kpi')x.view=()=>kpiView()})}
+
+/* ---------- what is waiting, on top of each department's first page ---------- */
+function homeCards(){let L;try{L=tabsFor()}catch(e){return''}if(!L.length||S.tab!==L[0].k)return'';
+  const P=L.filter(x=>+x.b>0&&x.k!==S.tab&&!['mail','guide'].includes(x.k)).sort((a,b)=>(b.late?1:0)-(a.late?1:0)||(+b.b)-(+a.b));
+  if(!P.length)return`<div class="box home-ok" style="margin-bottom:12px"><span class="hint">✓ ${esc(t('home_ok'))}</span></div>`;
+  return`<div class="rp-sec" style="margin-top:0"><h3>${t('home_t')}</h3><div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:8px;margin-bottom:14px">${P.map(x=>`<button class="box home-card" data-act="tab" data-k="${esc(x.k)}" style="text-align:start;cursor:pointer;${x.late?'border-color:#c0392b;':''}"><b class="num" style="font-size:1.5em;${x.late?'color:#c0392b':''}">${+x.b}</b><div>${esc(x.l)}</div></button>`).join('')}</div></div>`}
+{const _v=view;view=function(){const skip=!S.role||['dash','cashier','kitchen','display'].includes(S.role);return(skip?'':homeCards())+_v()}}

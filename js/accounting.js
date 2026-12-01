@@ -47,24 +47,24 @@ function glAuto(){const out=[],cfg=finCfg(),vr=VAT_RATE/100;
     let cash=0,apps=0,card=0,rest=T;
     if(r.dsr&&typeof dsrTotals==='function'){const x=dsrTotals(r.dsr);cash=x.cashA||x.cashF||0;apps=typeof appAmt==='function'?DSR_APPS.reduce((s0,k)=>s0+appAmt(r,k),0):0;
       cash=Math.min(Math.max(cash,0),T);apps=Math.min(Math.max(apps,0),T-cash);card=T-cash-apps;rest=0}
-    glE(out,r.date,'sales',r.id,t('gl_m_sales',{b:r.branch}),r.branch,[['1103',cash,0],['1102',card,0],['1104',apps,0],['1107',rest,0],['4101',0,net],['2103',0,vat]])});
+    glE(out,r.date,'sales',r.id,t('gl_m_sales',{b:r.branch}),r.branch,[['1103',cash,0],[GL_PAY.bank,card,0],['1104',apps,0],['1107',rest,0],['4101',0,net],['2103',0,vat]])});
   // delivery-app commission per app per month: the approved invoice, else the rate in the delivery apps page
   if(typeof appStats==='function'){const months=new Set([...(S.sales||[]).map(r=>String(r.date||'').slice(0,7)),...(S.appInv||[]).filter(x=>x.status==='approved').map(x=>x.month)].filter(m=>/^\d{4}-\d{2}$/.test(m)));
     months.forEach(mk=>{const st=appStats((S.sales||[]).filter(r=>String(r.date||'').startsWith(mk)));
       DSR_APPS.forEach(k=>{const inv=aiApproved(k,mk),fee=inv?inv.fee:st[k].fee,vat=inv?Math.min(inv.vat,inv.fee):0;
         glE(out,glMonthEnd(mk),'apps',k+'_'+mk,t('gl_m_fee',{a:t('dsr_'+k),m:mk})+(inv?' · '+t('ai_inv'):''),'',[['5960',fee-vat,0],['1106',vat,0],['1104',0,fee]])})})}
-  (S.appPays||[]).forEach(p=>glE(out,p.date,'appPay',p.id,t('gl_m_appPay',{a:t('dsr_'+p.app)}),'',[['1102',+p.amount||0,0],['1104',0,+p.amount||0]]));
+  (S.appPays||[]).forEach(p=>glE(out,p.date,'appPay',p.id,t('gl_m_appPay',{a:t('dsr_'+p.app)}),'',[[GL_PAY.bank,+p.amount||0,0],['1104',0,+p.amount||0]]));
   // expenses and other income; one paid from a branch custody comes out of it
   const fromCustody=new Set((S.bcash||[]).filter(x=>x.expense).map(x=>x.expense));
   (S.expenses||[]).forEach(e=>{const A=+e.amount||0;if(!(A>0))return;const vat=Math.min(+e.vat||0,A),net=A-vat,pay=fromCustody.has(e.id)?'1103':(GL_PAY[e.method]||'1101');
     const memo=(typeof expLabel==='function'?expLabel(e):e.cat||'')+(e.payee?' — '+e.payee:''),br=glBr(e.place);
     if(e.kind==='income'){glE(out,e.date,'exp',e.id,memo,br,[[pay,A,0],['4201',0,net],['2103',0,vat]]);return}
     const credit=e.terms==='credit';glE(out,e.date,'exp',e.id,memo,br,[[glExpAcc(e.cat),net,0],['1106',vat,0],[credit?'2102':pay,0,A]]);
-    if(credit&&e.paid)glE(out,isDay(e.paidDate)?e.paidDate:e.date,'exp',e.id,t('gl_m_paid',{x:memo}),br,[['2102',A,0],[GL_PAY[e.method]||'1102',0,A]])});
+    if(credit&&e.paid)glE(out,isDay(e.paidDate)?e.paidDate:e.date,'exp',e.id,t('gl_m_paid',{x:memo}),br,[['2102',A,0],[GL_PAY[e.method]||GL_PAY.bank,0,A]])});
   // supplier invoices and their payments
   (S.supInv||[]).forEach(i=>{const A=+i.amount||0;if(!(A>0))return;const vat=Math.min(+i.vat||0,A),memo=t('gl_m_sup',{s:i.supplier||'',n:i.number||''});
     glE(out,i.date,'sup',i.id,memo,'',[['5100',A-vat,0],['1106',vat,0],['2101',0,A]]);
-    (i.payments||[]).forEach(p=>glE(out,p.date,'sup',i.id,t('gl_m_paid',{x:memo}),'',[['2101',+p.amount||0,0],[GL_PAY[p.method]||'1102',0,+p.amount||0]]))});
+    (i.payments||[]).forEach(p=>glE(out,p.date,'sup',i.id,t('gl_m_paid',{x:memo}),'',[['2101',+p.amount||0,0],[GL_PAY[p.method]||GL_PAY.bank,0,+p.amount||0]]))});
   // payment vouchers (supplier and advance vouchers are entered from their own pages)
   (S.vouchers||[]).forEach(v=>{if(v.cat==='supplier'||v.cat==='advance')return;const A=+v.amount||0;
     glE(out,v.date,'pay',v.id,t('gl_m_vc',{n:v.no||'',p:v.payee||''}),'',[[v.cat==='salary'?'2104':'5200',A,0],[GL_PAY[v.method]||'1101',0,A]])});
@@ -72,13 +72,14 @@ function glAuto(){const out=[],cfg=finCfg(),vr=VAT_RATE/100;
   (S.advances||[]).forEach(a=>{const A=+a.amount||0;glE(out,a.date,'adv',a.id,t('gl_m_adv',{e:a.empName||a.emp||''}),'',[['1105',A,0],['1101',0,A]]);
     (a.payments||[]).filter(p=>!p.payroll).forEach(p=>glE(out,p.date,'adv',a.id,t('gl_m_advBack',{e:a.empName||a.emp||''}),'',[['1101',+p.amount||0,0],['1105',0,+p.amount||0]]))});
   // the approved payroll of each month
-  (S.payroll||[]).filter(p=>p.status==='approved'&&/^\d{4}-\d{2}$/.test(p.id)).forEach(p=>{const R=Object.values(p.rows||{}),sum=f=>R.reduce((s0,r)=>s0+(+r[f]||0),0);
-    const net=sum('net'),adv=sum('adv'),gosi=sum('gosi');glE(out,glMonthEnd(p.id),'payroll',p.id,t('gl_m_payroll',{m:p.id}),'',[['5200',net+adv+gosi,0],['2104',0,net],['1105',0,adv],['2105',0,gosi]])});
+  (S.payroll||[]).filter(p=>p.status==='approved'&&/^\d{4}-\d{2}$/.test(p.id)).forEach(p=>{const G={};Object.values(p.rows||{}).forEach(r=>{const k=glBr(r.branch);(G[k]||(G[k]=[])).push(r)});
+    Object.entries(G).forEach(([br,R])=>{const sum=f=>R.reduce((s0,r)=>s0+(+r[f]||0),0),net=sum('net'),adv=sum('adv'),gosi=sum('gosi');
+      glE(out,glMonthEnd(p.id),'payroll',p.id+(br?'_'+br:''),t('gl_m_payroll',{m:p.id})+(br?' — '+br:''),br,[['5200',net+adv+gosi,0],['2104',0,net],['1105',0,adv],['2105',0,gosi]])})});
   // branch cash custody cleared by handing over or transferring
-  (S.bcash||[]).filter(x=>x.status==='approved'&&(x.kind==='handover'||x.kind==='transfer')).forEach(x=>glE(out,x.day,'custody',x.id,t('gl_m_cust',{k:t('bc_k_'+x.kind),b:x.branch}),x.branch,[[x.kind==='handover'?'1101':'1102',+x.amount||0,0],['1103',0,+x.amount||0]]));
+  (S.bcash||[]).filter(x=>x.status==='approved'&&(x.kind==='handover'||x.kind==='transfer')).forEach(x=>glE(out,x.day,'custody',x.id,t('gl_m_cust',{k:t('bc_k_'+x.kind),b:x.branch}),x.branch,[[x.kind==='handover'?'1101':GL_PAY.bank,+x.amount||0,0],['1103',0,+x.amount||0]]));
   // fixed assets and their straight-line depreciation up to this month
   const nowM=monthKey(Date.now());
-  (S.assets||[]).forEach(a=>{const C=+a.cost||0;if(!(C>0)||!isDay(a.date))return;const br=glBr(a.place);glE(out,a.date,'asset',a.id,t('gl_m_asset',{n:a.name||''}),br,[['1201',C,0],['1102',0,C]]);
+  (S.assets||[]).forEach(a=>{const C=+a.cost||0;if(!(C>0)||!isDay(a.date))return;const br=glBr(a.place);glE(out,a.date,'asset',a.id,t('gl_m_asset',{n:a.name||''}),br,[['1201',C,0],[GL_PAY.bank,0,C]]);
     const life=+a.life||0;if(!(life>0))return;const n=Math.round(life*12),m0=a.date.slice(0,7);
     monthsBetween(m0,nowM).slice(0,n).forEach(mk=>glE(out,glMonthEnd(mk),'asset',a.id+'_'+mk,t('gl_m_dep',{n:a.name||''}),br,[['5970',C/n,0],['1202',0,C/n]]))});
   return out}
