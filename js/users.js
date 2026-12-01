@@ -25,7 +25,7 @@ function userSheet(){
   const isNew=S.openUser==='new';const d=S.hrDraft||{};
   const body=`<div class="sl-grid hr-grid">${hrIn('name',t('us_name'))}${hrSel('role',t('us_role'),USER_ROLES.map(r=>[r,roleL(r)]))}
     ${['branch','cashier','kitchen','display'].includes(d.role)?hrSel('branch',t('r_branch'),S.branches.map(b=>[b,b])):''}
-    <label><span class="hint">${esc(isNew?t('us_code'):t('us_newCode'))}</span><input class="field" type="password" inputmode="numeric" id="hr-pin" data-in="hrF" data-f="pin" maxlength="${codeLenSet()||6}" autocomplete="new-password" placeholder="${esc(codePh())}" value="${esc(d.pin||'')}" style="direction:ltr;text-align:center;letter-spacing:.3em"></label></div>
+    <label><span class="hint">${esc(isNew?t('us_code'):t('us_newCode'))}</span><div class="row" style="gap:6px"><input class="field" type="${S.usGenShown?'text':'password'}" inputmode="numeric" id="hr-pin" data-in="hrF" data-f="pin" maxlength="${codeLenSet()||6}" autocomplete="new-password" placeholder="${esc(codePh())}" value="${esc(d.pin||'')}" style="direction:ltr;text-align:center;letter-spacing:.3em;flex:1;min-width:0${S.usGenShown?';font-weight:700':''}"><button class="btn btn-ghost" data-act="usGen">${t('gen_btn')}</button></div></label></div>
   ${isNew?'':`<div class="kind" style="margin-top:12px">${[['on','es_active'],['off','cat_off']].map(([k,l])=>`<button aria-pressed="${(d.active===false?'off':'on')===k}" data-act="usActive" data-k="${k}">${esc(t(l))}</button>`).join('')}</div>`}
   <p class="hint" style="margin-top:8px">${esc(t(isNew?'us_codeHint':'us_codeKeep'))}</p>${typeof aclBlock==='function'?aclBlock(d):''}`;
   const foot=`${isNew?'':`<button class="btn btn-bad" data-act="usDel">${S.confirm==='usDel'?t('li_delConfirm'):t('del')}</button>`}<span class="spacer"></span><button class="btn btn-sun" data-act="usSave" ${S.busy?'disabled':''}>${t('waSave')}</button>`;
@@ -54,8 +54,9 @@ function logView(){
   ${all.slice(0,300).map(e=>`<tr><td class="n">${esc(when(e.at))}</td><td>${who(e)}</td><td>${esc(roleL(e.role))}${e.branch?': '+esc(e.branch):''}</td><td>${esc(t('lo_'+e.op))} — ${esc(LOG_COL[e.col]?t(LOG_COL[e.col]):e.col)} <span class="hint num" dir="ltr">${esc(e.doc)}</span></td></tr>`).join('')}</tbody></table></div>`:`<div class="empty">${esc(t('lg_none'))}</div>`}`;
 }
 Object.assign(A,{
-  usNew(){S.openUser='new';S.confirm=null;S.hrDraft={name:'',role:'branch',branch:S.branches[0]||'',pin:'',active:true};render()},
-  usOpen(el){const u=(S.users||[]).find(x=>x.id===el.dataset.id);if(!u)return;S.openUser=u.id;S.confirm=null;S.hrDraft=Object.assign({},u,{pin:''});render()},
+  usNew(){S.openUser='new';S.confirm=null;S.hrDraft={name:'',role:'branch',branch:S.branches[0]||'',pin:'',active:true};S.usGenShown=false;render();A.usGen()},
+  async usGen(){const v=typeof genCode==='function'?await genCode(null):null;if(!v||!S.hrDraft){if(!v)toast(t('gen_fail'));return}S.hrDraft.pin=v;S.usGenShown=true;render()},
+  usOpen(el){const u=(S.users||[]).find(x=>x.id===el.dataset.id);if(!u)return;S.openUser=u.id;S.confirm=null;S.usGenShown=false;S.hrDraft=Object.assign({},u,{pin:''});render()},
   usActive(el){S.hrDraft.active=el.dataset.k!=='off';render()},
   async usSave(){
     const d=S.hrDraft||{};const name=String(d.name||'').trim();const role=USER_ROLES.includes(d.role)?d.role:'branch';

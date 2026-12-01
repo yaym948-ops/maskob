@@ -957,7 +957,7 @@ function adminBootBox(){
 }
 function branchesView(){
   const row=(key,icon,label,id,extra)=>{const set=!!hashForKey(key);return`<div class="code"><div><b>${esc(label)}</b><div class="${set?'set':'unset'}">${set?t('isSet'):t('notSet')}</div></div>
-    <div class="wide"><input class="field" type="password" inputmode="numeric" maxlength="${codeLenSet()||6}" id="${id}" placeholder="${esc(codePh())}" value="${esc(S.pinIn[key]||'')}" data-in="pinIn" data-k="${esc(key)}" autocomplete="new-password"><button class="btn btn-navy" data-act="savePin" data-k="${esc(key)}">${set?t('change'):t('assign')}</button>${set&&(S.users||[]).length?`<button class="btn btn-ghost" data-act="delShared" data-k="${esc(key)}">${S.confirm==='delShared:'+key?t('us_delSharedConfirm'):t('us_delShared')}</button>`:''}${extra||''}</div></div>`};
+    <div class="wide"><input class="field" type="${(S.genShown||{})[key]?'text':'password'}" inputmode="numeric" maxlength="${codeLenSet()||6}" id="${id}" placeholder="${esc(codePh())}" value="${esc(S.pinIn[key]||'')}" data-in="pinIn" data-k="${esc(key)}" autocomplete="new-password"${(S.genShown||{})[key]?' style="direction:ltr;text-align:center;letter-spacing:.3em;font-weight:700"':''}><button class="btn btn-ghost" data-act="genPin" data-k="${esc(key)}" title="${esc(t('gen_hint'))}">${t('gen_btn')}</button><button class="btn btn-navy" data-act="savePin" data-k="${esc(key)}">${set?t('change'):t('assign')}</button>${set&&(S.users||[]).length?`<button class="btn btn-ghost" data-act="delShared" data-k="${esc(key)}">${S.confirm==='delShared:'+key?t('us_delSharedConfirm'):t('us_delShared')}</button>`:''}${extra||''}</div></div>`};
   const codes=DEPTS.map(k=>row(k,DEPT_LEAD[k]||'manager',t('codeOf',{r:roleL(k)}),'pin-'+k)).join('');
   const brs=S.branches.map((b,i)=>{const r=row('branch:'+b,'branch',b,'pin-br-'+i,S.branches.length>1?`<button class="btn btn-bad" data-act="delBranch" data-i="${i}">${t('del')}</button>`:'');return r.slice(0,-6)+daysRow(b,i)+'</div>'}).join('');
   return`<h2>${t('codesTitle')}</h2>${lenView()}
@@ -1239,6 +1239,10 @@ async function autoCheck(final){
   if(final)wrongCode();else render();
 }
 /* refuse a code that starts with, or is the start of, another code (auto sign-in would stop early) */
+function genDigits(n){const a=new Uint32Array(n);(window.crypto||window.msCrypto).getRandomValues(a);return Array.from(a,x=>String(x%10)).join('')}
+const genWeak=v=>/^(\d)\1+$/.test(v)||'01234567890'.includes(v)||'09876543210'.includes(v)||/^(\d\d)\1+$/.test(v)||/^(\d\d\d)\1$/.test(v);
+async function genCode(key){const n=Math.min(6,codeLenSet()||6);
+  for(let i=0;i<40;i++){const v=genDigits(n);if(v[0]==='0'||genWeak(v))continue;const c=await findLocal(v);if(c&&(!key||c.key!==key))continue;if(key&&await overlapsOther(v,key))continue;return v}return null}
 async function overlapsOther(v,key){
   const others=pinEntries().filter(e=>e.key!==key&&e.ukey!==key);if(!others.length)return false;
   const cands=[];
@@ -1302,13 +1306,14 @@ const A={
       S.notify=data;S.waDraft=null;
     },()=>t('waSaved'));
   },
+  async genPin(el){const key=el.dataset.k;const v=await genCode(key);if(!v){toast(t('gen_fail'));return}S.pinIn[key]=v;(S.genShown||(S.genShown={}))[key]=true;render();toast(t('gen_done',{c:v}))},
   async savePin(el){
     const key=el.dataset.k;const v=(S.pinIn[key]||'').trim();
     if(!codeOk(v)){toast(codeLenMsg());return}
     const clash=await findLocal(v);
     if(clash&&clash.key!==key){toast(t('codeInUse'));return}
     if(await overlapsOther(v,key)){toast(t('codeOverlap'));return}
-    const h=await hashPin(key,v);const p=Object.assign({},S.pins);
+    if(S.genShown)delete S.genShown[key];const h=await hashPin(key,v);const p=Object.assign({},S.pins);
     if(S.role==='admin'||!S.fb)p.lens=Object.assign({},S.pins.lens||{},{[key]:v.length});
     if(key.startsWith('branch:'))p.br=Object.assign({},S.pins.br||{},{[key.slice(7)]:h});else p[key]=h;
     const label=key.startsWith('branch:')?key.slice(7):roleL(key);
