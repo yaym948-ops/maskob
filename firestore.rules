@@ -93,7 +93,7 @@ service cloud.firestore {
       allow read, delete: if signedIn() && request.auth.uid == uid;
       allow create, update: if signedIn() && request.auth.uid == uid
         && exists(pinsPath())
-        && request.resource.data.role in ['admin', 'manager', 'warehouse', 'branch', 'hr', 'finance', 'owner', 'cashier', 'kitchen', 'display', 'marketing', 'purchasing']
+        && request.resource.data.role in ['admin', 'manager', 'warehouse', 'branch', 'hr', 'finance', 'owner', 'cashier', 'kitchen', 'display', 'marketing', 'purchasing', 'central']
         && codeMatches(request.resource.data);
     }
 
@@ -245,7 +245,7 @@ service cloud.firestore {
 
     // item costs: finance prices items; the warehouse updates them on supplier receipts; operations reads
     match /config/costs {
-      allow read: if isRole('finance') || isRole('warehouse') || isMgr();
+      allow read: if isRole('finance') || isRole('warehouse') || isMgr() || isRole('central');
       allow write: if isRole('finance') || isRole('warehouse');
     }
     match /config/finance {
@@ -344,6 +344,24 @@ service cloud.firestore {
       allow create: if isRole('purchasing') && request.resource.data.status == 'quote';
       allow update: if (isRole('finance') && resource.data.status == 'quote') || (isRole('warehouse') && resource.data.status in ['approved', 'paid'] && request.resource.data.status == 'received');
       match /photos/{p} { allow read: if isRole('warehouse') || isRole('finance') || isRole('purchasing'); allow create: if isRole('purchasing'); }
+    }
+    // ---- central kitchen: products and recipes, its stock at average cost, batches, materials from the warehouse, branch orders ----
+    match /ckItems/{id} { allow read: if valid(); allow write: if isRole('central'); }
+    match /ckstock/{d} { allow read: if valid(); allow write: if isRole('central'); }
+    match /ckmoves/{id} { allow read: if isRole('central') || isMgr(); allow create: if isRole('central'); }
+    match /ckBatches/{id} { allow read: if isRole('central') || isMgr() || isRole('finance'); allow create: if isRole('central'); }
+    match /ckSupply/{id} {
+      allow read: if isRole('central') || isRole('warehouse') || isMgr();
+      allow create: if isRole('central') && request.resource.data.status == 'req';
+      allow update: if (isRole('warehouse') && resource.data.status == 'req' && request.resource.data.status in ['sent', 'rejected'])
+        || (isRole('central') && ((resource.data.status == 'sent' && request.resource.data.status == 'received') || (resource.data.status == 'req' && request.resource.data.status == 'cancelled')));
+    }
+    match /ckOrders/{id} {
+      allow read: if isRole('central') || isMgr() || isRole('finance') || brOwn(resource.data.branch);
+      allow create: if brOwn(request.resource.data.branch) && request.resource.data.status == 'req';
+      allow update: if (isRole('central') && resource.data.status == 'req' && request.resource.data.status in ['sent', 'rejected'])
+        || (brOwn(resource.data.branch) && request.resource.data.branch == resource.data.branch
+            && ((resource.data.status == 'sent' && request.resource.data.status == 'received') || (resource.data.status == 'req' && request.resource.data.status == 'cancelled')));
     }
     match /appInv/{id} {
       allow read, write: if isRole('finance');

@@ -218,11 +218,11 @@ const nowIso=()=>new Date().toISOString();
 const roleL=r=>t('r_'+r);
 /* departments: the ones with a shared code (in this order on the codes page), the views of the general manager's account,
    and the ones that do not load orders. A new department is added here (plus its sessions rule and its pages). */
-const DEPTS=['admin','manager','warehouse','hr','finance','marketing','purchasing'];
+const DEPTS=['admin','manager','warehouse','hr','finance','marketing','purchasing','central'];
 const DEPT_LEAD={warehouse:'warehouse'};          // who may set the department code beside the admin (default: operations)
-const OWNER_VIEWS=['dash','manager','warehouse','purchasing','hr','finance','marketing','admin','cashier','kitchen','display'];
-const NO_ORDER_ROLES=['hr','finance','cashier','kitchen','display','marketing','purchasing'];
-const ALL_ROLES=['owner','manager','warehouse','purchasing','branch','cashier','kitchen','display','hr','finance','marketing','admin'];
+const OWNER_VIEWS=['dash','manager','warehouse','purchasing','central','hr','finance','marketing','admin','cashier','kitchen','display'];
+const NO_ORDER_ROLES=['hr','finance','cashier','kitchen','display','marketing','purchasing','central'];
+const ALL_ROLES=['owner','manager','warehouse','purchasing','central','branch','cashier','kitchen','display','hr','finance','marketing','admin'];
 const statusL=s=>T['s_'+s]?t('s_'+s):s;
 const kindL=k=>T['k_'+k]?t('k_'+k):'';
 const lineInfo=l=>{const it=ITEM[l.id];if(it)return{name:nameOf_(it),u:unitL(it.uk),cat:it.cat,par:it.par};return{name:l.ar||l.id,u:l.u||'',cat:l.cat||'other',par:null}};

@@ -57,7 +57,7 @@ function mktView(){const b=S.mkBranch||'',M=mkMonths(12),R=(S.sales||[]).filter(
     ${C.map(x=>`<tr><td>${esc(x.c.title)} <span class="tag">${esc(t('ct_ch_'+x.c.channel))}</span></td><td>${esc(x.c.date)}</td><td class="n">${x.before==null?'—':sar2(x.before)}</td><td class="n">${x.after==null?'—':sar2(x.after)}</td><td class="n ${x.lift<0?'mis':''}">${x.lift==null?'—':(x.lift>0?'+':'')+x.lift+'%'}</td><td class="n">${+x.c.budget?sar2(x.c.budget):''}</td><td class="n">${x.cpr==null?'':sar2(x.cpr)}</td><td class="n">${x.cpo==null?'':sar2(x.cpo)}</td></tr>`).join('')}</tbody></table></div>`:`<p class="hint">${esc(t('mk_noCamp'))}</p>`}</div>`}
 
 /* ---------- shared workspace ---------- */
-const WS_ROLES=['manager','finance','hr','warehouse','purchasing','marketing','admin','branch','dash'];
+const WS_ROLES=['manager','finance','hr','warehouse','purchasing','central','marketing','admin','branch','dash'];
 const wsMe=()=>S.role==='branch'?'branch:'+S.branch:S.role;
 const wsTo=x=>x==='all'?t('ws_all'):String(x).startsWith('branch:')?String(x).slice(7):roleL(x==='dash'?'owner':x);
 const wsMine=w=>w.to==='all'||w.to===wsMe()||w.from===wsMe()||(S.role==='dash');
@@ -72,7 +72,7 @@ function wsView(){const L=(S.ws||[]).filter(wsMine),f=S.wsF||'task',me=wsMe();
 function wsCard(w){const late=w.kind==='task'&&w.status!=='done'&&isDay(w.due)&&w.due<dayKey(Date.now());
   return`<button class="oc" data-act="wsOpen" data-id="${esc(w.id)}"><span style="flex:1;min-width:0"><span class="t">${esc(w.title)}</span><span class="s">${esc(wsTo(w.from))} ← ${esc(wsTo(w.to))}${w.due?' · '+esc(dateLabel(w.due)):''}${(w.comments||[]).length?' · 💬 '+(w.comments||[]).length:''}</span></span>${late?`<span class="side"><span class="pill li-expired">${esc(t('ws_late'))}</span></span>`:''}</button>`}
 function wsSheet(){const isNew=S.wsOpen==='new',w=isNew?null:(S.ws||[]).find(x=>x.id===S.wsOpen);if(!isNew&&!w)return'';
-  const dests=[['all',t('ws_all')],...['manager','finance','hr','warehouse','purchasing','marketing','admin'].map(r=>[r,roleL(r)]),...(S.allBranches||S.branches||[]).map(b=>['branch:'+b,b]),['dash',roleL('owner')]].filter(x=>x[0]!==wsMe());
+  const dests=[['all',t('ws_all')],...['manager','finance','hr','warehouse','purchasing','central','marketing','admin'].map(r=>[r,roleL(r)]),...(S.allBranches||S.branches||[]).map(b=>['branch:'+b,b]),['dash',roleL('owner')]].filter(x=>x[0]!==wsMe());
   if(isNew){const d=S.hrDraft||{};const body=`<div class="sl-grid hr-grid">${hrIn('title',t('mt_title'))}${hrSel('to',t('ws_to'),dests)}${d.kind==='task'?hrIn('due',t('ws_due'),'date'):''}</div>
       <label style="display:block;margin-top:8px"><span class="hint">${t('og_secBody')}</span><textarea class="field" id="hr-body" rows="5" dir="auto" data-in="hrF" data-f="body">${esc(d.body||'')}</textarea></label>`;
     return hrSheetWrap(t(d.kind==='task'?'ws_task':'ws_note'),body,`<span class="spacer"></span><button class="btn btn-sun" data-act="wsSave" ${S.busy?'disabled':''}>${t('waSave')}</button>`)}
