@@ -14,8 +14,8 @@ const onLeaveDay=(st,day)=>(S.leaveReqs||[]).some(r=>r.status==='approved'&&(r.s
 function branchStaffTab(tb){
   const sub=S.shSub||'sched';
   const pend=(S.leaveReqs||[]).filter(r=>r.status==='pending').length;
-  const nav=`<div class="kind sh-nav" role="tablist">${[['sched','sh_sched'],['leave','sh_leave'],['staff','sh_staff']].map(([k,l])=>`<button aria-pressed="${sub===k}" data-act="shSub" data-k="${k}">${esc(t(l))}${k==='leave'&&pend?` <span class="c num">(${pend})</span>`:''}${k==='staff'?` <span class="c num">(${activeStaff().length})</span>`:''}</button>`).join('')}</div>`;
-  return`<h2>${t('tab_shifts')}</h2>${nav}`+(sub==='leave'?branchLeaveView(true):sub==='staff'?branchStaffList():shiftView());
+  const nav=`<div class="kind sh-nav" role="tablist">${[['sched','sh_sched'],['leave','sh_leave'],['staff','sh_staff'],...(typeof excusesView==='function'?[['exc','tab_excuses']]:[])].map(([k,l])=>`<button aria-pressed="${sub===k}" data-act="shSub" data-k="${k}">${esc(t(l))}${k==='leave'&&pend?` <span class="c num">(${pend})</span>`:''}${k==='staff'?` <span class="c num">(${activeStaff().length})</span>`:''}</button>`).join('')}</div>`;
+  return`<h2>${t('tab_shifts')}</h2>${nav}`+(sub==='exc'&&typeof excusesView==='function'?excusesView():sub==='leave'?branchLeaveView(true):sub==='staff'?branchStaffList():shiftView());
 }
 /* o.ro: operations looks at a branch's schedule without changing it */
 function shiftView(o){o=o||{};const ro=!!o.ro,br=o.branch||S.branch;

@@ -172,7 +172,7 @@ service cloud.firestore {
     // item catalog for orders: every signed-in role reads, system admin edits
     match /config/catalog {
       allow read: if valid();
-      allow write: if isAdmin();
+      allow write: if isRole('finance');
     }
 
     // checklist items: every signed-in role reads, system admin edits
@@ -476,7 +476,9 @@ service cloud.firestore {
     match /config/menuCats { allow read: if valid(); allow write: if isMgr(); }
     match /menuOff/{b} { allow read, write: if isMgr() || brOwn(b); }
     match /invItems/{id} { allow read: if valid(); allow write: if isMgr(); }
-    match /recipes/{id} { allow read: if valid(); allow write: if isMgr(); }
+    match /recipes/{id} { allow read: if valid(); allow write: if isMgr() || isRole('finance'); }
+    // finance writes each product's ingredients (cost card); operations keeps the rest of the menu
+    match /products/{id} { allow update: if isRole('finance') && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['lines', 'updatedAt']); }
     match /bstock/{b} { allow read, write: if isMgr() || brOwn(b) || isRole('warehouse') || isRole('finance'); }
     match /bmoves/{id} {
       allow read: if isMgr() || brOwn(resource.data.branch) || isRole('warehouse');

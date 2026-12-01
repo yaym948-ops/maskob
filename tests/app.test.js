@@ -284,11 +284,11 @@ test('finance department: expenses, supplier invoice paid by voucher, monthly su
   await d.signIn('6060');
   assert.equal(w.eval('S.role'), 'finance');
   const tabs = [...w.document.querySelectorAll('#tabsIn [data-act="tab"]')].map((b) => b.dataset.k);
-  assert.deepEqual(tabs, ['fsum', 'expenses', 'apps', 'payroll', 'vouchers', 'advances', 'assets', 'cash', 'close', 'comply', 'custodyAll', 'ledger', 'appInv', 'supinv', 'suppliers', 'supst', 'costs', 'poMatch', 'mcounts', 'purReq', 'pnl', 'be', 'kpi', 'salesAll', 'menuEng', 'pcost', 'warn', 'offers', 'reports', 'guide', 'ws', 'archive', 'mail']);
+  assert.deepEqual(tabs, ['fsum', 'expenses', 'apps', 'payroll', 'vouchers', 'advances', 'assets', 'cash', 'close', 'comply', 'custodyAll', 'ledger', 'appInv', 'supinv', 'suppliers', 'supst', 'costs', 'poMatch', 'mcounts', 'purReq', 'pnl', 'be', 'kpi', 'salesAll', 'menuEng', 'warn', 'offers', 'reports', 'guide', 'ws', 'itemsCost', 'archive', 'mail']);
   // money, purchases and reports each sit in one group of the side menu, closed until opened
   assert.deepEqual([...w.document.querySelectorAll('#tabsIn [data-act="navGrp"]')].map((b) => b.dataset.g), ['money', 'buy', 'rep']);
   const sub = () => w.document.querySelector('#tabsIn [data-act="navGrp"][data-g="rep"]').nextElementSibling;
-  assert.deepEqual([...sub().querySelectorAll('[data-act="tab"]')].map((b) => b.dataset.k), ['pnl', 'be', 'kpi', 'salesAll', 'menuEng', 'pcost', 'warn', 'offers', 'reports']);
+  assert.deepEqual([...sub().querySelectorAll('[data-act="tab"]')].map((b) => b.dataset.k), ['pnl', 'be', 'kpi', 'salesAll', 'menuEng', 'warn', 'offers', 'reports']);
   assert.equal(w.eval('S.tab'), 'kpi', 'finance opens on the indicators');
   assert.ok(!sub().hidden, 'reports open while the indicators show');
   const money = () => w.document.querySelector('#tabsIn [data-act="navGrp"][data-g="money"]').nextElementSibling;
@@ -1100,7 +1100,8 @@ test('product cost sheet: stock and typed components, VAT columns; item sales ta
   await d.signIn('9191');
   d.setVal('ownerView', 'manager'); await sleep(200);
   assert.ok(w.document.querySelector('[data-act="navGrp"][data-g="ord"]'), 'orders group in the menu');
-  d.click('[data-act="tab"][data-k="pcost"]'); d.click('[data-act="pcOpen"][data-id="P1"]'); await sleep(20);
+  d.setVal('ownerView', 'finance'); await sleep(200);
+  d.click('[data-act="tab"][data-k="itemsCost"]'); d.click('[data-act="icTab"][data-k="menu"]'); d.click('[data-act="pcOpen"][data-id="P1"]'); await sleep(20);
   Object.assign(S.pcLines[0], { item: milk, qty: '200' }); S.pcLines.push({ item: '', name: 'كوب ورقي 8 أونز', unit: 'حبة', qty: '1', price: '0.35' });
   d.click('[data-act="pcSave"]'); await sleep(200);
   const p = w.eval('S.products')[0];
@@ -1419,7 +1420,7 @@ test('batch 2: cash custody (closing in, invoice paid out, finance approves into
   assert.equal(w.eval('S.blogs').find((x) => x.device === 'f1').ok, false, '9° in a 1–5° fridge');
   // an excuse goes to HR
   const st = w.eval('MEM')('staff'); w.eval('MEMSET')('staff', st.filter((x) => x.id !== 'sx').concat([{ id: 'sx', branch: b, name: 'سالم', active: true }])); w.eval('xLoadDemo()');
-  d.click('[data-act="tab"][data-k="excuses"]'); d.click('[data-act="exNewX"]'); await sleep(20);
+  d.click('[data-act="tab"][data-k="lr"]'); d.click('[data-act="shSub"][data-k="exc"]'); d.click('[data-act="exNewX"]'); await sleep(20);
   d.setVal('hr-staffId', 'sx'); d.setVal('hr-reason', 'موعد مستشفى'); d.click('[data-act="exSendX"]'); await sleep(200);
   d.setVal('ownerView', 'hr'); await sleep(200);
   assert.equal(w.eval('S.excuses').filter((x) => x.status === 'pending').length, 1, 'HR sees the excuse');
@@ -1640,5 +1641,28 @@ test('checklist items edited by operations; imports for app transfers, app invoi
   assert.ok(w.document.querySelector('.gl-tb-imp') && w.document.querySelector('.gl-imp'), 'trial balance and journal imports');
   const b = w.eval('IO.appInv.build')({ app: 'keeta', month: '2026-10', fee: 12 }, null);
   assert.equal(b.status, 'pending');
+  d.setVal('ownerView', 'dash'); await sleep(200);
+});
+
+test('menus: indicators first, new order under orders, expiry under stock, excuses in the schedule; catalog with classes in finance', async () => {
+  const d = driver(w), b = w.eval('S.branches')[0];
+  await d.signIn('9191'); d.setVal('ownerBranch', 'branch:' + b); await sleep(250);
+  const L = w.eval('tabsFor()');
+  assert.equal(L[0].k, 'kpi', 'indicators first for the branch');
+  assert.equal(L.find((x) => x.k === 'new').g, 'ord'); assert.equal(L.find((x) => x.k === 'orders').g, 'ord');
+  assert.equal(L.find((x) => x.k === 'expiry').g, 'inv');
+  assert.ok(!L.some((x) => x.k === 'excuses'), 'excuses moved into the work schedule');
+  assert.ok(w.eval('kpiCalc')(w.eval('monthKey(Date.now())')).every((r) => r.b === b), 'a branch sees its own indicators');
+  d.setVal('ownerView', 'manager'); await sleep(250);
+  assert.equal(w.eval('tabsFor()')[0].k, 'kpi', 'indicators first for operations');
+  assert.equal(w.eval('t')('tab_bestBr'), 'أداء الفروع');
+  d.setVal('ownerView', 'admin'); await sleep(250);
+  assert.ok(!w.eval('tabsFor()').some((x) => x.k === 'catalog'), 'catalog left the system admin');
+  d.setVal('ownerView', 'finance'); await sleep(250);
+  d.click('[data-act="tab"][data-k="itemsCost"]'); d.click('[data-act="icTab"][data-k="mat"]');
+  assert.ok(w.document.getElementById('catCls'), 'stock materials with classes');
+  assert.equal(w.eval('cleanItem')({ id: 'q', ar: 'أكواب', cls: 'consumable' }).cls, 'consumable');
+  w.eval('S').clsNew = 'مواد تجميل'; d.click('[data-act="clsAdd"]'); await sleep(200);
+  assert.ok(w.eval('itemCls()').some((x) => x[0] === 'مواد تجميل'), 'finance adds a class');
   d.setVal('ownerView', 'dash'); await sleep(200);
 });
