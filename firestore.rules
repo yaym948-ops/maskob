@@ -314,6 +314,18 @@ service cloud.firestore {
       allow write: if isMgr();
       match /photos/{p} { allow read: if isMgr() || isBranch(); allow write: if isMgr(); }
     }
+    // ---- marketing content plan (operations) and the shared workspace (every office department and branch) ----
+    match /content/{id} {
+      allow read, write: if isMgr();
+      match /photos/{p} { allow read, write: if isMgr(); }
+    }
+    function wsMe() { return sess().role == 'branch' ? 'branch:' + sess().branch : sess().role; }
+    match /ws/{id} {
+      allow read: if valid();
+      allow create: if valid() && request.resource.data.status == 'open';
+      allow update: if valid() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'comments', 'updatedAt']);
+      allow delete: if isMgr() || isAdmin() || (valid() && resource.data.from == wsMe());
+    }
     match /config/opsGuide { allow read: if valid(); allow write: if isMgr() || isRole('hr') || isAdmin(); }
     match /purReq/{id} {
       allow read: if isRole('warehouse') || isRole('finance');

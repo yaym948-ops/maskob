@@ -284,7 +284,7 @@ test('finance department: expenses, supplier invoice paid by voucher, monthly su
   await d.signIn('6060');
   assert.equal(w.eval('S.role'), 'finance');
   const tabs = [...w.document.querySelectorAll('#tabsIn [data-act="tab"]')].map((b) => b.dataset.k);
-  assert.deepEqual(tabs, ['fsum', 'expenses', 'apps', 'payroll', 'vouchers', 'advances', 'assets', 'cash', 'close', 'comply', 'custodyAll', 'ledger', 'appInv', 'supinv', 'suppliers', 'supst', 'costs', 'poMatch', 'mcounts', 'purReq', 'pnl', 'be', 'kpi', 'salesAll', 'menuEng', 'pcost', 'warn', 'offers', 'reports', 'guide', 'archive', 'mail']);
+  assert.deepEqual(tabs, ['fsum', 'expenses', 'apps', 'payroll', 'vouchers', 'advances', 'assets', 'cash', 'close', 'comply', 'custodyAll', 'ledger', 'appInv', 'supinv', 'suppliers', 'supst', 'costs', 'poMatch', 'mcounts', 'purReq', 'pnl', 'be', 'kpi', 'salesAll', 'menuEng', 'pcost', 'warn', 'offers', 'reports', 'guide', 'ws', 'archive', 'mail']);
   // money, purchases and reports each sit in one group of the side menu, closed until opened
   assert.deepEqual([...w.document.querySelectorAll('#tabsIn [data-act="navGrp"]')].map((b) => b.dataset.g), ['money', 'buy', 'rep']);
   const sub = () => w.document.querySelector('#tabsIn [data-act="navGrp"][data-g="rep"]').nextElementSibling;
@@ -1590,5 +1590,32 @@ test('batch 6: operations schedule with minutes and decisions, best branch ranki
   d.setVal('ownerView', 'hr'); await sleep(250);
   d.click('[data-act="tab"][data-k="empFiles"]'); d.click('[data-act="efScan"]'); await sleep(300);
   assert.ok(w.eval('S.efIdx'), 'files checked');
+  d.setVal('ownerView', 'dash'); await sleep(200);
+});
+
+test('batch 7: content plan on the calendar, campaign effect, shared workspace task from a branch to finance', async () => {
+  const d = driver(w), b = w.eval('S.branches')[0], today = w.eval('dayKey(Date.now())');
+  for (const k of ['content', 'ws']) w.eval('MEMSET')(k, []);
+  await d.signIn('9191'); d.setVal('ownerView', 'manager'); await sleep(250);
+  d.click('[data-act="tab"][data-k="content"]'); d.click('[data-act="ctNew"]'); await sleep(20);
+  d.setVal('hr-title', 'إطلاق مشروب الشتاء'); d.setVal('hr-status', 'published'); d.setVal('hr-budget', '500'); d.setVal('hr-reach', '20000'); d.setVal('hr-orders', '50');
+  d.click('[data-act="ctSave"]'); await sleep(300);
+  assert.equal(w.eval('S.contents').length, 1);
+  assert.ok(w.document.querySelector('.ct-cal [data-act="ctOpen"]'), 'shown on the calendar');
+  const c = w.eval('mkCampaigns()')[0];
+  assert.equal(c.cpr, 25, '500 for 20,000 reach'); assert.equal(c.cpo, 10);
+  d.click('[data-act="tab"][data-k="mktStats"]');
+  assert.ok(w.document.querySelector('#main').textContent.includes('إطلاق مشروب الشتاء'));
+  // a branch sends a task to finance; finance moves it and comments
+  d.setVal('ownerBranch', 'branch:' + b); await sleep(250);
+  d.click('[data-act="tab"][data-k="ws"]'); d.click('[data-act="wsNew"][data-k="task"]'); await sleep(20);
+  d.setVal('hr-title', 'فاتورة الكهرباء'); d.setVal('hr-to', 'finance'); d.click('[data-act="wsSave"]'); await sleep(300);
+  d.setVal('ownerView', 'finance'); await sleep(250);
+  assert.equal(w.eval('wsBadge()').b, 1, 'finance sees the task in the bell');
+  d.click('[data-act="tab"][data-k="ws"]'); d.click('[data-act="wsOpen"]'); await sleep(20);
+  d.click('[data-act="wsMove"][data-k="done"]'); await sleep(200);
+  w.eval('S').wsCm = 'تم السداد'; d.click('[data-act="wsComment"]'); await sleep(200);
+  const x = w.eval('MEM')('ws')[0];
+  assert.equal(x.status, 'done'); assert.equal(x.comments.length, 1);
   d.setVal('ownerView', 'dash'); await sleep(200);
 });
