@@ -20,6 +20,8 @@ const GL_DEF=[['1101','asset'],['1102','asset'],['1103','asset'],['1104','asset'
   ['2101','liab'],['2102','liab'],['2103','liab'],['2104','liab'],['2105','liab'],['3101','equity'],['3201','equity'],['4101','rev'],['4201','rev']];
 const GL_GROUP={cogs:'5100',staff:'5200',rentals:'5300',energy:'5400',tech:'5500',gov:'5600',clean:'5700',marketing:'5800',consult:'5900',admin:'5950'};
 const GL_PAY={cash:'1101',bank:'1102',cheque:'1102'};
+/* the account of a payment: the bank account chosen on the form for bank and cheque, else by method */
+const glPayAcc=(m,b,def)=>(m==='bank'||m==='cheque')&&b&&(typeof gpBankOk!=='function'||gpBankOk(b))?b:(GL_PAY[m]||def);
 const GL_SRC=['sales','apps','appPay','exp','sup','pay','adv','payroll','custody','asset','manual'];
 const glCustom=()=>(((S.coa||{}).accs)||[]).filter(x=>x&&x.c);
 function glAccs(){const out=GL_DEF.map(([c,ty])=>({c,t:ty,n:t('gl_a'+c)}));
@@ -53,21 +55,21 @@ function glAuto(){const out=[],cfg=finCfg(),vr=VAT_RATE/100;
     months.forEach(mk=>{const st=appStats((S.sales||[]).filter(r=>String(r.date||'').startsWith(mk)));
       DSR_APPS.forEach(k=>{const inv=aiApproved(k,mk),fee=inv?inv.fee:st[k].fee,vat=inv?Math.min(inv.vat,inv.fee):0;
         glE(out,glMonthEnd(mk),'apps',k+'_'+mk,t('gl_m_fee',{a:t('dsr_'+k),m:mk})+(inv?' · '+t('ai_inv'):''),'',[['5960',fee-vat,0],['1106',vat,0],['1104',0,fee]])})})}
-  (S.appPays||[]).forEach(p=>glE(out,p.date,'appPay',p.id,t('gl_m_appPay',{a:t('dsr_'+p.app)}),'',[[GL_PAY.bank,+p.amount||0,0],['1104',0,+p.amount||0]]));
+  (S.appPays||[]).forEach(p=>glE(out,p.date,'appPay',p.id,t('gl_m_appPay',{a:t('dsr_'+p.app)}),'',[[glPayAcc('bank',p.bankAcc,GL_PAY.bank),+p.amount||0,0],['1104',0,+p.amount||0]]));
   // expenses and other income; one paid from a branch custody comes out of it
   const fromCustody=new Set((S.bcash||[]).filter(x=>x.expense).map(x=>x.expense));
-  (S.expenses||[]).forEach(e=>{const A=+e.amount||0;if(!(A>0))return;const vat=Math.min(+e.vat||0,A),net=A-vat,pay=fromCustody.has(e.id)?'1103':(GL_PAY[e.method]||'1101');
+  (S.expenses||[]).forEach(e=>{const A=+e.amount||0;if(!(A>0))return;const vat=Math.min(+e.vat||0,A),net=A-vat,pay=fromCustody.has(e.id)?'1103':(glPayAcc(e.method,e.bankAcc,'1101'));
     const memo=(typeof expLabel==='function'?expLabel(e):e.cat||'')+(e.payee?' — '+e.payee:''),br=glBr(e.place);
     if(e.kind==='income'){glE(out,e.date,'exp',e.id,memo,br,[[pay,A,0],['4201',0,net],['2103',0,vat]]);return}
     const credit=e.terms==='credit';glE(out,e.date,'exp',e.id,memo,br,[[glExpAcc(e.cat),net,0],['1106',vat,0],[credit?'2102':pay,0,A]]);
-    if(credit&&e.paid)glE(out,isDay(e.paidDate)?e.paidDate:e.date,'exp',e.id,t('gl_m_paid',{x:memo}),br,[['2102',A,0],[GL_PAY[e.method]||GL_PAY.bank,0,A]])});
+    if(credit&&e.paid)glE(out,isDay(e.paidDate)?e.paidDate:e.date,'exp',e.id,t('gl_m_paid',{x:memo}),br,[['2102',A,0],[glPayAcc(e.method,e.bankAcc,GL_PAY.bank),0,A]])});
   // supplier invoices and their payments
   (S.supInv||[]).forEach(i=>{const A=+i.amount||0;if(!(A>0))return;const vat=Math.min(+i.vat||0,A),memo=t('gl_m_sup',{s:i.supplier||'',n:i.number||''});
     glE(out,i.date,'sup',i.id,memo,'',[['5100',A-vat,0],['1106',vat,0],['2101',0,A]]);
-    (i.payments||[]).forEach(p=>glE(out,p.date,'sup',i.id,t('gl_m_paid',{x:memo}),'',[['2101',+p.amount||0,0],[GL_PAY[p.method]||GL_PAY.bank,0,+p.amount||0]]))});
+    (i.payments||[]).forEach(p=>glE(out,p.date,'sup',i.id,t('gl_m_paid',{x:memo}),'',[['2101',+p.amount||0,0],[glPayAcc(p.method,p.bankAcc,GL_PAY.bank),0,+p.amount||0]]))});
   // payment vouchers (supplier and advance vouchers are entered from their own pages)
   (S.vouchers||[]).forEach(v=>{if(v.cat==='supplier'||v.cat==='advance')return;const A=+v.amount||0;
-    glE(out,v.date,'pay',v.id,t('gl_m_vc',{n:v.no||'',p:v.payee||''}),'',[[v.cat==='salary'?'2104':'5200',A,0],[GL_PAY[v.method]||'1101',0,A]])});
+    glE(out,v.date,'pay',v.id,t('gl_m_vc',{n:v.no||'',p:v.payee||''}),'',[[v.cat==='salary'?'2104':'5200',A,0],[glPayAcc(v.method,v.bankAcc,'1101'),0,A]])});
   // advances given, and repaid outside the payroll
   (S.advances||[]).forEach(a=>{const A=+a.amount||0;glE(out,a.date,'adv',a.id,t('gl_m_adv',{e:a.empName||a.emp||''}),'',[['1105',A,0],['1101',0,A]]);
     (a.payments||[]).filter(p=>!p.payroll).forEach(p=>glE(out,p.date,'adv',a.id,t('gl_m_advBack',{e:a.empName||a.emp||''}),'',[['1101',+p.amount||0,0],['1105',0,+p.amount||0]]))});

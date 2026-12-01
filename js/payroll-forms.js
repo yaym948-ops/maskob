@@ -173,7 +173,7 @@ function voucherSheet(){
     ${hrIn('no',t('vc_no'),'number','dir="ltr" inputmode="numeric"')}${hrIn('date',t('sl_day'),'date')}
     ${hrSel('emp',t('vc_emp'),[['',t('vc_other_payee')],...emps.map(e=>[e.id,e.name+(e.no?' #'+e.no:'')])])}${hrIn('payee',t('vc_payee'))}
     ${hrIn('amount',t('vc_amount')+' ('+t('sar')+')','number')}${hrSel('cat',t('vc_cat'),VC_CATS.map(k=>[k,t('vc_'+k)]))}
-    ${hrSel('method',t('vc_method'),PAY_METHODS.map(k=>[k,t('pm_'+k)]))}${hrIn('ref',t('vc_ref'),'text','dir="ltr"')}
+    ${hrSel('method',t('vc_method'),PAY_METHODS.map(k=>[k,t('pm_'+k)]))}${typeof bankPick==='function'?bankPick():''}${hrIn('ref',t('vc_ref'),'text','dir="ltr"')}
     ${hrIn('bank',t('bk_bank'))}${hrIn('iban',t('bk_iban'),'text','dir="ltr" autocomplete="off" style="text-transform:uppercase"')}
   </div>
   <div class="hint" id="vcWords" style="margin-top:8px">${+d.amount>0?esc(tafqeet(num(d.amount))):''}</div>
@@ -326,7 +326,7 @@ Object.assign(A,{
     if(!payee||!(amount>0)){toast(t('vc_need'));return}
     if(d.iban&&!ibanOk(d.iban)){toast(t('bk_bad'));return}
     const id=S.openVc==='new'?hrId('V'):S.openVc;const old=(S.vouchers||[]).find(x=>x.id===id)||{};const tm=nowIso();
-    const data={no:Math.round(num(d.no))||nextVoucherNo(),date:isDay(d.date)?d.date:dayKey(Date.now()),emp:d.emp||'',payee,amount,cat:VC_CATS.includes(d.cat)?d.cat:'other',method:PAY_METHODS.includes(d.method)?d.method:'cash',
+    const data={no:Math.round(num(d.no))||nextVoucherNo(),date:isDay(d.date)?d.date:dayKey(Date.now()),emp:d.emp||'',payee,amount,cat:VC_CATS.includes(d.cat)?d.cat:'other',method:PAY_METHODS.includes(d.method)?d.method:'cash',bankAcc:typeof gpBankOf==='function'?gpBankOf(d):'',
       ref:String(d.ref||'').trim(),bank:String(d.bank||'').trim(),iban:normIban(d.iban),purpose:String(d.purpose||'').trim(),form:old.form||d.form||'',createdAt:old.createdAt||tm,updatedAt:tm};
     {const sg=typeof sigGet==='function'?sigGet('vcRecv'):undefined;if(sg!==undefined)data.sigRecv=sg;else if(old.sigRecv)data.sigRecv=old.sigRecv;if(typeof SIG!=='undefined')SIG.vcRecv=undefined}
     const phId=S.openVc==='new'?null:S.openVc;if(typeof phCount==='function'){const _n=phCount('vouchers',phId);if(_n!=null)data.photos=_n}

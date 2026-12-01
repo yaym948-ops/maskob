@@ -1711,3 +1711,22 @@ test('accounting made binding: post and lock a month, owner reopens, year close,
   assert.ok(w.eval('DEPTS').includes('purchasing'));
   d.setVal('ownerView', 'dash'); await sleep(200);
 });
+
+test('bank account chosen on payment forms goes to that account in the journal', async () => {
+  const d = driver(w), today = w.eval('dayKey(Date.now())');
+  for (const k of ['periods', 'glp', 'yclose']) w.eval('MEMSET')(k, []);
+  w.eval('MEMSET')('coa', { accs: [{ c: '1111', n: 'بنك الراجحي', t: 'asset', bank: true }] });
+  w.eval('MEMSET')('expenses', []);
+  await d.signIn('9191'); d.setVal('ownerView', 'finance'); await sleep(250);
+  d.click('[data-act="tab"][data-k="expenses"]'); d.click('[data-act="exNew"]'); await sleep(20);
+  assert.ok(w.document.getElementById('hr-bankAcc'), 'bank account list on the expense form');
+  d.setVal('hr-amount', '115'); d.setVal('hr-payee', 'شركة الكهرباء'); d.setVal('hr-method', 'bank'); d.setVal('hr-bankAcc', '1111');
+  d.click('[data-act="exSave"]'); await sleep(300);
+  const e = w.eval('MEM')('expenses').find((x) => x.payee === 'شركة الكهرباء');
+  assert.ok(e, 'expense saved');
+  assert.equal(e.bankAcc, '1111');
+  const E = w.eval('glAuto()').find((x) => x.src === 'exp' && x.ref === e.id);
+  assert.ok(E.lines.some((l) => l.a === '1111' && l.cr === 115), 'paid from the chosen bank');
+  assert.equal(w.eval('glPayAcc')('cash', '1111', '1101'), '1101', 'cash stays cash');
+  d.setVal('ownerView', 'dash'); await sleep(200);
+});

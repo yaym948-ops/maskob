@@ -168,3 +168,12 @@ function gpStart(u,onErr){u.push(db.collection('periods').onSnapshot(s=>{S.perio
   if(S.role!=='finance')return;const list=(c,k)=>u.push(db.collection(c).onSnapshot(s=>{S[k]=s.docs.map(d=>Object.assign({},d.data(),{id:d.id}));render()},onErr));
   list('glp','glp');list('yclose','yclose');list('bankSt','bankSt')}
 EXT.tabs.forEach(x=>{if(x.k==='ledger')x.view=()=>ledgerView()});
+
+/* ---------- the bank account on payment forms (shown once there is more than one) ---------- */
+const gpBankOk=c=>gpBanks().some(b=>b.c===c);
+const gpBankOf=d=>{const m=d&&d.method;if(m&&m!=='bank'&&m!=='cheque')return'';return d&&gpBankOk(d.bankAcc)?d.bankAcc:gpDefBank()};
+function bankPick(src,val){const B=gpBanks();if(B.length<2)return'';const def=gpDefBank(),L=[...B.filter(b=>b.c===def),...B.filter(b=>b.c!==def)];
+  if(!src)return hrSel('bankAcc',t('gp_bankAcc'),L.map(b=>[b.c,b.n]));
+  const cur=gpBankOk(val)?val:def,attr=src==='pqBank'?'data-in="pqBank" id="pqBank"':'data-in="'+src+'" data-f="bankAcc" id="'+src+'-bankAcc"';
+  return`<label><span class="hint">${t('gp_bankAcc')}</span><select class="field" ${attr}>${L.map(b=>`<option value="${esc(b.c)}" ${b.c===cur?'selected':''}>${esc(b.n)}</option>`).join('')}</select></label>`}
+document.addEventListener('change',ev=>{const el=ev.target;if(el&&el.dataset&&el.dataset.in==='pqBank')S.prBank=el.value});

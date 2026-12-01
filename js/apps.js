@@ -44,7 +44,7 @@ function appsView(){
 function appPaySheet(){
   const isNew=S.openAp==='new',d=S.hrDraft||{};
   const body=`<div class="sl-grid hr-grid">${hrSel('app',t('ap_app'),DSR_APPS.map(k=>[k,t('dsr_'+k)]))}${hrIn('date',t('ap_date'),'date')}${hrIn('amount',t('ap_amount')+' ('+t('sar')+')','number')}
-    ${hrIn('from',t('ap_from'),'month')}${hrIn('to',t('ap_to'),'month')}${hrIn('ref',t('ex_ref'),'text','dir="ltr"')}</div>
+    ${hrIn('from',t('ap_from'),'month')}${hrIn('to',t('ap_to'),'month')}${hrIn('ref',t('ex_ref'),'text','dir="ltr"')}${typeof bankPick==='function'?bankPick():''}</div>
   <label style="display:block;margin-top:10px"><span class="hint">${t('hr_note')}</span><textarea class="field" id="hr-note" rows="2" dir="auto" data-in="hrF" data-f="note">${esc(d.note||'')}</textarea></label>`;
   const foot=`${isNew?'':`<button class="btn btn-bad" data-act="apDel">${S.confirm==='apDel'?t('li_delConfirm'):t('del')}</button>`}<span class="spacer"></span><button class="btn btn-sun" data-act="apSave" ${S.busy?'disabled':''}>${t('waSave')}</button>`;
   return hrSheetWrap(isNew?t('ap_add'):t('ap_pay'),body,foot);
@@ -56,7 +56,7 @@ Object.assign(A,{
   apSave(){const d=S.hrDraft||{},amount=num(d.amount);if(!(amount>0)){toast(t('vc_need'));return}
     const okM=v=>/^[0-9]{4}-[0-9]{2}$/.test(v||'');const id=S.openAp==='new'?hrId('AP'):S.openAp,old=(S.appPays||[]).find(x=>x.id===id)||{},tm=nowIso();
     const data={app:DSR_APPS.includes(d.app)?d.app:'other',date:isDay(d.date)?d.date:dayKey(Date.now()),amount,from:okM(d.from)?d.from:'',to:okM(d.to)?d.to:(okM(d.from)?d.from:''),
-      ref:String(d.ref||'').trim(),note:String(d.note||'').trim(),createdAt:old.createdAt||tm,updatedAt:tm};
+      ref:String(d.ref||'').trim(),note:String(d.note||'').trim(),bankAcc:typeof gpBankOf==='function'?gpBankOf(Object.assign({},d,{method:'bank'})):'',createdAt:old.createdAt||tm,updatedAt:tm};
     guard(async()=>{await X.put('appPays',id,data);S.openAp=null;S.hrDraft=null},()=>t('st_saved'))},
   apDel(){const id=S.openAp;if(!id||id==='new')return;if(S.confirm!=='apDel'){S.confirm='apDel';render();return}
     guard(async()=>{await X.del('appPays',id);S.openAp=null;S.confirm=null},()=>t('li_deleted'))},

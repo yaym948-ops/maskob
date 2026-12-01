@@ -86,7 +86,7 @@ function prSheet(){
       ${recv?`<td><input class="field num" id="pqr-q-${i}" data-in="pqRecv" data-i="${i}" data-f="qty" inputmode="decimal" dir="ltr" value="${esc((R[i]||{}).qty??l.qty)}" style="width:90px"></td><td><div class="row" style="gap:4px;flex-wrap:nowrap"><input class="field" type="date" id="pqr-e-${i}" data-in="pqRecv" data-i="${i}" data-f="exp" value="${esc((R[i]||{}).exp||'')}" style="width:auto">${expScanBtn('pqScan-'+i,i)}</div></td>`:r.recv?`<td class="n">${esc(invFmt(rv?rv.qty:0))}</td>`:''}</tr>`}).join('')}
     <tr class="tot"><td><b>${t('pq_total')}</b></td><td></td><td>${r.vat?esc(t('pq_vat'))+': '+sar2(r.vat):''}</td><td class="n"><b>${sar2(r.total||prTotal(r))}</b></td>${recv?'<td></td><td></td>':r.recv?'<td></td>':''}</tr></tbody></table></div>
     ${typeof phBlock==='function'&&r.photos?phBlock('purReq',r.id,{readOnly:true,title:'pq_quote'}):''}
-    ${fin?`<div class="sl-grid hr-grid" style="margin-top:8px"><label><span class="hint">${t('pq_payRef')}</span><input class="field" id="pqPayRef" data-in="pqPayRef" dir="ltr" value="${esc(S.prPayRef||'')}"></label><label><span class="hint">${t('bc_decNote')}</span><input class="field" id="pqDec" data-in="pqDec" dir="auto" value="${esc(S.prDec||'')}"></label></div><p class="hint">${esc(t('pq_finHint'))}</p>`:''}
+    ${fin?`<div class="sl-grid hr-grid" style="margin-top:8px">${typeof bankPick==='function'?bankPick('pqBank',S.prBank):''}<label><span class="hint">${t('pq_payRef')}</span><input class="field" id="pqPayRef" data-in="pqPayRef" dir="ltr" value="${esc(S.prPayRef||'')}"></label><label><span class="hint">${t('bc_decNote')}</span><input class="field" id="pqDec" data-in="pqDec" dir="auto" value="${esc(S.prDec||'')}"></label></div><p class="hint">${esc(t('pq_finHint'))}</p>`:''}
     ${recv?`<label style="display:block;margin-top:8px"><span class="hint">${t('pq_recvNote')}</span><input class="field" id="pqRecvNote" data-in="pqRecvNote" dir="auto" value="${esc(S.prRecvNote||'')}"></label><p class="hint">${esc(t('pq_recvHint'))}</p>`:''}`;
   const foot=fin?`<button class="btn btn-bad" data-act="prDecide" data-k="rejected">${t('xf_reject')}</button><span class="spacer"></span><button class="btn btn-navy" data-act="prDecide" data-k="approved">${t('pq_apCredit')}</button><button class="btn btn-sun" data-act="prDecide" data-k="paid" ${S.busy?'disabled':''}>${t('pq_apPaid')}</button>`
     :recv?`<span class="spacer"></span><button class="btn btn-sun" data-act="prReceive" ${S.busy?'disabled':''}>${t('pq_receive')}</button>`
@@ -126,7 +126,7 @@ Object.assign(A,{
     guard(async()=>{const f={status:st,apAt:tm,apBy:by,apNote:String(S.prDec||'').trim()};
       if(st!=='rejected'){const today=dayKey(Date.now()),sid=hrId('SI'),amount=r.total||prTotal(r),sup=(S.suppliers||[]).find(s=>s.id===r.supplierId);
         const inv={supplier:r.supplier,supplierId:r.supplierId||'',vatNo:sup&&sup.vatNo||'',number:'PQ-'+r.num,date:today,due:st==='paid'?today:addDays(today,sup&&+sup.termDays>0?+sup.termDays:30),amount,vat:+r.vat||0,
-          payments:st==='paid'?[{date:today,amount,method:'bank',ref}]:[],note:t('pq_invNote',{n:r.num}),status:st==='paid'?'paid':'open',terms:st==='paid'?'cash':'credit',createdAt:tm,updatedAt:tm};
+          payments:st==='paid'?[{date:today,amount,method:'bank',bankAcc:typeof gpBankOf==='function'?gpBankOf({method:'bank',bankAcc:S.prBank}):'',ref}]:[],note:t('pq_invNote',{n:r.num}),status:st==='paid'?'paid':'open',terms:st==='paid'?'cash':'credit',createdAt:tm,updatedAt:tm};
         await X.put('supInvoices',sid,inv);f.supInv=sid;if(st==='paid')f.payRef=ref}
       await X.upd('purReq',r.id,f);S.prOpen=null},()=>t(st==='rejected'?'lr_rejected':'fm_approved'))},
   prReceive(){const r=(S.purReq||[]).find(x=>x.id===S.prOpen);if(!r)return;const R=S.prRecv||{};
@@ -145,7 +145,7 @@ Object.assign(A,{
 document.addEventListener('input',ev=>{const el=ev.target;if(!el||!el.dataset)return;const k=el.dataset.in;
   if(k==='pqLine'&&S.prDraft){const l=S.prDraft.lines[+el.dataset.i];if(!l)return;l[el.dataset.f]=el.value;const tt=document.getElementById('pqTot');if(tt)tt.innerHTML=esc(t('pq_total'))+': <b class="num">'+esc(sar2(prTotal({lines:S.prDraft.lines.map(x=>({qty:num(x.qty),price:num(x.price)}))})))+'</b> '+t('sar');return}
   if(k==='pqRecv'){const R=S.prRecv||(S.prRecv={});(R[el.dataset.i]||(R[el.dataset.i]={}))[el.dataset.f]=el.value;return}
-  if(k==='pqDec')S.prDec=el.value;else if(k==='pqPayRef')S.prPayRef=el.value;else if(k==='pqRecvNote')S.prRecvNote=el.value});
+  if(k==='pqBank')S.prBank=el.value;if(k==='pqDec')S.prDec=el.value;else if(k==='pqPayRef')S.prPayRef=el.value;else if(k==='pqRecvNote')S.prRecvNote=el.value});
 document.addEventListener('change',ev=>{const el=ev.target;if(!el||!el.dataset)return;
   if(el.dataset.in==='pqLine'&&el.dataset.f==='item')render();if(el.dataset.in==='pqRecv'&&el.dataset.f==='exp'){const R=S.prRecv||(S.prRecv={});(R[el.dataset.i]||(R[el.dataset.i]={})).exp=el.value}
   if(el.id==='hr-item'&&S.exOpenB==='new')render();if(el.id==='catKind'){S.catKind=el.value;render()}});

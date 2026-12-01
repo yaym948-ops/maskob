@@ -63,7 +63,7 @@ function vatBlock(d){const T=draftTotals(d);
 function termsBlock(d){const cr=d.terms==='credit';
   return`<h4 class="hr-sub">${t('tm_title')}</h4><div class="kind">${['cash','credit'].map(k=>`<button aria-pressed="${(cr?'credit':'cash')===k}" data-act="tmSet" data-k="${k}">${esc(t('tm_'+k))}</button>`).join('')}</div>
   <div class="sl-grid hr-grid" style="margin-top:8px">${cr?hrSel('termDays',t('tm_days'),[...TERM_DAYS.map(n=>[String(n),t('tm_nDays',{n})]),['other',t('tm_other')]])+hrIn('due',t('si_due'),'date')
-    :hrSel('method',t('vc_method'),PAY_METHODS.map(k=>[k,t('pm_'+k)]))}</div>
+    :hrSel('method',t('vc_method'),PAY_METHODS.map(k=>[k,t('pm_'+k)]))+(typeof bankPick==='function'?bankPick():'')}</div>
   <p class="hint">${esc(t(cr?'tm_creditHint':S.openSi?'tm_cashHintSi':'tm_cashHintEx'))}</p>`}
 /* a saved record back into a form: an amount typed before VAT is shown that way again */
 function draftOf(rec,defTerms){const d=Object.assign({},rec);
@@ -135,9 +135,9 @@ function expenseSheet(){
     ${hrSel('place',t('hr_branch'),[['@all',t('li_allPlaces')],...hrPlaces().map(p=>[p,placeL(p)])])}${hrIn('payee',t('ex_payee'),'text',typeof supDatalist==='function'?'list="supList" autocomplete="off"':'')}${hrIn('vatNo',t('sc_vatNo'),'text','dir="ltr" inputmode="numeric"')}
     ${hrIn('amount',t('vc_amount')+' ('+t('sar')+')','number')}${hrIn('vat',t('ex_vat')+' ('+t('sar')+')','number')}
     ${hrIn('ref',t('ex_ref'),'text','dir="ltr"')}</div>${typeof supDatalist==='function'?supDatalist():''}
-  ${vatBlock(d)}${inc?`<div class="sl-grid hr-grid">${hrSel('method',t('vc_method'),PAY_METHODS.map(k=>[k,t('pm_'+k)]))}</div>`:termsBlock(d)}
+  ${vatBlock(d)}${inc?`<div class="sl-grid hr-grid">${hrSel('method',t('vc_method'),PAY_METHODS.map(k=>[k,t('pm_'+k)]))}${typeof bankPick==='function'?bankPick():''}</div>`:termsBlock(d)}
   ${typeof phBlock==='function'?phBlock('expenses',isNew?null:S.openExp):''}
-  ${!isNew&&expUnpaid((S.expenses||[]).find(x=>x.id===S.openExp)||{})?`<div class="tm-due"><span>${esc(t('tm_notPaid'))}${d.due?' · '+esc(t('si_due'))+': '+esc(dateLabel(d.due)):''}</span>${hrSel('method',t('vc_method'),PAY_METHODS.map(k=>[k,t('pm_'+k)]))}<button class="btn btn-navy" data-act="exPaid">${esc(t('tm_markPaid'))}</button></div>`:''}
+  ${!isNew&&expUnpaid((S.expenses||[]).find(x=>x.id===S.openExp)||{})?`<div class="tm-due"><span>${esc(t('tm_notPaid'))}${d.due?' · '+esc(t('si_due'))+': '+esc(dateLabel(d.due)):''}</span>${hrSel('method',t('vc_method'),PAY_METHODS.map(k=>[k,t('pm_'+k)]))}${typeof bankPick==='function'?bankPick():''}<button class="btn btn-navy" data-act="exPaid">${esc(t('tm_markPaid'))}</button></div>`:''}
   <h4 class="hr-sub">${t('ex_period')}</h4><div class="sl-grid hr-grid">${hrIn('periodFrom',t('ex_pFrom'),'month')}${hrIn('periodTo',t('ex_pTo'),'month')}</div><p class="hint">${esc(t('ex_periodHint'))}</p>
   <label style="display:block;margin-top:10px"><span class="hint">${t('hr_note')}</span><textarea class="field" id="hr-note" rows="2" dir="auto" data-in="hrF" data-f="note">${esc(d.note||'')}</textarea></label>${window.docImgBlock?docImgBlock('expenses',isNew?null:Object.assign({id:S.openExp},(S.expenses||[]).find(x=>x.id===S.openExp))):''}`;
   const foot=`${isNew?'':`<button class="btn btn-bad" data-act="exDel">${S.confirm==='exDel'?t('li_delConfirm'):t('del')}</button>`}<span class="spacer"></span><button class="btn btn-sun" data-act="exSave" ${S.busy?'disabled':''}>${t('waSave')}</button>`;
@@ -166,7 +166,7 @@ function supInvSheet(){
     ${(inv.payments||[]).map((x,i)=>`<div class="hint">${esc(dateLabel(x.date))} · <b class="num">${esc(sar2(x.amount))}</b> · ${esc(t('pm_'+(x.method||'bank')))}${x.ref?' · <span dir="ltr">'+esc(x.ref)+'</span>':''}${x.voucher?' · '+esc(t('vc_title'))+' #'+esc(x.vno||''):''}</div>`).join('')}
     ${supRemain(inv)>0?`<div class="row ad-pay"><input class="field" type="date" id="si-payDate" data-in="siP" data-f="date" value="${esc(p.date||dayKey(Date.now()))}" style="flex:1;min-width:140px">
       <input class="field num" id="si-payAmt" data-in="siP" data-f="amount" inputmode="decimal" dir="ltr" placeholder="${esc(sar2(supRemain(inv)))}" value="${esc(p.amount||'')}" style="flex:1;min-width:110px">
-      <select class="field" id="si-payMethod" data-in="siP" data-f="method" style="flex:1;min-width:120px">${PAY_METHODS.map(k=>`<option value="${k}" ${(p.method||'bank')===k?'selected':''}>${esc(t('pm_'+k))}</option>`).join('')}</select>
+      <select class="field" id="si-payMethod" data-in="siP" data-f="method" style="flex:1;min-width:120px">${PAY_METHODS.map(k=>`<option value="${k}" ${(p.method||'bank')===k?'selected':''}>${esc(t('pm_'+k))}</option>`).join('')}</select>${typeof bankPick==='function'?bankPick('siP',p.bankAcc):''}
       <button class="btn btn-navy" data-act="siPay">${t('av_pay')}</button></div><p class="hint">${esc(t('si_payHint'))}</p>`:''}`;
   const body=`${window.scanBanner?scanBanner():''}<div class="sl-grid hr-grid">${hrIn('supplier',t('st_supplier'),'text',typeof supDatalist==='function'?'list="supList" autocomplete="off"':'')}${hrIn('vatNo',t('sc_vatNo'),'text','dir="ltr" inputmode="numeric"')}${hrIn('number',t('st_invoice'),'text','dir="ltr"')}
     ${hrIn('date',t('si_date'),'date')}
@@ -189,7 +189,7 @@ Object.assign(A,{
   incVat(el){const d=S.hrDraft;if(!d)return;d.incVat=!!el.checked;render()},
   tmSet(el){const d=S.hrDraft;if(!d)return;d.terms=el.dataset.k;if(d.terms==='credit'&&!d.due&&isDay(d.date)&&d.termDays!=='other')d.due=addDays(d.date,+(d.termDays||30));render()},
   exPaid(){const e=(S.expenses||[]).find(x=>x.id===S.openExp);if(!e)return;const d=S.hrDraft||{};
-    guard(async()=>{await X.upd('expenses',e.id,{paid:true,paidDate:dayKey(Date.now()),method:PAY_METHODS.includes(d.method)?d.method:'bank',updatedAt:nowIso()});S.openExp=null;S.hrDraft=null},()=>t('si_paid'))},
+    guard(async()=>{await X.upd('expenses',e.id,{paid:true,paidDate:dayKey(Date.now()),method:PAY_METHODS.includes(d.method)?d.method:'bank',bankAcc:gpBankOf(Object.assign({method:'bank'},d)),updatedAt:nowIso()});S.openExp=null;S.hrDraft=null},()=>t('si_paid'))},
   exCat(el){S.expCat=el.dataset.k;render()},
   exKind(el){const d=S.hrDraft;d.kind=el.dataset.k;d.cat=d.kind==='income'?'other':'other';render()},
   exVat15(){const d=S.hrDraft;const a=num(d.amount);if(!(a>0))return;d.vat=String(r2p(a*15/115));const o=document.getElementById('hr-vat');if(o)o.value=d.vat},
@@ -199,7 +199,7 @@ Object.assign(A,{
     const kind=d.kind==='income'?'income':'expense',okM=v=>/^[0-9]{4}-[0-9]{2}$/.test(v||'');
     if(okM(d.periodFrom)!==okM(d.periodTo)||(okM(d.periodFrom)&&d.periodTo<d.periodFrom)){toast(t('lv_badDates'));return}
     const data={kind,periodFrom:okM(d.periodFrom)?d.periodFrom:'',periodTo:okM(d.periodTo)?d.periodTo:'',date:isDay(d.date)?d.date:dayKey(Date.now()),cat:(kind==='income'?INC_CATS:EXP_CATS).includes(d.cat)?d.cat:'other',place:d.place||'@office',payee:String(d.payee||'').trim(),vatNo:String(d.vatNo||'').trim(),hasFile:!!(old.hasFile||S.docImg),amount,
-      vat:T.vat,incVat:T.inc,method:PAY_METHODS.includes(d.method)?d.method:'cash',ref:String(d.ref||'').trim(),note:String(d.note||'').trim(),createdAt:old.createdAt||tm,updatedAt:tm};
+      vat:T.vat,incVat:T.inc,method:PAY_METHODS.includes(d.method)?d.method:'cash',bankAcc:gpBankOf(d),ref:String(d.ref||'').trim(),note:String(d.note||'').trim(),createdAt:old.createdAt||tm,updatedAt:tm};
     /* paid on the spot, or on credit: owed until its payment is recorded */
     data.terms=kind==='expense'&&d.terms==='credit'?'credit':'cash';
     if(data.terms==='credit'){data.termDays=d.termDays&&d.termDays!=='other'?+d.termDays:null;data.due=dueOf(d,data.date);data.paid=!!old.paid;data.paidDate=old.paidDate||''}
@@ -235,8 +235,8 @@ Object.assign(A,{
     guard(async()=>{
       /* a cash invoice is paid when it is entered: the payment and its voucher are made with it */
       if(isNew&&terms==='cash'){const vid=hrId('V'),vno=nextVoucherNo();
-        await X.put('vouchers',vid,{no:vno,date,emp:'',payee:supplier,amount,cat:'supplier',method,ref:'',purpose:t('si_payFor',{n:data.number||supplier}),createdAt:tm,updatedAt:tm});
-        data.payments=[{date,amount,method,voucher:vid,vno}];data.status='paid'}
+        await X.put('vouchers',vid,{no:vno,date,emp:'',payee:supplier,amount,cat:'supplier',method,bankAcc:gpBankOf(d),ref:'',purpose:t('si_payFor',{n:data.number||supplier}),createdAt:tm,updatedAt:tm});
+        data.payments=[{date,amount,method,bankAcc:gpBankOf(d),voucher:vid,vno}];data.status='paid'}
       await X.put('supInvoices',id,data);if(typeof phCommit==='function')await phCommit('supInvoices',isNew?null:id,id,'');if(img&&typeof DOC_FILES!=='undefined'){await DOC_FILES.put('supInvoices',id,img);(S.docImgs||(S.docImgs={}))['supInvoices/'+id]=img}
       S.openSi=null;S.hrDraft=null;S.docImg=null;S.scanInfo=null;S.confirm=null},()=>t('st_saved'))},
   /* a payment is recorded on the invoice and as a payment voucher */
@@ -246,8 +246,8 @@ Object.assign(A,{
     const date=isDay(p.date)?p.date:dayKey(Date.now()),method=PAY_METHODS.includes(p.method)?p.method:'bank';
     guard(async()=>{
       const vid=hrId('V'),vno=nextVoucherNo(),tm=nowIso();
-      await X.put('vouchers',vid,{no:vno,date,emp:'',payee:inv.supplier,amount,cat:'supplier',method,ref:'',purpose:t('si_payFor',{n:inv.number||inv.supplier}),createdAt:tm,updatedAt:tm});
-      const payments=[...(inv.payments||[]),{date,amount,method,voucher:vid,vno}];
+      await X.put('vouchers',vid,{no:vno,date,emp:'',payee:inv.supplier,amount,cat:'supplier',method,bankAcc:gpBankOf(Object.assign({method},p)),ref:'',purpose:t('si_payFor',{n:inv.number||inv.supplier}),createdAt:tm,updatedAt:tm});
+      const payments=[...(inv.payments||[]),{date,amount,method,bankAcc:gpBankOf(Object.assign({method},p)),voucher:vid,vno}];
       await X.upd('supInvoices',inv.id,{payments,status:(+inv.amount||0)-payments.reduce((s,x)=>s+x.amount,0)>0.001?'open':'paid',updatedAt:tm});
       S.siPay=null},()=>t('si_paid'))},
   siDel(){const id=S.openSi;if(!id||id==='new')return;if(S.confirm!=='siDel'){S.confirm='siDel';render();return}
