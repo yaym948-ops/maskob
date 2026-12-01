@@ -306,6 +306,8 @@ service cloud.firestore {
       allow create, update: if expOwn(request.resource.data.place);
       match /photos/{p} { allow read: if isMgr() || isRole('warehouse') || isBranch(); allow create: if isRole('warehouse') || isBranch(); }
     }
+    // ---- attendance from the fingerprint device: HR writes, operations and the branch read ----
+    match /att/{id} { allow read: if isRole('hr') || isMgr() || (isBranch() && resource.data.branch == myBranch()); allow write: if isRole('hr'); }
     match /purReq/{id} {
       allow read: if isRole('warehouse') || isRole('finance');
       allow create: if isRole('warehouse') && request.resource.data.status == 'quote';

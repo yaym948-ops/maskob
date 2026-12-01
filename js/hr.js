@@ -102,7 +102,7 @@ function empSheet(){
     ${hrSel('status',t('hr_status'),[['active',t('es_active')],['left',t('es_left')]])}
   </div>
   <h4 class="hr-sub">${t('bk_title')}</h4>
-  <div class="sl-grid hr-grid">${hrIn('bank',t('bk_bank'))}${hrIn('iban',t('bk_iban'),'text','dir="ltr" autocomplete="off" style="text-transform:uppercase"')}</div>
+  ${typeof ibanScanBlock==='function'?ibanScanBlock():''}<div class="sl-grid hr-grid">${hrIn('fp',t('at_fp'),'text','dir="ltr"')}${hrIn('bank',t('bk_bank'))}${hrIn('iban',t('bk_iban'),'text','dir="ltr" autocomplete="off" style="text-transform:uppercase"')}</div>
   <h4 class="hr-sub">${t('al_title')}</h4>
   <div class="sl-grid hr-grid">${ALLOWANCES.map(k=>hrIn(k,t(AL_L[k])+' ('+t('sar')+')','number')).join('')}</div>
   <div class="hr-total">${t('hr_totalPay')}: <b class="num" id="hrTotal">${esc(sar2(payTotal(d)))}</b> ${t('sar')}</div>
@@ -146,7 +146,7 @@ const ibanFmt=v=>normIban(v).replace(/(.{4})/g,'$1 ').trim();
 function empData(d,id){
   const tm=nowIso();
   const data={name:String(d.name||'').trim(),status:d.status==='left'?'left':'active',updatedAt:tm};
-  ['no','branch','job','nat','phone','idNo','passNo','note','bank'].forEach(k=>data[k]=String(d[k]??'').trim());
+  ['no','branch','job','nat','phone','idNo','passNo','note','bank','fp'].forEach(k=>data[k]=String(d[k]??'').trim());
   data.iban=normIban(d.iban);
   ['idExp','passExp','birth','healthExp','contractEnd','hire'].forEach(k=>data[k]=isDay(d[k])?d[k]:'');
   ['salary',...ALLOWANCES].forEach(k=>data[k]=d[k]===''||d[k]==null?null:num(d[k]));

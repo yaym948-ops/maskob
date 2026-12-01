@@ -1524,3 +1524,31 @@ test('batch 4: expiry batches with photo and alerts, warehouse quote to finance,
   assert.equal(w.eval('cleanItem')({ id: 'z', ar: 'حليب', uk: 'BOX', rUnit: 'مل', rPer: '12000', kind: 'prod' }).rPer, 12000);
   d.setVal('ownerView', 'dash'); await sleep(200);
 });
+
+test('batch 5: IBAN check and bank, fingerprint export parsed and matched, attendance against schedule and excuses', async () => {
+  const d = driver(w), b = w.eval('S.branches')[0];
+  assert.equal(w.eval('ibanValid')('SA03 8000 0000 6080 1016 7519'), true, 'valid Saudi IBAN');
+  assert.equal(w.eval('ibanValid')('SA03 8000 0000 6080 1016 7518'), false, 'bad check digits');
+  assert.equal(w.eval('ibanBank')('SA0380000000608010167519'), 'مصرف الراجحي');
+  w.eval('MEMSET')('employees', w.eval('MEM')('employees').filter((e) => e.id !== 'E-AT').concat([{ id: 'E-AT', name: 'ماهر', branch: b, fp: '77', status: 'active', salary: 3000 }]));
+  w.eval('MEMSET')('shifts', [{ id: b + '_2026-10-04', branch: b, week: '2026-10-04', cells: { 'emp_E-AT': { 1: 'm', 2: 'm', 3: 'm', 4: 'off' } }, times: { m: '08:00-16:00' } }]);
+  w.eval('MEMSET')('excuses', [{ id: 'xc', branch: b, staffId: 'emp_E-AT', emp: 'E-AT', date: '2026-10-07', type: 'absent', status: 'approved' }]);
+  w.eval('MEMSET')('att', []);
+  await d.signIn('9191'); d.setVal('ownerView', 'hr'); await sleep(250);
+  const rows = w.eval('atParse')([['Attendance report'], ['AC-No.', 'Name', 'Time', 'State'],
+    ['0077', 'ماهر', '2026-10-05 08:25:10', 'C/In'], ['77', 'ماهر', '05/10/2026 16:02', 'C/Out'], ['77', 'ماهر', '2026-10-06 07:58', 'C/In'], ['77', 'ماهر', '2026-10-06 15:40', 'C/Out'], ['999', 'غريب', '2026-10-05 08:00', 'C/In']]);
+  assert.equal(rows.length, 3, 'grouped per person per day');
+  w.eval('S').atPrev = { file: 'fp.xlsx', rows: rows.map((r) => Object.assign(r, { e: w.eval('atMatch')(r) })) };
+  d.click('[data-act="tab"][data-k="attend"]');
+  assert.ok(w.document.querySelector('#main').textContent.includes('999'), 'unmatched number listed');
+  d.click('[data-act="atSave"]'); await sleep(300);
+  assert.equal(w.eval('MEM')('att').length, 2);
+  w.eval('S').atMonth = '2026-10';
+  const x = w.eval('atCalc')('2026-10', b).find((r) => r.p.id === 'E-AT');
+  assert.equal(x.late, 25, '08:25 against 08:00');
+  assert.equal(x.early, 20, 'left 15:40 against 16:00');
+  assert.equal(x.present, 2);
+  assert.equal(x.excused, 1, 'absent day with an approved excuse');
+  assert.equal(x.absent, 0);
+  d.setVal('ownerView', 'dash'); await sleep(200);
+});
