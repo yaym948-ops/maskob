@@ -284,11 +284,11 @@ test('finance department: expenses, supplier invoice paid by voucher, monthly su
   await d.signIn('6060');
   assert.equal(w.eval('S.role'), 'finance');
   const tabs = [...w.document.querySelectorAll('#tabsIn [data-act="tab"]')].map((b) => b.dataset.k);
-  assert.deepEqual(tabs, ['fsum', 'expenses', 'apps', 'payroll', 'vouchers', 'advances', 'assets', 'cash', 'close', 'comply', 'custodyAll', 'supinv', 'suppliers', 'supst', 'costs', 'poMatch', 'mcounts', 'pnl', 'be', 'kpi', 'salesAll', 'menuEng', 'pcost', 'warn', 'offers', 'guide', 'archive', 'mail']);
+  assert.deepEqual(tabs, ['fsum', 'expenses', 'apps', 'payroll', 'vouchers', 'advances', 'assets', 'cash', 'close', 'comply', 'custodyAll', 'ledger', 'appInv', 'supinv', 'suppliers', 'supst', 'costs', 'poMatch', 'mcounts', 'pnl', 'be', 'kpi', 'salesAll', 'menuEng', 'pcost', 'warn', 'offers', 'reports', 'guide', 'archive', 'mail']);
   // money, purchases and reports each sit in one group of the side menu, closed until opened
   assert.deepEqual([...w.document.querySelectorAll('#tabsIn [data-act="navGrp"]')].map((b) => b.dataset.g), ['money', 'buy', 'rep']);
   const sub = () => w.document.querySelector('#tabsIn [data-act="navGrp"][data-g="rep"]').nextElementSibling;
-  assert.deepEqual([...sub().querySelectorAll('[data-act="tab"]')].map((b) => b.dataset.k), ['pnl', 'be', 'kpi', 'salesAll', 'menuEng', 'pcost', 'warn', 'offers']);
+  assert.deepEqual([...sub().querySelectorAll('[data-act="tab"]')].map((b) => b.dataset.k), ['pnl', 'be', 'kpi', 'salesAll', 'menuEng', 'pcost', 'warn', 'offers', 'reports']);
   assert.equal(w.eval('S.tab'), 'kpi', 'finance opens on the indicators');
   assert.ok(!sub().hidden, 'reports open while the indicators show');
   const money = () => w.document.querySelector('#tabsIn [data-act="navGrp"][data-g="money"]').nextElementSibling;
@@ -991,7 +991,7 @@ test('cancel deduction: before approval it drops out; after approval it comes ba
   assert.equal(w.eval('MEM')('forms').find((f) => f.id === 'F-A').status, 'approved', 'reason required');
   d.setVal('hr-cancelReason', 'خطأ في الخصم'); d.click('[data-act="fmCancel"]'); d.click('[data-act="fmCancel"]'); await sleep(300);
   assert.equal(w.eval('MEM')('forms').find((f) => f.id === 'F-A').status, 'cancelled');
-  assert.equal(row().add, 100, 'October deduction paid back in November');
+  { const cm = w.eval('monthKey(Date.now())'), pm = cm > nm ? cm : nm; assert.equal(w.eval('payrollCalc')(pm).rows.find((r) => r.id === 'E-DC').add, 100, 'October deduction paid back in the next open month'); }
   d.click('[data-act="close"]');
   // operations cancels the November visit deduction → it drops out (payroll not approved)
   d.setVal('ownerView', 'manager'); await sleep(200);
@@ -1425,5 +1425,59 @@ test('batch 2: cash custody (closing in, invoice paid out, finance approves into
   assert.equal(w.eval('S.excuses').filter((x) => x.status === 'pending').length, 1, 'HR sees the excuse');
   // the purchase order message is a checklist
   assert.ok(w.eval('poWaText')({ num: 'P1', branch: b, lines: [{ name: 'حليب', qty: 2, unit: 'كرتون' }] }).includes('☐ حليب'));
+  d.setVal('ownerView', 'dash'); await sleep(200);
+});
+
+test('batch 3: automatic journal balances, manual entry, app invoice matching and approval, reports', async () => {
+  const d = driver(w), b = w.eval('S.branches')[0], today = w.eval('dayKey(Date.now())'), mk = today.slice(0, 7);
+  for (const k of ['journal', 'appInv', 'bcash']) w.eval('MEMSET')(k, []);
+  const sales = w.eval('MEM')('sales').filter((r) => r.id !== 'gltest');
+  w.eval('MEMSET')('sales', sales.concat([{ id: 'gltest', branch: b, date: today, sales: 1150, invoices: 10,
+    dsr: { a: { cash_am: 500, mada_am: 450, hunger: 200 }, f: {} } }]));
+  w.eval('MEMSET')('expenses', [{ id: 'gx1', date: today, place: b, cat: 'electricity', amount: 115, vat: 15, method: 'bank', terms: 'cash' }]);
+  w.eval('MEMSET')('fincfg', { salesVat: true, appFees: { hunger: 20 } });
+  await d.signIn('9191'); d.setVal('ownerView', 'finance'); await sleep(250);
+  const E = w.eval('glAuto()');
+  const s = E.find((e) => e.src === 'sales' && e.ref === 'gltest');
+  const line = (e, a) => e.lines.find((l) => l.a === a) || { dr: 0, cr: 0 };
+  assert.equal(line(s, '1103').dr, 500, 'cash goes to branch custody');
+  assert.equal(line(s, '1102').dr, 450, 'cards to the bank');
+  assert.equal(line(s, '1104').dr, 200, 'app sales owed by the app');
+  assert.equal(line(s, '4101').cr, 1000, 'sales net of VAT');
+  assert.equal(line(s, '2103').cr, 150, 'output VAT');
+  const from = mk + '-01';
+  const tb = w.eval('glTB')(from, today, '');
+  const dr = tb.reduce((a, x) => a + Math.max(x.cl, 0), 0), cr = tb.reduce((a, x) => a + Math.max(-x.cl, 0), 0);
+  assert.ok(Math.abs(dr - cr) < 0.05, 'trial balance balances');
+  const fee = E.find((e) => e.src === 'apps' && e.ref === 'hunger_' + mk);
+  assert.equal(line(fee, '5960').dr, 40, 'estimated commission 20%');
+  // manual entry from the sheet
+  d.click('[data-act="tab"][data-k="ledger"]'); d.click('[data-act="glNew"]'); await sleep(20);
+  w.eval('S.glDraft').lines = [{ a: '1101', dr: '5000', cr: '' }, { a: '3101', dr: '', cr: '4000' }];
+  d.click('[data-act="glSave"]'); await sleep(100);
+  assert.equal(w.eval('S.journal').length, 0, 'an unbalanced entry is refused');
+  w.eval('S.glDraft').lines[1].cr = '5000';
+  d.click('[data-act="glSave"]'); await sleep(300);
+  assert.equal(w.eval('S.journal').length, 1);
+  assert.equal(w.eval('glStmt')('3101', from, today, '').cl, -5000, 'capital has a credit balance');
+  d.click('[data-act="glTab"][data-k="tb"]'); assert.ok(w.document.querySelector('#main .fn-tbl'));
+  // app invoice: needs a photo, then approved; its commission replaces the estimate
+  d.click('[data-act="tab"][data-k="appInv"]'); d.click('[data-act="aiNew"]'); await sleep(20);
+  d.setVal('hr-app', 'hunger'); d.setVal('hr-sales', '200'); d.setVal('hr-fee', '46'); d.setVal('hr-vat', '6');
+  d.click('[data-act="aiSave"]'); await sleep(100);
+  assert.equal(w.eval('S.appInv').length, 0, 'invoice photo required');
+  w.eval('phEnsure')('appInv', null, {}).list.push({ pid: 'p0', data: 'data:image/jpeg;base64,/9j/Q', saved: false });
+  d.click('[data-act="aiSave"]'); await sleep(300);
+  assert.equal(w.eval('S.appInv').length, 1);
+  d.click('[data-act="aiOpen"]'); await sleep(20); d.click('[data-act="aiDecide"][data-k="approved"]'); await sleep(300);
+  const fee2 = w.eval('glAuto()').find((e) => e.src === 'apps' && e.ref === 'hunger_' + mk);
+  assert.equal(line(fee2, '5960').dr, 40, 'approved invoice: 46 less 6 VAT');
+  assert.equal(line(fee2, '1106').dr, 6);
+  // reports by payment method and by month; any table exports
+  d.click('[data-act="tab"][data-k="reports"]'); d.click('[data-act="rpBy"][data-k="pay"]');
+  assert.ok(w.document.querySelector('#main').textContent.includes('200'));
+  w.eval('S').rpBy = 'month'; const R = w.eval('rpCalc()');
+  assert.ok(R.L.some((x) => x.k === mk && x.sales >= 1150));
+  assert.ok(w.document.querySelector('[data-act="tblXls"]'), 'tables get an Excel button');
   d.setVal('ownerView', 'dash'); await sleep(200);
 });

@@ -296,6 +296,13 @@ service cloud.firestore {
     match /appPays/{id} {
       allow read, write: if isRole('finance');
     }
+    // accounting: chart of accounts, manual journal entries, delivery-app invoices (with photos)
+    match /config/coa { allow read, write: if isRole('finance'); }
+    match /journal/{id} { allow read, write: if isRole('finance'); }
+    match /appInv/{id} {
+      allow read, write: if isRole('finance');
+      match /photos/{p} { allow read, write: if isRole('finance'); }
+    }
     // ---- branch stock, production and counts; recipes, made items and units (operations) ----
     function brOwn(b) { return isBranch() && myBranch() == b; }
     // ---- stock transfers: the sender writes, the receiver confirms or rejects, the sender's stock is lowered once ----
