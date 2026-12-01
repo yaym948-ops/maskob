@@ -1552,3 +1552,43 @@ test('batch 5: IBAN check and bank, fingerprint export parsed and matched, atten
   assert.equal(x.absent, 0);
   d.setVal('ownerView', 'dash'); await sleep(200);
 });
+
+test('batch 6: operations schedule with minutes and decisions, best branch ranking, operating guide with methods, employee files', async () => {
+  const d = driver(w), b = w.eval('S.branches')[0], mk = w.eval('monthKey(Date.now())'), today = w.eval('dayKey(Date.now())');
+  for (const k of ['meet', 'opsGuide']) w.eval('MEMSET')(k, k === 'opsGuide' ? {} : []);
+  await d.signIn('9191'); d.setVal('ownerView', 'manager'); await sleep(250);
+  // a meeting closed with its minutes and a decision
+  d.click('[data-act="tab"][data-k="opsCal"]'); d.click('[data-act="mtNew"]'); await sleep(20);
+  d.setVal('hr-title', 'اجتماع مدراء الفروع'); d.setVal('hr-branch', b);
+  d.click('[data-act="mtDecAdd"]'); await sleep(20);
+  w.eval('S.mtDraft').decisions[0].text = 'تدريب الكاشير';
+  d.click('[data-act="mtSave"]'); await sleep(300);
+  const m = w.eval('S.meets')[0];
+  assert.ok(m && m.status === 'planned' && m.decisions.length === 1);
+  d.click('[data-act="mtOpen"]'); await sleep(20);
+  d.click('[data-act="mtSave"][data-k="done"]'); await sleep(100);
+  assert.equal(w.eval('S.meets')[0].status, 'planned', 'minutes required to close');
+  d.setVal('hr-minutes', 'تمت مناقشة المبيعات'); d.click('[data-act="mtSave"][data-k="done"]'); await sleep(300);
+  assert.equal(w.eval('S.meets')[0].status, 'done');
+  // best branch: a score for a branch with a target and sales
+  const R = w.eval('bestCalc')(mk);
+  assert.equal(R.length, w.eval('S.branches').length);
+  // operating guide: a preparation method saved for a product, default food safety shown
+  w.eval('MEMSET')('products', [{ id: 'pgx', name: 'لاتيه', price: 15, cat: '', lines: [] }]); w.eval('xLoadDemo()');
+  d.click('[data-act="tab"][data-k="opsGuide"]');
+  d.click('[data-act="ogMethod"][data-k="p:pgx"]'); await sleep(20);
+  d.setVal('hr-b', 'اسكب الإسبريسو\nأضف الحليب'); d.click('[data-act="ogSave"]'); await sleep(300);
+  assert.ok(w.eval('S.opsGuide').methods['p:pgx'].includes('الحليب'));
+  d.click('[data-act="ogTab"][data-k="food"]');
+  assert.ok(w.document.querySelector('#main').textContent.includes('−18'), 'freezer rule shown');
+  // the branch sees the meeting and the guide
+  d.setVal('ownerBranch', 'branch:' + b); await sleep(250);
+  assert.equal(w.eval('S.meets').length, 1);
+  d.click('[data-act="tab"][data-k="opsGuide"]'); d.click('[data-act="ogTab"][data-k="recipes"]');
+  assert.ok(w.document.querySelector('#main').textContent.includes('اسكب الإسبريسو'));
+  // HR employee files page
+  d.setVal('ownerView', 'hr'); await sleep(250);
+  d.click('[data-act="tab"][data-k="empFiles"]'); d.click('[data-act="efScan"]'); await sleep(300);
+  assert.ok(w.eval('S.efIdx'), 'files checked');
+  d.setVal('ownerView', 'dash'); await sleep(200);
+});

@@ -7,7 +7,7 @@ const NAV_MAP={
     custodyAll:'money',ledger:'money',purReq:'buy',appInv:'money',reports:'rep',mcounts:'buy',expenses:'money',vouchers:'money',payroll:'money',advances:'money',apps:'money',cash:'money',close:'money',assets:'money',comply:'money'},
   manager:{pending:'ord',all:'ord',poAll:'ord',report:'rep',salesAll:'rep',kpi:'rep',offers:'rep',
     stock:'inv',bstockAll:'inv',prodAll:'inv',recipes:'inv',stockVal:'inv',xferAll:'inv',
-    products:'menu',menuOff:'menu',menuEng:'menu',pcost:'menu',maintAll:'fol',visits:'fol',work:'fol',blogsAll:'fol',attend:'fol',expiry:'inv',reports:'rep'}};
+    products:'menu',menuOff:'menu',menuEng:'menu',pcost:'menu',maintAll:'fol',visits:'fol',work:'fol',blogsAll:'fol',attend:'fol',opsCal:'fol',bestBr:'rep',expiry:'inv',reports:'rep'}};
 const hiddenKey=()=>'mk.hidden.'+S.role;
 const hiddenTabs=()=>LS.get(hiddenKey(),[])||[];
 {const _tabs=tabsFor;
