@@ -178,7 +178,7 @@ service cloud.firestore {
     // checklist items: every signed-in role reads, system admin edits
     match /config/checklist {
       allow read: if valid();
-      allow write: if isAdmin();
+      allow write: if isMgr();
     }
 
     // human resources: employee files and leave records, visible to HR only

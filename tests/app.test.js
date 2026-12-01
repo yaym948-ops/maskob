@@ -1621,3 +1621,24 @@ test('batch 7: content plan on the calendar, campaign effect, shared workspace t
   assert.equal(x.status, 'done'); assert.equal(x.comments.length, 1);
   d.setVal('ownerView', 'dash'); await sleep(200);
 });
+
+test('checklist items edited by operations; imports for app transfers, app invoices and the opening trial balance', async () => {
+  const d = driver(w);
+  await d.signIn('9191'); d.setVal('ownerView', 'admin'); await sleep(250);
+  d.click('[data-act="tab"][data-k="branches"]');
+  assert.ok(!w.document.getElementById('ckItems'), 'the admin settings no longer hold the checklist');
+  d.setVal('ownerView', 'manager'); await sleep(250);
+  d.click('[data-act="tab"][data-k="ckItems"]');
+  assert.ok(w.document.getElementById('ckItems'), 'operations edits the checklist');
+  d.setVal('ownerView', 'finance'); await sleep(250);
+  assert.ok(w.eval('ioCan("appPays") && ioCan("appInv")'));
+  d.click('[data-act="tab"][data-k="apps"]');
+  assert.ok(w.document.querySelector('.imp-in[data-k="appPays"]'), 'import on the delivery apps page');
+  d.click('[data-act="tab"][data-k="appInv"]');
+  assert.ok(w.document.querySelector('.imp-in[data-k="appInv"]'), 'import on the app invoices page');
+  d.click('[data-act="tab"][data-k="ledger"]');
+  assert.ok(w.document.querySelector('.gl-tb-imp') && w.document.querySelector('.gl-imp'), 'trial balance and journal imports');
+  const b = w.eval('IO.appInv.build')({ app: 'keeta', month: '2026-10', fee: 12 }, null);
+  assert.equal(b.status, 'pending');
+  d.setVal('ownerView', 'dash'); await sleep(200);
+});

@@ -103,7 +103,7 @@ function glFilters(withSrc){const[from,to]=glPeriod();
 function ledgerView(){const tab=S.glTab||'tb';
   const head=`<div class="row" style="justify-content:space-between;flex-wrap:wrap;gap:8px"><h2>${t('tab_ledger')}</h2><div class="row" style="gap:8px;flex-wrap:wrap">
     <button class="btn btn-ghost rp-btn" data-act="glXls">${t('xlsExport')}</button>
-    <details class="io-menu"><summary class="btn btn-ghost rp-btn">${t('gl_import')}</summary><div class="io-pop" role="menu"><button class="io-item" data-act="glTpl">${t('gl_tpl')}</button><label class="io-item io-imp">${t('io_import')}<input type="file" class="gl-imp" accept=".xlsx,.xls,.csv"></label></div></details>
+    <details class="io-menu"><summary class="btn btn-ghost rp-btn">${t('gl_import')}</summary><div class="io-pop" role="menu"><button class="io-item" data-act="glTpl">${t('gl_tpl')}</button><label class="io-item io-imp">${t('io_import')}<input type="file" class="gl-imp" accept=".xlsx,.xls,.csv"></label><button class="io-item" data-act="glTbTpl">${t('gl_tbTpl')}</button><label class="io-item io-imp">${t('gl_tbImp')}<input type="file" class="gl-tb-imp" accept=".xlsx,.xls,.csv"></label></div></details>
     <button class="btn btn-sun" data-act="glNew">+ ${t('gl_new')}</button></div></div>
     <p class="hint">${esc(t('gl_hint'))}</p>${typeof dataNote==='function'?dataNote():''}
     <div class="filters">${['tb','jr','st','coa'].map(k=>`<button class="chip" aria-pressed="${tab===k}" data-act="glTab" data-k="${k}">${esc(t('gl_t_'+k))}</button>`).join('')}</div>`;
@@ -151,7 +151,7 @@ function appInvView(){const mk=S.aiMonth||monthKey(Date.now()),rows=(S.sales||[]
   const inv=(S.appInv||[]).filter(x=>x.month===mk).sort((a,b)=>String(b.at).localeCompare(String(a.at)));
   const paid=k=>r2p((S.appPays||[]).filter(p=>p.app===k&&(p.from||String(p.date||'').slice(0,7))<=mk&&mk<=(p.to||p.from||String(p.date||'').slice(0,7))).reduce((s0,p)=>s0+(+p.amount||0),0));
   const d=v=>Math.abs(v)<0.5?`<span class="pill ms-done">${t('mc_match')}</span>`:`<b class="num mis">${esc(sar2(v))}</b>`;
-  return`<div class="row" style="justify-content:space-between;flex-wrap:wrap;gap:8px"><h2>${t('tab_appInv')}</h2><div class="row" style="gap:8px"><input class="field" type="month" id="aiMonth" value="${esc(mk)}" style="width:auto"><button class="btn btn-sun" data-act="aiNew">+ ${t('ai_new')}</button></div></div>
+  return`<div class="row" style="justify-content:space-between;flex-wrap:wrap;gap:8px"><h2>${t('tab_appInv')}</h2><div class="row" style="gap:8px">${typeof ioBtns==='function'?ioBtns('appInv'):''}<input class="field" type="month" id="aiMonth" value="${esc(mk)}" style="width:auto"><button class="btn btn-sun" data-act="aiNew">+ ${t('ai_new')}</button></div></div>
   <p class="hint">${esc(t('ai_hint'))}</p>
   <div class="scroll"><table class="tbl fn-tbl"><thead><tr><th>${t('ap_app')}</th><th>${t('ai_sysSales')}</th><th>${t('ai_invSales')}</th><th>${t('ai_diff')}</th><th>${t('ai_sysFee')}</th><th>${t('ai_invFee')}</th><th>${t('ai_diff')}</th><th>${t('ai_paid')}</th><th>${t('ai_st')}</th></tr></thead><tbody>
   ${DSR_APPS.map(k=>{const s=st[k]||{sales:0,fee:0},L=inv.filter(x=>x.app===k&&x.status!=='rejected');if(!s.sales&&!L.length)return'';
@@ -276,6 +276,7 @@ document.addEventListener('change',ev=>{const el=ev.target;if(!el)return;
   if(el.id==='glBrSel'){S.glBranch=el.value;render();return}if(el.id==='glSrcSel'){S.glSrc=el.value;render();return}if(el.id==='glAccSel'){S.glAcc=el.value;render();return}
   if(el.id==='aiMonth'&&/^\d{4}-\d{2}$/.test(el.value)){S.aiMonth=el.value;render();return}
   if(el.id==='rpFrom'||el.id==='rpTo'){if(isDay(el.value)){S[el.id]=el.value;render()}return}if(el.id==='rpBrSel'){S.rpBranch=el.value;render();return}
+  if(el.classList&&el.classList.contains('gl-tb-imp')&&el.files&&el.files[0]){const f=el.files[0];el.value='';glTbImport(f).catch(()=>toast(t('saveFail')));return}
   if(el.classList&&el.classList.contains('gl-imp')&&el.files&&el.files[0]){const f=el.files[0];el.value='';glImport(f).catch(()=>toast(t('saveFail')))}});
 function glLineIn(ev){const el=ev.target;if(!el||!el.dataset)return;
   if(el.dataset.in==='aiDec'){S.aiDec=el.value;return}
@@ -296,3 +297,29 @@ EXT.tabs.push({k:'ledger',l:'tab_ledger',roles:['finance'],view:ledgerView},
   {k:'reports',l:'tab_reports',roles:['finance','manager'],view:reportsView});
 EXT.sheets.push(()=>S.glOpen||S.coaOpen?glSheet():'',()=>S.aiOpen?aiSheet():'');
 EXT.close.push(()=>{S.glOpen=null;S.glDraft=null;S.coaOpen=null;S.aiOpen=null});
+
+/* ---------- imports: opening trial balance, delivery-app transfers and invoices ---------- */
+/* an opening trial balance (account code, name, debit, credit) becomes one manual entry on the first day of the period;
+   an unknown code with a name becomes a new account of the type its first digit gives */
+async function glTbImport(file){await ensureXlsx();const wb=XLSX.read(await file.arrayBuffer(),{type:'array'});const aoa=XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]],{header:1,raw:true,defval:''});
+  const known=new Set(glAccs().map(x=>x.c)),add=[],lines=[],bad=[];const TY={'1':'asset','2':'liab','3':'equity','4':'rev','5':'exp'};
+  aoa.forEach((r,i)=>{const c=String(r[0]).trim().replace(/\.0$/,''),dr=r2p(num(r[2])),cr=r2p(num(r[3]));if(!/^\d{3,8}$/.test(c))return;if(!dr&&!cr)return;
+    if(!known.has(c)){const n=String(r[1]||'').trim();if(!n||!TY[c[0]]){bad.push(i+1);return}add.push({c,n,t:TY[c[0]]});known.add(c)}
+    const net=r2p(dr-cr);lines.push(net>0?{a:c,dr:net,cr:0}:{a:c,dr:0,cr:-net})});
+  const T=glDraftTot({lines});if(lines.length<2||!(T.dr>0)){toast(t('gl_impNone'));return}
+  if(Math.abs(T.dr-T.cr)>=0.05){toast(t('gl_tbUnbal',{d:sar2(T.dr),c:sar2(T.cr)}));return}
+  const date=glPeriod()[0],no=Math.max(0,...(S.journal||[]).map(j=>+j.no||0))+1;
+  await guard(async()=>{if(add.length)await glPutCoa(glCustom().concat(add));
+    await X.put('journal',hrId('J'),{date,no,memo:t('gl_openMemo'),branch:'',lines,by:S.userName||roleL(S.realRole||S.role),at:nowIso()})},
+    ()=>t('gl_tbDone',{n:lines.length,d:date})+(add.length?' · '+t('gl_tbNew',{n:add.length}):'')+(bad.length?' · '+t('gl_impBad',{r:bad.slice(0,6).join(', ')}):''))}
+A.glTbTpl=function(){saveXlsx('maskob-opening-balance.xlsx',[{name:t('gl_t_tb'),headers:[t('gl_code'),t('gl_acc'),t('gl_dr'),t('gl_cr')],rows:glAccs().filter(x=>x.t!=='rev'&&x.t!=='exp').map(x=>[x.c,x.n,'',''])}])};
+const AP_MAP=()=>Object.fromEntries(DSR_APPS.map(k=>[k,'dsr_'+k]));
+IO.appPays={name:()=>t('ap_pays'),col:'appPays',idp:'AP',list:()=>S.appPays||[],
+  cols:[['app','ap_app',AP_MAP(),1],['date','ap_date','date',1],['amount','ap_amount','num',1],['from','ap_from','month'],['to','ap_to','month'],['ref','ex_ref'],['note','hr_note']],
+  match:(r,L)=>L.find(p=>p.app===r.app&&p.date===r.date&&+p.amount===+r.amount&&String(p.ref||'')===String(r.ref||'')),
+  build:(r,o)=>{const tm=nowIso(),d=Object.assign({},o||{},r);if(!d.from)d.from=String(d.date).slice(0,7);if(!d.to)d.to=d.from;d.createdAt=d.createdAt||tm;d.updatedAt=tm;return d}};
+IO.appInv={name:()=>t('tab_appInv'),col:'appInv',idp:'AI',list:()=>S.appInv||[],
+  cols:[['app','ap_app',AP_MAP(),1],['month','ai_month','month',1],['sales','ai_invSales','num'],['fee','ai_invFee','num'],['vat','ai_vat','num'],['ref','ai_ref'],['note','pm_note']],
+  match:(r,L)=>L.find(x=>x.app===r.app&&x.month===r.month&&String(x.ref||'')===String(r.ref||'')),
+  build:(r,o)=>Object.assign({status:'pending',by:S.userName||roleL(S.realRole||S.role),at:nowIso()},o||{},r,o&&o.status==='approved'?{}:{status:'pending'})};
+EXT.tabs.push({k:'ckItems',l:'ck_items',roles:['manager'],view:()=>checklistEditView()});

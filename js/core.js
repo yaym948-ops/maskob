@@ -959,7 +959,7 @@ function branchesView(){
   ${waView()}
   <h2 style="margin-top:28px">${t('branchesTitle')}</h2>
   <div class="codes">${brs}
-  <div class="row"><input class="field" style="flex:1" id="newBranch" placeholder="${esc(t('newBranchPh'))}" value="${esc(S.newBranch)}" data-in="newBranch"><button class="btn btn-navy" data-act="addBranch">${t('add')}</button></div></div>${checklistEditView()}`;
+  <div class="row"><input class="field" style="flex:1" id="newBranch" placeholder="${esc(t('newBranchPh'))}" value="${esc(S.newBranch)}" data-in="newBranch"><button class="btn btn-navy" data-act="addBranch">${t('add')}</button></div></div>`;
 }
 
 /* new order */
