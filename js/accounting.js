@@ -296,7 +296,6 @@ function glStart(u,onErr){if(S.role!=='finance')return;
   u.push(db.collection('appInv').onSnapshot(s=>{S.appInv=s.docs.map(d=>Object.assign({},d.data(),{id:d.id}));render()},onErr))}
 
 EXT.tabs.push({k:'ledger',l:'tab_ledger',roles:['finance'],view:ledgerView},
-  {k:'appInv',l:'tab_appInv',roles:['finance'],view:appInvView,badge:()=>({b:(S.appInv||[]).filter(x=>x.status==='pending').length})},
   {k:'reports',l:'tab_reports',roles:['finance','manager'],view:reportsView});
 EXT.sheets.push(()=>S.glOpen||S.coaOpen?glSheet():'',()=>S.aiOpen?aiSheet():'');
 EXT.close.push(()=>{S.glOpen=null;S.glDraft=null;S.coaOpen=null;S.aiOpen=null});
@@ -326,3 +325,9 @@ IO.appInv={name:()=>t('tab_appInv'),col:'appInv',idp:'AI',list:()=>S.appInv||[],
   match:(r,L)=>L.find(x=>x.app===r.app&&x.month===r.month&&String(x.ref||'')===String(r.ref||'')),
   build:(r,o)=>Object.assign({status:'pending',by:S.userName||roleL(S.realRole||S.role),at:nowIso()},o||{},r,o&&o.status==='approved'?{}:{status:'pending'})};
 EXT.tabs.push({k:'ckItems',l:'ck_items',roles:['manager'],view:()=>checklistEditView()});
+
+/* the delivery apps page holds the app invoices as its second tab */
+{const _ap=appsView;appsView=function(){const tb=S.apTab||'apps',n=(S.appInv||[]).filter(x=>x.status==='pending').length;
+  return`<div class="filters" style="margin-bottom:6px"><button class="chip" aria-pressed="${tb==='apps'}" data-act="apTab" data-k="apps">${esc(t('tab_apps'))}</button><button class="chip" aria-pressed="${tb==='inv'}" data-act="apTab" data-k="inv">${esc(t('tab_appInv'))}${n?' <span class="badge num">'+n+'</span>':''}</button></div>`+(tb==='inv'?appInvView():_ap())}}
+A.apTab=function(el){S.apTab=el.dataset.k;render()};
+{const _t=tabsFor;tabsFor=function(){const L=_t();if(S.role!=='finance')return L;const n=(S.appInv||[]).filter(x=>x.status==='pending').length;return n?L.map(x=>x.k==='apps'?Object.assign({},x,{b:(+x.b||0)+n}):x):L}}

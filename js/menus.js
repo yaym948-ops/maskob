@@ -4,7 +4,7 @@
 const NAV_MAP={
   finance:{pnl:'rep',be:'rep',kpi:'rep',salesAll:'rep',menuEng:'rep',pcost:'rep',warn:'rep',offers:'rep',
     supinv:'buy',suppliers:'buy',supst:'buy',poMatch:'buy',costs:'buy',
-    custodyAll:'money',ledger:'money',purReq:'buy',appInv:'money',reports:'rep',mcounts:'buy',expenses:'money',vouchers:'money',payroll:'money',advances:'money',apps:'money',cash:'money',close:'money',assets:'money',comply:'money'},
+    custodyAll:'money',ledger:'money',purReq:'buy',appInv:'money',reports:'rep',mcounts:'buy',expenses:'money',vouchers:'money',payroll:'money',advances:'rep',apps:'money',cash:'money',close:'money',assets:'money',comply:'money'},
   manager:{pending:'ord',all:'ord',poAll:'ord',report:'rep',salesAll:'rep',kpi:'rep',offers:'rep',
     stock:'inv',bstockAll:'inv',prodAll:'inv',recipes:'inv',stockVal:'inv',xferAll:'inv',
     products:'menu',menuOff:'menu',menuEng:'menu',pcost:'menu',maintAll:'fol',visits:'fol',work:'fol',blogsAll:'fol',attend:'fol',opsCal:'fol',bestBr:'rep',ckItems:'fol',expiry:'inv',reports:'rep'}};

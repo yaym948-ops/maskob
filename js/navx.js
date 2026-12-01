@@ -3,7 +3,7 @@
    - Branch: «طلب جديد» sits with its orders under «الطلبات»; expiry dates sit under the stock group (branch, warehouse,
      operations); excuses moved into the work schedule (staff-leave.js).
    - Finance «الأصناف والتكلفة»: stock materials (the catalog, with their classes) and the menu items with their ingredients.
-   - Side-menu groups open when the mouse rests on them. Loaded last. */
+   Loaded last. */
 EXT.tabs.push({k:'kpi',l:'tab_kpi',roles:['branch'],view:kpiView});
 {const i=EXT.tabs.findIndex(x=>x.k==='excuses'&&x.roles.length===1&&x.roles[0]==='branch');if(i>=0)EXT.tabs.splice(i,1)}
 {const _k=kpiCalc;kpiCalc=function(mk){const r=_k(mk);return S.role==='branch'?r.filter(x=>x.b===S.branch):r}}
@@ -37,21 +37,12 @@ Object.assign(A,{
 document.addEventListener('input',ev=>{const el=ev.target;if(el&&el.dataset&&el.dataset.in==='clsNew')S.clsNew=el.value});
 document.addEventListener('change',ev=>{const el=ev.target;if(el&&el.id==='catCls'){S.catCls=el.value;render()}});
 
-/* ---------- side-menu groups open under the mouse ---------- */
-{const hover=()=>typeof matchMedia==='function'&&matchMedia('(hover: hover) and (pointer: fine)').matches;
-  const sub=h=>h&&h.nextElementSibling&&h.nextElementSibling.classList.contains('tab-sub')?h.nextElementSibling:null;
-  const setOpen=(h,on)=>{const s=sub(h);if(!s||h.classList.contains('in'))return;h.setAttribute('aria-expanded',on?'true':'false');s.hidden=!on;(S.navOpen||(S.navOpen={}))[h.dataset.g]=on};
-  document.addEventListener('mouseover',ev=>{if(!hover())return;const h=ev.target.closest&&ev.target.closest('.tab-grp');if(h&&h.getAttribute('aria-expanded')!=='true')setOpen(h,true)});
-  document.addEventListener('mouseout',ev=>{if(!hover())return;const from=ev.target.closest&&(ev.target.closest('.tab-grp')||ev.target.closest('.tab-sub'));if(!from)return;
-    const h=from.classList.contains('tab-grp')?from:from.previousElementSibling;if(!h||!h.classList.contains('tab-grp'))return;const s=sub(h),to=ev.relatedTarget;
-    if(to&&(h.contains(to)||(s&&s.contains(to))))return;setOpen(h,false)})}
-/* the first-time admin code box also shows on the indicators page, now operations' first page */
-{const _kv=kpiView;kpiView=function(){return(typeof adminBootBox==='function'?adminBootBox():'')+_kv()};
-  EXT.tabs.forEach(x=>{if(x.k==='kpi')x.view=()=>kpiView()})}
-
 /* ---------- what is waiting, on top of each department's first page ---------- */
 function homeCards(){let L;try{L=tabsFor()}catch(e){return''}if(!L.length||S.tab!==L[0].k)return'';
   const P=L.filter(x=>+x.b>0&&x.k!==S.tab&&!['mail','guide'].includes(x.k)).sort((a,b)=>(b.late?1:0)-(a.late?1:0)||(+b.b)-(+a.b));
   if(!P.length)return`<div class="box home-ok" style="margin-bottom:12px"><span class="hint">✓ ${esc(t('home_ok'))}</span></div>`;
   return`<div class="rp-sec" style="margin-top:0"><h3>${t('home_t')}</h3><div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:8px;margin-bottom:14px">${P.map(x=>`<button class="box home-card" data-act="tab" data-k="${esc(x.k)}" style="text-align:start;cursor:pointer;${x.late?'border-color:#c0392b;':''}"><b class="num" style="font-size:1.5em;${x.late?'color:#c0392b':''}">${+x.b}</b><div>${esc(x.l)}</div></button>`).join('')}</div></div>`}
 {const _v=view;view=function(){const skip=!S.role||['dash','cashier','kitchen','display'].includes(S.role);return(skip?'':homeCards())+_v()}}
+/* the first-time admin code box also shows on the indicators page, now operations' first page */
+{const _kv=kpiView;kpiView=function(){return(typeof adminBootBox==='function'?adminBootBox():'')+_kv()};
+  EXT.tabs.forEach(x=>{if(x.k==='kpi')x.view=()=>kpiView()})}

@@ -284,11 +284,11 @@ test('finance department: expenses, supplier invoice paid by voucher, monthly su
   await d.signIn('6060');
   assert.equal(w.eval('S.role'), 'finance');
   const tabs = [...w.document.querySelectorAll('#tabsIn [data-act="tab"]')].map((b) => b.dataset.k);
-  assert.deepEqual(tabs, ['fsum', 'expenses', 'apps', 'payroll', 'vouchers', 'advances', 'assets', 'cash', 'close', 'comply', 'custodyAll', 'ledger', 'appInv', 'supinv', 'suppliers', 'supst', 'costs', 'poMatch', 'mcounts', 'purReq', 'pnl', 'be', 'kpi', 'salesAll', 'menuEng', 'warn', 'offers', 'reports', 'guide', 'ws', 'itemsCost', 'archive', 'mail']);
+  assert.deepEqual(tabs, ['fsum', 'expenses', 'apps', 'payroll', 'vouchers', 'assets', 'cash', 'close', 'comply', 'custodyAll', 'ledger', 'supinv', 'suppliers', 'supst', 'costs', 'poMatch', 'mcounts', 'purReq', 'advances', 'pnl', 'be', 'kpi', 'salesAll', 'menuEng', 'warn', 'offers', 'reports', 'guide', 'ws', 'itemsCost', 'archive', 'mail']);
   // money, purchases and reports each sit in one group of the side menu, closed until opened
   assert.deepEqual([...w.document.querySelectorAll('#tabsIn [data-act="navGrp"]')].map((b) => b.dataset.g), ['money', 'buy', 'rep']);
   const sub = () => w.document.querySelector('#tabsIn [data-act="navGrp"][data-g="rep"]').nextElementSibling;
-  assert.deepEqual([...sub().querySelectorAll('[data-act="tab"]')].map((b) => b.dataset.k), ['pnl', 'be', 'kpi', 'salesAll', 'menuEng', 'warn', 'offers', 'reports']);
+  assert.deepEqual([...sub().querySelectorAll('[data-act="tab"]')].map((b) => b.dataset.k), ['advances', 'pnl', 'be', 'kpi', 'salesAll', 'menuEng', 'warn', 'offers', 'reports']);
   assert.equal(w.eval('S.tab'), 'kpi', 'finance opens on the indicators');
   assert.ok(!sub().hidden, 'reports open while the indicators show');
   const money = () => w.document.querySelector('#tabsIn [data-act="navGrp"][data-g="money"]').nextElementSibling;
@@ -1463,7 +1463,7 @@ test('batch 3: automatic journal balances, manual entry, app invoice matching an
   assert.equal(w.eval('glStmt')('3101', from, today, '').cl, -5000, 'capital has a credit balance');
   d.click('[data-act="glTab"][data-k="tb"]'); assert.ok(w.document.querySelector('#main .fn-tbl'));
   // app invoice: needs a photo, then approved; its commission replaces the estimate
-  d.click('[data-act="tab"][data-k="appInv"]'); d.click('[data-act="aiNew"]'); await sleep(20);
+  d.click('[data-act="tab"][data-k="apps"]'); d.click('[data-act="apTab"][data-k="inv"]'); d.click('[data-act="aiNew"]'); await sleep(20);
   d.setVal('hr-app', 'hunger'); d.setVal('hr-sales', '200'); d.setVal('hr-fee', '46'); d.setVal('hr-vat', '6');
   d.click('[data-act="aiSave"]'); await sleep(100);
   assert.equal(w.eval('S.appInv').length, 0, 'invoice photo required');
@@ -1633,9 +1633,9 @@ test('checklist items edited by operations; imports for app transfers, app invoi
   assert.ok(w.document.getElementById('ckItems'), 'operations edits the checklist');
   d.setVal('ownerView', 'finance'); await sleep(250);
   assert.ok(w.eval('ioCan("appPays") && ioCan("appInv")'));
-  d.click('[data-act="tab"][data-k="apps"]');
+  d.click('[data-act="tab"][data-k="apps"]'); d.click('[data-act="apTab"][data-k="apps"]');
   assert.ok(w.document.querySelector('.imp-in[data-k="appPays"]'), 'import on the delivery apps page');
-  d.click('[data-act="tab"][data-k="appInv"]');
+  d.click('[data-act="tab"][data-k="apps"]'); d.click('[data-act="apTab"][data-k="inv"]');
   assert.ok(w.document.querySelector('.imp-in[data-k="appInv"]'), 'import on the app invoices page');
   d.click('[data-act="tab"][data-k="ledger"]');
   assert.ok(w.document.querySelector('.gl-tb-imp') && w.document.querySelector('.gl-imp'), 'trial balance and journal imports');
