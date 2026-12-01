@@ -43,7 +43,10 @@ function mailLoadDemo(){const me=mailBox();S.mail=me?MEM('mail').filter(x=>(x.pa
 function mailStart(u,onErr){const me=mailBox();S.mail=[];if(!me)return;let first=true;
   u.push(db.collection('mail').where('parties','array-contains',me).onSnapshot(s=>{
     const before=new Set((S.mail||[]).filter(mailUnread).map(x=>x.id+'@'+x.last));
+    const lastOf=id=>((S.mail||[]).find(x=>x.id===id)||{}).last;const openBefore=S.mlOpen&&lastOf(S.mlOpen);
     S.mail=s.docs.map(x=>Object.assign({},x.data(),{id:x.id}));
+    /* an open thread shows a new reply at once */
+    if(!first&&S.mlOpen&&lastOf(S.mlOpen)!==openBefore){mailLoadThread(S.mlOpen);if(MAILS.read)MAILS.read(S.mlOpen)}
     if(!first)S.mail.filter(mailUnread).filter(x=>!before.has(x.id+'@'+x.last)).forEach(mailNotify);
     first=false;render()},onErr))}
 /* a phone / desktop notification when new mail arrives and notifications are allowed */
