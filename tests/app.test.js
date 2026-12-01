@@ -1360,7 +1360,7 @@ test('morning board, device alerts baseline, menu hiding, guide and trial checkl
 test('batch 1: renamed labels, account page/branch limits, new expense type, signed forms, POS roles may sign in', async () => {
   const d = driver(w), S = w.eval('S'), fs = require('node:fs'), path = require('node:path');
   const rules = fs.readFileSync(path.join(__dirname, '..', 'firestore.rules'), 'utf8');
-  assert.match(rules, /request\.resource\.data\.role in \[[^\]]*'cashier', 'kitchen', 'display'\]/, 'sessions accept the new roles');
+  assert.match(rules, /request\.resource\.data\.role in \[[^\]]*'cashier', 'kitchen', 'display'[^\]]*\]/, 'sessions accept the new roles');
   await d.signIn('9191'); d.setVal('ownerView', 'finance'); await sleep(200);
   // rename a label for everyone
   const old = w.eval("t('tab_kpi')");
@@ -1498,6 +1498,8 @@ test('batch 4: expiry batches with photo and alerts, warehouse quote to finance,
   assert.equal(w.eval('expAlerts("@wh")').length, 1, 'near expiry alert');
   // a quote for the short items, with an earlier price from the same supplier
   w.eval('MEMSET')('purReq', [{ id: 'old', num: 1, supplier: 'مورد أ', supplierId: '', lines: [{ item: it, qty: 2, price: 10 }], status: 'received', at: '2026-01-01T00:00:00Z' }]); w.eval('xLoadDemo()');
+  d.setVal('ownerView', 'purchasing'); await sleep(250);
+  assert.ok(w.eval('tabsFor()').find((x) => x.k === 'purReq').b >= 1, 'purchasing is alerted to the short item');
   d.click('[data-act="tab"][data-k="purReq"]'); d.click('[data-act="prNew"][data-k="short"]'); await sleep(20);
   assert.equal(w.eval('S.prDraft').lines[0].item, it, 'short item prefilled');
   d.setVal('hr-supplier', 'مورد أ'); w.eval('S.prDraft').lines[0].price = '12';
@@ -1596,7 +1598,7 @@ test('batch 6: operations schedule with minutes and decisions, best branch ranki
 test('batch 7: content plan on the calendar, campaign effect, shared workspace task from a branch to finance', async () => {
   const d = driver(w), b = w.eval('S.branches')[0], today = w.eval('dayKey(Date.now())');
   for (const k of ['content', 'ws']) w.eval('MEMSET')(k, []);
-  await d.signIn('9191'); d.setVal('ownerView', 'manager'); await sleep(250);
+  await d.signIn('9191'); d.setVal('ownerView', 'marketing'); await sleep(250);
   d.click('[data-act="tab"][data-k="content"]'); d.click('[data-act="ctNew"]'); await sleep(20);
   d.setVal('hr-title', 'إطلاق مشروب الشتاء'); d.setVal('hr-status', 'published'); d.setVal('hr-budget', '500'); d.setVal('hr-reach', '20000'); d.setVal('hr-orders', '50');
   d.click('[data-act="ctSave"]'); await sleep(300);

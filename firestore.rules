@@ -93,7 +93,7 @@ service cloud.firestore {
       allow read, delete: if signedIn() && request.auth.uid == uid;
       allow create, update: if signedIn() && request.auth.uid == uid
         && exists(pinsPath())
-        && request.resource.data.role in ['admin', 'manager', 'warehouse', 'branch', 'hr', 'finance', 'owner', 'cashier', 'kitchen', 'display']
+        && request.resource.data.role in ['admin', 'manager', 'warehouse', 'branch', 'hr', 'finance', 'owner', 'cashier', 'kitchen', 'display', 'marketing', 'purchasing']
         && codeMatches(request.resource.data);
     }
 
@@ -316,9 +316,13 @@ service cloud.firestore {
     }
     // ---- marketing content plan (operations) and the shared workspace (every office department and branch) ----
     match /content/{id} {
-      allow read, write: if isMgr();
-      match /photos/{p} { allow read, write: if isMgr(); }
+      allow read, write: if isRole('marketing');
+      match /photos/{p} { allow read, write: if isRole('marketing'); }
     }
+    // marketing reads sales and cashier orders for its analysis; purchasing reads the warehouse stock
+    match /sales/{id} { allow read: if isRole('marketing'); }
+    match /posOrders/{id} { allow read: if isRole('marketing'); }
+    match /stock/{item} { allow read: if isRole('purchasing'); }
     function wsMe() { return sess().role == 'branch' ? 'branch:' + sess().branch : sess().role; }
     match /ws/{id} {
       allow read: if valid();
@@ -328,10 +332,10 @@ service cloud.firestore {
     }
     match /config/opsGuide { allow read: if valid(); allow write: if isMgr() || isRole('hr') || isAdmin(); }
     match /purReq/{id} {
-      allow read: if isRole('warehouse') || isRole('finance');
-      allow create: if isRole('warehouse') && request.resource.data.status == 'quote';
+      allow read: if isRole('warehouse') || isRole('finance') || isRole('purchasing');
+      allow create: if isRole('purchasing') && request.resource.data.status == 'quote';
       allow update: if (isRole('finance') && resource.data.status == 'quote') || (isRole('warehouse') && resource.data.status in ['approved', 'paid'] && request.resource.data.status == 'received');
-      match /photos/{p} { allow read: if isRole('warehouse') || isRole('finance'); allow create: if isRole('warehouse'); }
+      match /photos/{p} { allow read: if isRole('warehouse') || isRole('finance') || isRole('purchasing'); allow create: if isRole('purchasing'); }
     }
     match /appInv/{id} {
       allow read, write: if isRole('finance');

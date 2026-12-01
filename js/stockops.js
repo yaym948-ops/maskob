@@ -30,7 +30,7 @@ function expiryView(){const pl=expPlace(),all=S.role==='manager',L=[...(S.exps||
 function expSheet(){const isNew=S.exOpenB==='new',x=isNew?null:(S.exps||[]).find(y=>y.id===S.exOpenB);if(!isNew&&!x)return'';
   if(isNew){const d=S.hrDraft||{},pl=expPlace();
     const body=`<div class="sl-grid hr-grid">${hrSel('item',t('ex_item'),[['',t('ex_other')],...ITEMS.map(it=>[it.id,nameOf_(it)+' ('+unitL(it.uk)+')'])])}${d.item?'':hrIn('name',t('ex_name'))}${hrIn('qty',t('st_qty'),'number')}${hrIn('exp',t('ex_date'),'date')}</div>
-      ${typeof phBlock==='function'?phBlock('exp',null,{title:'ex_photo',required:'ex_photoNeed',branch:pl==='@wh'?'':pl}):''}`;
+      ${expScanBtn('expScanIn')}${typeof phBlock==='function'?phBlock('exp',null,{title:'ex_photo',required:'ex_photoNeed',branch:pl==='@wh'?'':pl}):''}`;
     return hrSheetWrap(t('ex_new'),body,`<span class="spacer"></span><button class="btn btn-sun" data-act="exSaveB" ${S.busy?'disabled':''}>${t('waSave')}</button>`)}
   const mine=x.place===expPlace()&&x.status==='open';
   const body=`<div class="box"><b>${esc(expName(x))}</b> · ${esc(placeL(x.place))}<div class="hint">${esc(t('ex_date'))}: <b>${esc(dateLabel(x.exp))}</b>${x.qty?' · '+esc(t('st_qty'))+': '+esc(invFmt(x.qty)):''} · ${esc(x.by||'')} · ${esc(when(x.at))}</div>${x.status==='open'?`<div style="margin-top:6px">${expPill(x)}</div>`:`<div class="hint">${esc(t('ex_s_'+x.status))} · ${esc(x.doneBy||'')} ${esc(x.doneAt?when(x.doneAt):'')}</div>`}</div>
@@ -55,10 +55,10 @@ function prShort(){return(typeof stockLow==='function'?stockLow():[]).map(it=>{c
 
 /* ---------- purchase requests ---------- */
 const PR_ST=['quote','approved','paid','received','rejected'];
-function purReqView(){const wh=S.role==='warehouse',f=S.prF||(wh?'':'quote'),L=[...(S.purReq||[])].filter(r=>!f||r.status===f).sort((a,c)=>String(c.at).localeCompare(String(a.at)));
+function purReqView(){const wh=S.role==='purchasing',f=S.prF||(S.role==='finance'?'quote':S.role==='warehouse'?'approved':''),L=[...(S.purReq||[])].filter(r=>!f||r.status===f).sort((a,c)=>String(c.at).localeCompare(String(a.at)));
   const short=wh?prShort():[],ch=prRecentChanges(30),log=prPriceLog();
   return`<div class="row" style="justify-content:space-between;flex-wrap:wrap;gap:8px"><h2>${t('tab_purReq')}</h2>${wh?`<button class="btn btn-sun" data-act="prNew">+ ${t('pq_new')}</button>`:''}</div>
-  <p class="hint">${esc(t(wh?'pq_hintWh':'pq_hintFin'))}</p>
+  <p class="hint">${esc(t(wh?'pq_hintBuy':S.role==='warehouse'?'pq_hintWhR':'pq_hintFin'))}</p>
   ${wh&&short.length?`<div class="box" style="margin-bottom:10px"><b>${esc(t('pq_short',{n:short.length}))}</b><div class="hint">${short.slice(0,12).map(s=>esc(prItemName(s.item))+' ('+esc(invFmt(s.qty))+')').join(' · ')}${short.length>12?' …':''}</div>
     <button class="btn btn-navy rp-btn" data-act="prNew" data-k="short" style="margin-top:8px">${t('pq_fromShort')}</button></div>`:''}
   <div class="filters"><button class="chip" aria-pressed="${!f}" data-act="prF" data-k="">${t('f_all')}</button>${PR_ST.map(k=>`<button class="chip" aria-pressed="${f===k}" data-act="prF" data-k="${k}">${esc(t('pq_s_'+k))}</button>`).join('')}</div>
@@ -83,7 +83,7 @@ function prSheet(){
   const body=`<div class="box"><div><b>#${esc(r.num||'')} · ${esc(r.supplier||'')}</b> <span class="pill">${esc(t('pq_s_'+r.status))}</span></div><div class="hint">${esc(r.by||'')} · ${esc(when(r.at))}${r.note?' · '+esc(r.note):''}${r.apBy?' · '+esc(t('bc_decided',{b:r.apBy,d:when(r.apAt)})):''}${r.apNote?' · '+esc(r.apNote):''}${r.payRef?' · '+esc(t('pq_payRef'))+': <span dir="ltr">'+esc(r.payRef)+'</span>':''}</div></div>
     <div class="scroll"><table class="tbl"><thead><tr><th>${t('ex_item')}</th><th>${t('st_qty')}</th><th>${t('st_unitCost')}</th><th>${t('pq_total')}</th>${recv?`<th>${t('pq_recvQty')}</th><th>${t('ex_date')}</th>`:r.recv?`<th>${t('pq_recvQty')}</th>`:''}</tr></thead><tbody>
     ${(r.lines||[]).map((l,i)=>{const c=chOf(l.item),rv=(r.recv||[]).find(x=>x.item===l.item);return`<tr><td>${esc(prItemName(l.item))}${c?`<div class="hint ${c.pct>0?'mis':''}">${esc(t('pq_was',{p:sar2(c.from)}))} (${c.pct>0?'+':''}${c.pct}%)</div>`:''}</td><td class="n">${esc(invFmt(l.qty))}</td><td class="n">${sar2(l.price)}</td><td class="n">${sar2((+l.qty||0)*(+l.price||0))}</td>
-      ${recv?`<td><input class="field num" id="pqr-q-${i}" data-in="pqRecv" data-i="${i}" data-f="qty" inputmode="decimal" dir="ltr" value="${esc((R[i]||{}).qty??l.qty)}" style="width:90px"></td><td><input class="field" type="date" id="pqr-e-${i}" data-in="pqRecv" data-i="${i}" data-f="exp" value="${esc((R[i]||{}).exp||'')}" style="width:auto"></td>`:r.recv?`<td class="n">${esc(invFmt(rv?rv.qty:0))}</td>`:''}</tr>`}).join('')}
+      ${recv?`<td><input class="field num" id="pqr-q-${i}" data-in="pqRecv" data-i="${i}" data-f="qty" inputmode="decimal" dir="ltr" value="${esc((R[i]||{}).qty??l.qty)}" style="width:90px"></td><td><div class="row" style="gap:4px;flex-wrap:nowrap"><input class="field" type="date" id="pqr-e-${i}" data-in="pqRecv" data-i="${i}" data-f="exp" value="${esc((R[i]||{}).exp||'')}" style="width:auto">${expScanBtn('pqScan-'+i,i)}</div></td>`:r.recv?`<td class="n">${esc(invFmt(rv?rv.qty:0))}</td>`:''}</tr>`}).join('')}
     <tr class="tot"><td><b>${t('pq_total')}</b></td><td></td><td>${r.vat?esc(t('pq_vat'))+': '+sar2(r.vat):''}</td><td class="n"><b>${sar2(r.total||prTotal(r))}</b></td>${recv?'<td></td><td></td>':r.recv?'<td></td>':''}</tr></tbody></table></div>
     ${typeof phBlock==='function'&&r.photos?phBlock('purReq',r.id,{readOnly:true,title:'pq_quote'}):''}
     ${fin?`<div class="sl-grid hr-grid" style="margin-top:8px"><label><span class="hint">${t('pq_payRef')}</span><input class="field" id="pqPayRef" data-in="pqPayRef" dir="ltr" value="${esc(S.prPayRef||'')}"></label><label><span class="hint">${t('bc_decNote')}</span><input class="field" id="pqDec" data-in="pqDec" dir="auto" value="${esc(S.prDec||'')}"></label></div><p class="hint">${esc(t('pq_finHint'))}</p>`:''}
@@ -120,7 +120,7 @@ Object.assign(A,{
     const id=hrId('PQ'),numN=Math.max(0,...(S.purReq||[]).map(r=>+r.num||0))+1,vat=r2p(num(d.vat)),total=r2p(lines.reduce((s0,l)=>s0+l.qty*l.price,0)+vat);
     const data={num:numN,supplierId:sp?sp.id:'',supplier:name,lines,vat,total,note:String(d.note||'').trim(),status:'quote',at:nowIso(),by:S.userName||roleL(S.realRole||S.role)};if(ph!=null)data.photos=ph;
     guard(async()=>{await X.put('purReq',id,data);if(typeof phCommit==='function')await phCommit('purReq',null,id,'');S.prOpen=null;S.prDraft=null;S.hrDraft=null},()=>t('pq_sent'))},
-  prOpen(el){S.prOpen=el.dataset.id;S.prDec='';S.prPayRef='';S.prRecv={};S.prRecvNote='';render()},
+  prOpen(el){S.prOpen=el.dataset.id;S.prDec='';S.prPayRef='';S.prRecv={};S.prRecvPh={};S.prRecvNote='';render()},
   prDecide(el){const r=(S.purReq||[]).find(x=>x.id===S.prOpen);if(!r)return;const st=el.dataset.k,tm=nowIso(),by=S.userName||roleL(S.realRole||S.role),ref=String(S.prPayRef||'').trim();
     if(st==='paid'&&!ref){toast(t('pq_needRef'));return}
     guard(async()=>{const f={status:st,apAt:tm,apBy:by,apNote:String(S.prDec||'').trim()};
@@ -136,7 +136,9 @@ Object.assign(A,{
         const q0=Math.max(0,stockQty(x.item)),c0=itemCost(x.item);m[x.item]=r2p(c0>0&&q0>0?(q0*c0+x.qty*c)/(q0+x.qty):c)});
       if(Object.keys(m).length&&typeof saveCosts==='function')await saveCosts(m);
       await stockApply(recv.filter(x=>x.qty>0).map(x=>[x.item,x.qty]),'receive',r.supplier+' — PQ-'+r.num,S.prRecvNote||'');
-      for(const x of recv.filter(y=>y.exp&&y.qty>0))await X.put('exp',hrId('EX'),{place:'@wh',item:x.item,name:'',qty:x.qty,exp:x.exp,status:'open',at:tm,by,src:r.id});
+      for(const [i,x] of recv.entries()){if(!x.exp||!(x.qty>0))continue;const eid=hrId('EX'),ph=(S.prRecvPh||{})[i];
+        await X.put('exp',eid,Object.assign({place:'@wh',item:x.item,name:'',qty:x.qty,exp:x.exp,status:'open',at:tm,by,src:r.id},ph?{photos:1}:{}));
+        if(ph&&typeof PH_STORE!=='undefined')try{await PH_STORE.put('exp',eid,'p0',ph,'')}catch(e){}}S.prRecvPh={};
       await X.upd('purReq',r.id,{status:'received',recv,recvAt:tm,recvBy:by,recvNote:String(S.prRecvNote||'').trim()});S.prRecv={}},()=>t('pq_received'))},
   prGrn(){const r=(S.purReq||[]).find(x=>x.id===S.prOpen);if(r)prGrnPrint(r,window.open('','_blank'))}
 });
@@ -150,16 +152,43 @@ document.addEventListener('change',ev=>{const el=ev.target;if(!el||!el.dataset)r
 
 /* ---------- data ---------- */
 function soLoadDemo(){const r=S.role;S.exps=r==='warehouse'?MEM('exp').filter(x=>x.place==='@wh'):r==='branch'?MEM('exp').filter(x=>x.place===S.branch):r==='manager'?MEM('exp'):[];
-  S.purReq=['warehouse','finance'].includes(r)?MEM('purReq'):[];if(r==='warehouse'){const c=MEM('supList');S.supList=c&&!Array.isArray(c)?c:S.supList||{}}}
+  S.purReq=['warehouse','finance','purchasing'].includes(r)?MEM('purReq'):[];if(r==='purchasing'){const c=MEM('supList');S.supList=c&&!Array.isArray(c)?c:S.supList||{}}}
 function soStart(u,onErr){const r=S.role,list=(q,key)=>u.push(q.onSnapshot(s=>{S[key]=s.docs.map(d=>Object.assign({},d.data(),{id:d.id}));render()},onErr));
-  if(r==='warehouse'){list(db.collection('exp').where('place','==','@wh'),'exps');u.push(db.doc('config/supList').onSnapshot(s=>{S.supList=s.exists?s.data():{};render()},onErr))}
+  if(r==='warehouse')list(db.collection('exp').where('place','==','@wh'),'exps');
+  if(r==='purchasing'){u.push(db.doc('config/supList').onSnapshot(s=>{S.supList=s.exists?s.data():{};render()},onErr));u.push(db.collection('stock').onSnapshot(s=>{const m={};s.docs.forEach(d=>m[d.id]=d.data());S.stock=m;render()},onErr))}
   if(r==='branch')list(db.collection('exp').where('place','==',S.branch),'exps');
   if(r==='manager')list(db.collection('exp'),'exps');
-  if(r==='warehouse'||r==='finance')list(db.collection('purReq'),'purReq')}
+  if(r==='warehouse'||r==='finance'||r==='purchasing')list(db.collection('purReq'),'purReq')}
 
 const exBadge=()=>{const L=expAlerts(expPlace());return L.length?{b:L.length,late:L.some(x=>expDays(x)<0)}:0};
 EXT.tabs.push({k:'expiry',l:'tab_expiry',roles:['warehouse','branch','manager'],view:expiryView,badge:exBadge},
   {k:'purReq',l:'tab_purReq',roles:['warehouse'],view:purReqView,badge:()=>{const n=(S.purReq||[]).filter(r=>['approved','paid'].includes(r.status)).length;return n?{b:n}:0}},
+  {k:'purReq',l:'tab_purReq',roles:['purchasing'],view:purReqView,badge:()=>{const s=prShort(),open=new Set((S.purReq||[]).filter(r=>r.status==='quote'||r.status==='approved'||r.status==='paid').flatMap(r=>(r.lines||[]).map(l=>l.item))),n=s.filter(x=>!open.has(x.item)).length;return n?{b:n,late:s.some(x=>stockState(x.item)==='out'&&!open.has(x.item))}:0}},
   {k:'purReq',l:'tab_purReq',roles:['finance'],view:purReqView,badge:()=>{const L=(S.purReq||[]).filter(r=>r.status==='quote');if(!L.length)return 0;const log=prPriceLog();return{b:L.length,late:L.some(r=>prChanges(r,log).some(c=>c.pct>0))}}});
 EXT.sheets.push(()=>S.exOpenB?expSheet():'',()=>S.prOpen?prSheet():'');
 EXT.close.push(()=>{S.exOpenB=null;S.prOpen=null;S.prDraft=null});
+
+/* ---------- the expiry date read from a photo of the label (Gemini); the photo stays with the batch ---------- */
+const EXP_PROMPT='This photo shows a food or product package label. Find the EXPIRY date (EXP, Expiry, Best before, BB, Use by, ينتهي, تاريخ الانتهاء, صالح حتى). '+
+  'Ignore the production date (PROD, MFG, PD, تاريخ الإنتاج). Answer with JSON only: {"exp":"YYYY-MM-DD" or null}. If only month and year are printed, use the last day of that month. '+
+  'Dates on Saudi labels are usually day/month/year; Hijri years (14xx) must be converted to Gregorian.';
+async function readExpAI(dataUrl){if(typeof aiModel!=='function'||!S.fb||!window.FIREBASE_CONFIG)throw new Error('offline');
+  const data=dataUrl.split(',')[1];let last=null;
+  for(const name of AI_MODELS){if(aiDead[name])continue;
+    try{const m=await aiModel(name);
+      const res=await Promise.race([m.generateContent([EXP_PROMPT,{inlineData:{mimeType:'image/jpeg',data}}]),new Promise((_,rej)=>setTimeout(()=>rej(new Error('timeout')),25000))]);
+      const j=JSON.parse(res.response.text().replace(/^\s*\x60\x60\x60(?:json)?|\x60\x60\x60\s*$/g,''));const v=j&&String(j.exp||'');
+      return /^(20[2-9]\d)-\d{2}-\d{2}$/.test(v)&&isDay(v)?v:null}
+    catch(e){last=e;if(/404|not found/i.test(String(e&&e.message)))aiDead[name]=true}}
+  if(last)throw last;return null}
+const expScanBtn=(id,i)=>`<label class="btn btn-ghost rp-btn${S.exBusy===id?' busy':''}" style="cursor:pointer" title="${esc(t('ex_scan'))}">${typeof ico==='function'?ico('camera','b-ic'):'📷'}${i==null?esc(t(S.exBusy===id?'id_reading':'ex_scan')):''}<input type="file" id="${id}" class="exp-scan" data-i="${i==null?'':i}" accept="image/*" capture="environment" hidden ${S.exBusy?'disabled':''}></label>`;
+document.addEventListener('change',async ev=>{const el=ev.target;if(!el||!el.classList||!el.classList.contains('exp-scan')||!el.files||!el.files[0])return;
+  const file=el.files[0],id=el.id,i=el.dataset.i;S.exBusy=id;render();
+  try{const url=typeof phShrink==='function'?await phShrink(file):null;if(!url)throw new Error('img');
+    if(id==='expScanIn'){if(typeof phEnsure==='function')phEnsure('exp',null,{}).list.push({pid:'p'+Date.now().toString(36),data:url,saved:false})}
+    else(S.prRecvPh||(S.prRecvPh={}))[i]=url;
+    let date=null,off=false;try{date=await readExpAI(url)}catch(e){off=String(e&&e.message)==='offline'}
+    if(date){if(id==='expScanIn'){if(S.hrDraft)S.hrDraft.exp=date}else{const R=S.prRecv||(S.prRecv={});(R[i]||(R[i]={})).exp=date}toast(t('ex_scanDone'))}
+    else toast(t(off?'id_offline':'ex_scanFail'))}
+  catch(e){toast(t('ex_scanFail'))}
+  S.exBusy=null;render()});

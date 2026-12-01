@@ -15,7 +15,7 @@ const CT_CH=['instagram','tiktok','snapchat','x','whatsapp','google','other'];
 const CT_KIND=['post','reel','story','ad','offer'];
 const CT_ST=['idea','ready','scheduled','published'];
 const ctList=()=>S.contents||[];
-function contentView(){const mk=S.ctMonth||monthKey(Date.now()),mgr=S.role==='manager',L=ctList().filter(c=>String(c.date).startsWith(mk)),today=dayKey(Date.now());
+function contentView(){const mk=S.ctMonth||monthKey(Date.now()),mgr=S.role==='marketing',L=ctList().filter(c=>String(c.date).startsWith(mk)),today=dayKey(Date.now());
   const [y,m]=mk.split('-').map(Number),first=new Date(y,m-1,1).getDay(),n=daysInMonth(mk),cells=[];for(let i=0;i<first;i++)cells.push('');for(let d=1;d<=n;d++)cells.push(mk+'-'+String(d).padStart(2,'0'));
   const wd=[0,1,2,3,4,5,6].map(i=>{try{return new Date(2024,8,1+i).toLocaleDateString(LOCALE[LANG],{weekday:'short'})}catch(e){return i}});
   return`<div class="row" style="justify-content:space-between;flex-wrap:wrap;gap:8px"><h2>${t('tab_content')}</h2><div class="row" style="gap:8px"><input class="field" type="month" id="ctMonth" value="${esc(mk)}" style="width:auto">${mgr?`<button class="btn btn-sun" data-act="ctNew">+ ${t('ct_new')}</button>`:''}</div></div>
@@ -25,7 +25,7 @@ function contentView(){const mk=S.ctMonth||monthKey(Date.now()),mgr=S.role==='ma
   ${Array.from({length:Math.ceil(cells.length/7)},(_,r)=>`<tr>${cells.slice(r*7,r*7+7).concat(Array(7).fill('')).slice(0,7).map(d=>`<td style="vertical-align:top;min-width:90px;${d===today?'outline:2px solid var(--sun,#f5b400);':''}">${d?`<div class="hint num">${+d.slice(8)}</div>${L.filter(c=>c.date===d).map(c=>`<button class="tag" data-act="ctOpen" data-id="${esc(c.id)}" style="display:block;margin:2px 0;text-align:start;${c.status==='published'?'opacity:.7':''}">${esc(t('ct_ch_'+c.channel))}: ${esc(c.title)}</button>`).join('')}`:''}</td>`).join('')}</tr>`).join('')}</tbody></table></div>
   <div class="list" style="margin-top:10px">${[...L].sort((a,c)=>String(a.date+a.time).localeCompare(String(c.date+c.time))).map(c=>`<button class="oc" data-act="ctOpen" data-id="${esc(c.id)}"><span style="flex:1;min-width:0"><span class="t">${esc(c.title)} <span class="tag">${esc(t('ct_ch_'+c.channel))}</span> <span class="tag">${esc(t('ct_k_'+c.kind))}</span></span><span class="s">${esc(dateLabel(c.date))}${c.time?' · '+esc(c.time):''}${c.branch?' · '+esc(c.branch):''}${+c.budget?' · '+esc(sar2(c.budget))+' '+t('sar'):''}</span></span>
     <span class="side"><span class="pill ${c.status==='published'?'ms-done':c.status==='idea'?'':'ms-progress'}">${esc(t('ct_s_'+c.status))}</span></span></button>`).join('')||`<div class="empty">${esc(t('ct_none'))}</div>`}</div>`}
-function ctSheet(){const isNew=S.ctOpen==='new',c=isNew?null:ctList().find(x=>x.id===S.ctOpen);if(!isNew&&!c)return'';const d=S.hrDraft||{},mgr=S.role==='manager';
+function ctSheet(){const isNew=S.ctOpen==='new',c=isNew?null:ctList().find(x=>x.id===S.ctOpen);if(!isNew&&!c)return'';const d=S.hrDraft||{},mgr=S.role==='marketing';
   if(!mgr){const body=`<div class="box"><b>${esc(c.title)}</b><div class="hint">${esc(t('ct_ch_'+c.channel))} · ${esc(t('ct_k_'+c.kind))} · ${esc(dateLabel(c.date))} · ${esc(t('ct_s_'+c.status))}</div>${c.caption?`<p style="white-space:pre-wrap">${esc(c.caption)}</p>`:''}${c.link?`<div dir="ltr"><a href="${esc(c.link)}" target="_blank" rel="noopener">${esc(c.link)}</a></div>`:''}</div>${typeof phBlock==='function'&&c.photos?phBlock('content',c.id,{readOnly:true,title:'ct_media'}):''}`;return hrSheetWrap(t('tab_content'),body,'')}
   const body=`<div class="sl-grid hr-grid">${hrIn('title',t('mt_title'))}${hrSel('channel',t('ct_channel'),CT_CH.map(k=>[k,t('ct_ch_'+k)]))}${hrSel('kind',t('mt_kind'),CT_KIND.map(k=>[k,t('ct_k_'+k)]))}${hrSel('status',t('ai_st'),CT_ST.map(k=>[k,t('ct_s_'+k)]))}
       ${hrIn('date',t('sl_day'),'date')}${hrIn('time',t('mt_time'),'time')}${hrSel('branch',t('r_branch'),[['',t('mt_allBr')],...(S.branches||[]).map(b=>[b,b])])}${hrIn('budget',t('ct_budget'),'number')}</div>
@@ -57,7 +57,7 @@ function mktView(){const b=S.mkBranch||'',M=mkMonths(12),R=(S.sales||[]).filter(
     ${C.map(x=>`<tr><td>${esc(x.c.title)} <span class="tag">${esc(t('ct_ch_'+x.c.channel))}</span></td><td>${esc(x.c.date)}</td><td class="n">${x.before==null?'—':sar2(x.before)}</td><td class="n">${x.after==null?'—':sar2(x.after)}</td><td class="n ${x.lift<0?'mis':''}">${x.lift==null?'—':(x.lift>0?'+':'')+x.lift+'%'}</td><td class="n">${+x.c.budget?sar2(x.c.budget):''}</td><td class="n">${x.cpr==null?'':sar2(x.cpr)}</td><td class="n">${x.cpo==null?'':sar2(x.cpo)}</td></tr>`).join('')}</tbody></table></div>`:`<p class="hint">${esc(t('mk_noCamp'))}</p>`}</div>`}
 
 /* ---------- shared workspace ---------- */
-const WS_ROLES=['manager','finance','hr','warehouse','admin','branch','dash'];
+const WS_ROLES=['manager','finance','hr','warehouse','purchasing','marketing','admin','branch','dash'];
 const wsMe=()=>S.role==='branch'?'branch:'+S.branch:S.role;
 const wsTo=x=>x==='all'?t('ws_all'):String(x).startsWith('branch:')?String(x).slice(7):roleL(x==='dash'?'owner':x);
 const wsMine=w=>w.to==='all'||w.to===wsMe()||w.from===wsMe()||(S.role==='dash');
@@ -72,7 +72,7 @@ function wsView(){const L=(S.ws||[]).filter(wsMine),f=S.wsF||'task',me=wsMe();
 function wsCard(w){const late=w.kind==='task'&&w.status!=='done'&&isDay(w.due)&&w.due<dayKey(Date.now());
   return`<button class="oc" data-act="wsOpen" data-id="${esc(w.id)}"><span style="flex:1;min-width:0"><span class="t">${esc(w.title)}</span><span class="s">${esc(wsTo(w.from))} ← ${esc(wsTo(w.to))}${w.due?' · '+esc(dateLabel(w.due)):''}${(w.comments||[]).length?' · 💬 '+(w.comments||[]).length:''}</span></span>${late?`<span class="side"><span class="pill li-expired">${esc(t('ws_late'))}</span></span>`:''}</button>`}
 function wsSheet(){const isNew=S.wsOpen==='new',w=isNew?null:(S.ws||[]).find(x=>x.id===S.wsOpen);if(!isNew&&!w)return'';
-  const dests=[['all',t('ws_all')],...['manager','finance','hr','warehouse','admin'].map(r=>[r,roleL(r)]),...(S.allBranches||S.branches||[]).map(b=>['branch:'+b,b]),['dash',roleL('owner')]].filter(x=>x[0]!==wsMe());
+  const dests=[['all',t('ws_all')],...['manager','finance','hr','warehouse','purchasing','marketing','admin'].map(r=>[r,roleL(r)]),...(S.allBranches||S.branches||[]).map(b=>['branch:'+b,b]),['dash',roleL('owner')]].filter(x=>x[0]!==wsMe());
   if(isNew){const d=S.hrDraft||{};const body=`<div class="sl-grid hr-grid">${hrIn('title',t('mt_title'))}${hrSel('to',t('ws_to'),dests)}${d.kind==='task'?hrIn('due',t('ws_due'),'date'):''}</div>
       <label style="display:block;margin-top:8px"><span class="hint">${t('og_secBody')}</span><textarea class="field" id="hr-body" rows="5" dir="auto" data-in="hrF" data-f="body">${esc(d.body||'')}</textarea></label>`;
     return hrSheetWrap(t(d.kind==='task'?'ws_task':'ws_note'),body,`<span class="spacer"></span><button class="btn btn-sun" data-act="wsSave" ${S.busy?'disabled':''}>${t('waSave')}</button>`)}
@@ -110,17 +110,18 @@ document.addEventListener('input',ev=>{const el=ev.target;if(el&&el.dataset&&el.
 document.addEventListener('change',ev=>{const el=ev.target;if(!el)return;if(el.id==='ctMonth'&&/^\d{4}-\d{2}$/.test(el.value)){S.ctMonth=el.value;render()}if(el.id==='mkBranch'){S.mkBranch=el.value;render()}});
 
 /* ---------- data ---------- */
-function mkLoadDemo(){const r=S.role;S.contents=['manager','dash'].includes(r)?MEM('content'):[];S.ws=WS_ROLES.includes(r)?MEM('ws'):[]}
+function mkLoadDemo(){const r=S.role;S.contents=r==='marketing'?MEM('content'):[];if(r==='marketing'){S.sales=MEM('sales');S.posOrders=MEM('posOrders')}S.ws=WS_ROLES.includes(r)?MEM('ws'):[]}
 function mkStart(u,onErr){const r=S.role,list=(q,key)=>u.push(q.onSnapshot(s=>{S[key]=s.docs.map(d=>Object.assign({},d.data(),{id:d.id}));render()},onErr));
-  if(['manager','dash'].includes(r))list(db.collection('content'),'contents');
+  if(r==='marketing'){list(db.collection('content'),'contents');const d=new Date();d.setMonth(d.getMonth()-13);list(db.collection('sales').where('date','>=',dayKey(d).slice(0,8)+'01'),'sales');
+    const d2=new Date();d2.setMonth(d2.getMonth()-3);list(db.collection('posOrders').where('day','>=',dayKey(d2)),'posOrders')}
   if(!WS_ROLES.includes(r))return;
   if(r==='dash'||r==='manager'||r==='admin')list(db.collection('ws'),'ws');
   else{const me=wsMe(),parts={};const put=(k,s)=>{parts[k]=s.docs.map(d=>Object.assign({},d.data(),{id:d.id}));const m={};Object.values(parts).flat().forEach(x=>m[x.id]=x);S.ws=Object.values(m);render()};
     for(const [k,q] of [['a',db.collection('ws').where('to','==','all')],['b',db.collection('ws').where('to','==',me)],['c',db.collection('ws').where('from','==',me)]])u.push(q.onSnapshot(s=>put(k,s),onErr))}}
 
 const wsBadge=()=>{const me=wsMe(),n=(S.ws||[]).filter(w=>w.kind==='task'&&w.status!=='done'&&w.to===me).length;return n?{b:n,late:(S.ws||[]).some(w=>w.kind==='task'&&w.status!=='done'&&w.to===me&&isDay(w.due)&&w.due<dayKey(Date.now()))}:0};
-EXT.tabs.push({k:'content',l:'tab_content',roles:['manager','dash'],view:contentView},
-  {k:'mktStats',l:'tab_mktStats',roles:['manager','dash'],view:mktView},
+EXT.tabs.push({k:'content',l:'tab_content',roles:['marketing'],view:contentView},
+  {k:'mktStats',l:'tab_mktStats',roles:['marketing'],view:mktView},
   {k:'ws',l:'tab_ws',roles:WS_ROLES,view:wsView,badge:wsBadge});
 EXT.sheets.push(()=>S.ctOpen?ctSheet():'',()=>S.wsOpen?wsSheet():'');
 EXT.close.push(()=>{S.ctOpen=null;S.wsOpen=null});
