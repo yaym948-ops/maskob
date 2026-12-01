@@ -15,7 +15,7 @@ const invUnitsCfg=()=>Object.assign({units:INV_DEF_UNITS,items:{}},S.invUnits||{
 /* one item, from the warehouse catalogue or made in a branch */
 function invItem(id){const it=ITEM[id];if(it)return{id,name:nameOf_(it),unit:unitL(it.uk),made:false};
   const m=(S.invItems||[]).find(x=>x.id===id);return m?{id,name:m.name,unit:m.unit||'',made:true}:{id,name:id,unit:'',made:false}}
-const invConv=id=>{const c=(invUnitsCfg().items||{})[id];return c&&c.rUnit&&+c.rPer>0?{rUnit:c.rUnit,rPer:+c.rPer}:null};
+const invConv=id=>{const it=typeof ITEM!=='undefined'&&ITEM[id];if(it&&it.rUnit&&+it.rPer>0)return{rUnit:it.rUnit,rPer:+it.rPer};const c=(invUnitsCfg().items||{})[id];return c&&c.rUnit&&+c.rPer>0?{rUnit:c.rUnit,rPer:+c.rPer}:null};
 const invRUnit=id=>{const c=invConv(id);return c?c.rUnit:invItem(id).unit};
 /* a recipe quantity in the stock unit */
 const invToStock=(id,q)=>{const c=invConv(id);return c?q/c.rPer:q};

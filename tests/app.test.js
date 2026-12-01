@@ -284,7 +284,7 @@ test('finance department: expenses, supplier invoice paid by voucher, monthly su
   await d.signIn('6060');
   assert.equal(w.eval('S.role'), 'finance');
   const tabs = [...w.document.querySelectorAll('#tabsIn [data-act="tab"]')].map((b) => b.dataset.k);
-  assert.deepEqual(tabs, ['fsum', 'expenses', 'apps', 'payroll', 'vouchers', 'advances', 'assets', 'cash', 'close', 'comply', 'custodyAll', 'ledger', 'appInv', 'supinv', 'suppliers', 'supst', 'costs', 'poMatch', 'mcounts', 'pnl', 'be', 'kpi', 'salesAll', 'menuEng', 'pcost', 'warn', 'offers', 'reports', 'guide', 'archive', 'mail']);
+  assert.deepEqual(tabs, ['fsum', 'expenses', 'apps', 'payroll', 'vouchers', 'advances', 'assets', 'cash', 'close', 'comply', 'custodyAll', 'ledger', 'appInv', 'supinv', 'suppliers', 'supst', 'costs', 'poMatch', 'mcounts', 'purReq', 'pnl', 'be', 'kpi', 'salesAll', 'menuEng', 'pcost', 'warn', 'offers', 'reports', 'guide', 'archive', 'mail']);
   // money, purchases and reports each sit in one group of the side menu, closed until opened
   assert.deepEqual([...w.document.querySelectorAll('#tabsIn [data-act="navGrp"]')].map((b) => b.dataset.g), ['money', 'buy', 'rep']);
   const sub = () => w.document.querySelector('#tabsIn [data-act="navGrp"][data-g="rep"]').nextElementSibling;
@@ -1479,5 +1479,48 @@ test('batch 3: automatic journal balances, manual entry, app invoice matching an
   w.eval('S').rpBy = 'month'; const R = w.eval('rpCalc()');
   assert.ok(R.L.some((x) => x.k === mk && x.sales >= 1150));
   assert.ok(w.document.querySelector('[data-act="tblXls"]'), 'tables get an Excel button');
+  d.setVal('ownerView', 'dash'); await sleep(200);
+});
+
+test('batch 4: expiry batches with photo and alerts, warehouse quote to finance, transfer writes supplier invoice, receiving updates stock, price change flagged, ingredient unit on the item', async () => {
+  const d = driver(w), today = w.eval('dayKey(Date.now())');
+  for (const k of ['exp', 'purReq', 'supInvoices']) w.eval('MEMSET')(k, []);
+  const it = w.eval('ITEMS')[0].id;
+  w.eval('MEMSET')('stock', { [it]: { qty: 1, min: 5 } });
+  await d.signIn('9191'); d.setVal('ownerView', 'warehouse'); await sleep(250);
+  // expiry: photo required, then a batch expiring in 3 days shows in the bell
+  d.click('[data-act="tab"][data-k="expiry"]'); d.click('[data-act="exNewB"]'); await sleep(20);
+  d.setVal('hr-item', it); await sleep(20); d.setVal('hr-qty', '4'); d.setVal('hr-exp', w.eval('addDays')(today, 3));
+  d.click('[data-act="exSaveB"]'); await sleep(100);
+  assert.equal(w.eval('S.exps').length, 0, 'expiry photo required');
+  w.eval('phEnsure')('exp', null, {}).list.push({ pid: 'p0', data: 'data:image/jpeg;base64,/9j/Q', saved: false });
+  d.click('[data-act="exSaveB"]'); await sleep(300);
+  assert.equal(w.eval('expAlerts("@wh")').length, 1, 'near expiry alert');
+  // a quote for the short items, with an earlier price from the same supplier
+  w.eval('MEMSET')('purReq', [{ id: 'old', num: 1, supplier: 'مورد أ', supplierId: '', lines: [{ item: it, qty: 2, price: 10 }], status: 'received', at: '2026-01-01T00:00:00Z' }]); w.eval('xLoadDemo()');
+  d.click('[data-act="tab"][data-k="purReq"]'); d.click('[data-act="prNew"][data-k="short"]'); await sleep(20);
+  assert.equal(w.eval('S.prDraft').lines[0].item, it, 'short item prefilled');
+  d.setVal('hr-supplier', 'مورد أ'); w.eval('S.prDraft').lines[0].price = '12';
+  w.eval('phEnsure')('purReq', null, {}).list.push({ pid: 'p0', data: 'data:image/jpeg;base64,/9j/Q', saved: false });
+  d.click('[data-act="prSend"]'); await sleep(300);
+  const r = w.eval('S.purReq').find((x) => x.status === 'quote');
+  assert.ok(r, 'sent to finance');
+  assert.equal(w.eval('prChanges')(r)[0].pct, 20, 'price rise flagged');
+  // finance approves with the transfer: a paid supplier invoice
+  d.setVal('ownerView', 'finance'); await sleep(250);
+  d.click('[data-act="tab"][data-k="purReq"]'); w.eval('S').prOpen = r.id; w.eval('S').prPayRef = 'TR-77'; w.eval('render()');
+  d.click('[data-act="prDecide"][data-k="paid"]'); await sleep(300);
+  const si = w.eval('MEM')('supInvoices').find((x) => x.number === 'PQ-' + r.num);
+  assert.ok(si && si.status === 'paid' && si.payments[0].ref === 'TR-77', 'supplier invoice paid');
+  // the warehouse receives: stock up, expiry batch recorded
+  d.setVal('ownerView', 'warehouse'); await sleep(250);
+  d.click('[data-act="tab"][data-k="purReq"]'); w.eval('S').prOpen = r.id; w.eval('S').prRecv = { 0: { exp: w.eval('addDays')(today, 60) } }; w.eval('render()');
+  const q = r.lines[0].qty;
+  d.click('[data-act="prReceive"]'); await sleep(400);
+  assert.equal(w.eval('MEM')('stock')[it].qty, 1 + q, 'stock received');
+  assert.equal(w.eval('MEM')('purReq').find((x) => x.id === r.id).status, 'received');
+  assert.equal(w.eval('MEM')('exp').filter((x) => x.src === r.id).length, 1, 'expiry from the receiving note');
+  // ingredient unit on the catalog item drives the conversion
+  assert.equal(w.eval('cleanItem')({ id: 'z', ar: 'حليب', uk: 'BOX', rUnit: 'مل', rPer: '12000', kind: 'prod' }).rPer, 12000);
   d.setVal('ownerView', 'dash'); await sleep(200);
 });

@@ -299,6 +299,19 @@ service cloud.firestore {
     // accounting: chart of accounts, manual journal entries, delivery-app invoices (with photos)
     match /config/coa { allow read, write: if isRole('finance'); }
     match /journal/{id} { allow read, write: if isRole('finance'); }
+    // ---- expiry batches (warehouse and branches) and warehouse purchase requests (warehouse asks, finance decides) ----
+    function expOwn(p) { return (p == '@wh' && isRole('warehouse')) || brOwn(p); }
+    match /exp/{id} {
+      allow read: if isMgr() || expOwn(resource.data.place);
+      allow create, update: if expOwn(request.resource.data.place);
+      match /photos/{p} { allow read: if isMgr() || isRole('warehouse') || isBranch(); allow create: if isRole('warehouse') || isBranch(); }
+    }
+    match /purReq/{id} {
+      allow read: if isRole('warehouse') || isRole('finance');
+      allow create: if isRole('warehouse') && request.resource.data.status == 'quote';
+      allow update: if (isRole('finance') && resource.data.status == 'quote') || (isRole('warehouse') && resource.data.status in ['approved', 'paid'] && request.resource.data.status == 'received');
+      match /photos/{p} { allow read: if isRole('warehouse') || isRole('finance'); allow create: if isRole('warehouse'); }
+    }
     match /appInv/{id} {
       allow read, write: if isRole('finance');
       match /photos/{p} { allow read, write: if isRole('finance'); }
