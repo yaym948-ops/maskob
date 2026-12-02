@@ -284,11 +284,11 @@ test('finance department: expenses, supplier invoice paid by voucher, monthly su
   await d.signIn('6060');
   assert.equal(w.eval('S.role'), 'finance');
   const tabs = [...w.document.querySelectorAll('#tabsIn [data-act="tab"]')].map((b) => b.dataset.k);
-  assert.deepEqual(tabs, ['fsum', 'expenses', 'apps', 'payroll', 'vouchers', 'assets', 'cash', 'close', 'comply', 'custodyAll', 'ledger', 'supinv', 'suppliers', 'supst', 'costs', 'poMatch', 'mcounts', 'purReq', 'advances', 'pnl', 'be', 'kpi', 'salesAll', 'menuEng', 'warn', 'offers', 'reports', 'eosProv', 'ckCost', 'guide', 'ws', 'itemsCost', 'archive', 'mail']);
+  assert.deepEqual(tabs, ['fsum', 'expenses', 'apps', 'payroll', 'vouchers', 'assets', 'cash', 'close', 'comply', 'custodyAll', 'ledger', 'supinv', 'suppliers', 'supst', 'costs', 'poMatch', 'mcounts', 'purReq', 'advances', 'pnl', 'be', 'kpi', 'salesAll', 'menuEng', 'warn', 'offers', 'reports', 'eosProv', 'ckCost', 'brProfit', 'guide', 'ws', 'itemsCost', 'archive', 'mail']);
   // money, purchases and reports each sit in one group of the side menu, closed until opened
   assert.deepEqual([...w.document.querySelectorAll('#tabsIn [data-act="navGrp"]')].map((b) => b.dataset.g), ['money', 'buy', 'rep']);
   const sub = () => w.document.querySelector('#tabsIn [data-act="navGrp"][data-g="rep"]').nextElementSibling;
-  assert.deepEqual([...sub().querySelectorAll('[data-act="tab"]')].map((b) => b.dataset.k), ['advances', 'pnl', 'be', 'kpi', 'salesAll', 'menuEng', 'warn', 'offers', 'reports', 'eosProv', 'ckCost']);
+  assert.deepEqual([...sub().querySelectorAll('[data-act="tab"]')].map((b) => b.dataset.k), ['advances', 'pnl', 'be', 'kpi', 'salesAll', 'menuEng', 'warn', 'offers', 'reports', 'eosProv', 'ckCost', 'brProfit']);
   assert.equal(w.eval('S.tab'), 'kpi', 'finance opens on the indicators');
   assert.ok(!sub().hidden, 'reports open while the indicators show');
   const money = () => w.document.querySelector('#tabsIn [data-act="navGrp"][data-g="money"]').nextElementSibling;
@@ -1920,5 +1920,42 @@ test('marketing occasions calendar (national, Hijri, world days, seasons) with a
   const ws = m.W.map((x) => x[1]);
   assert.ok(ws.includes('ad_w_freq') && ws.includes('ad_w_claim'), 'fatigue and over-claim flagged');
   assert.equal(m.verdict, 'hold');
+  d.setVal('ownerView', 'dash'); await sleep(200);
+});
+
+test('phone home with five buttons; suggested quantities from sales trend; kitchen order and production suggestions; branch profit with kitchen cost and break-even; weekly report', async () => {
+  const d = driver(w), today = w.eval('dayKey(Date.now())'), add = w.eval('addDays'), mk = today.slice(0, 7), b = w.eval('S.branches')[0];
+  // sales up 20% in the last two weeks
+  const rows = []; for (let i = -42; i <= -1; i++) rows.push({ id: 'sf' + i, branch: b, date: add(today, i), sales: i >= -14 ? 1200 : 1000, invoices: 50 });
+  w.eval('MEMSET')('sales', rows);
+  w.eval('MEMSET')('ckItems', [{ id: 'P1', name: 'صوص', unit: 'كجم', yield: 5, lines: [] }]); w.eval('MEMSET')('ckstock', { items: {} });
+  w.eval('MEMSET')('ckOrders', [1, 2].map((n) => ({ id: 'O' + n, num: n, branch: b, status: 'received', at: add(today, -n * 5) + 'T08:00:00Z', sentAt: add(today, -n * 5) + 'T09:00:00Z', total: 40, lines: [{ item: 'P1', qty: 4, sent: 4, recv: 4, cost: 10 }] })).concat([{ id: 'O9', num: 9, branch: b, status: 'req', at: new Date().toISOString(), lines: [{ item: 'P1', qty: 6 }] }]));
+  await d.signIn('9191'); d.setVal('ownerBranch', 'branch:' + b); await sleep(250);
+  Object.assign(w.eval('S'), { adOpen: null, ocOpen: false, ssOpen: null });
+  const F = w.eval('sfFactor')(b, 7); assert.ok(F.f >= 1.19, 'trend factor ' + F.f); assert.ok(F.why.length > 0);
+  w.eval('A.ckOpen')({ dataset: { k: 'ord', id: 'new' } }); await sleep(20);
+  assert.ok(w.document.querySelector('[data-act="ckSugFill"]'), 'suggest button in the kitchen order');
+  w.eval('A.ckSugFill()'); assert.equal(w.eval('S.kcDraft').lines[0].item, 'P1'); assert.ok(+w.eval('S.kcDraft').lines[0].qty >= 2, 'a week of 2 scaled up');
+  d.click('[data-act="close"]');
+  d.setVal('ownerView', 'central'); await sleep(250);
+  const SP = w.eval('ckSugProd()'); assert.ok(SP.rows[0] && SP.rows[0].n >= 2, 'whole batches for waiting orders and the week');
+  // branch profit: kitchen cost on the branch
+  d.setVal('ownerView', 'finance'); await sleep(250);
+  const P = w.eval('brProfitCalc')(mk, mk).rows.find((r) => r.b === b);
+  assert.ok(P && P.cogs >= 80 - 0.01 || add(today, -10).slice(0, 7) !== mk, 'kitchen products in the cost of the branch');
+  d.click('[data-act="tab"][data-k="brProfit"]'); assert.ok(w.document.getElementById('bpTbl') || w.document.body.textContent.includes(w.eval('t')('kc_noData')));
+  // weekly report for the general manager
+  d.setVal('ownerView', 'dash'); await sleep(250);
+  d.click('[data-act="tab"][data-k="weekRep"]');
+  const W = w.eval('weekData')(w.eval('wkStartOf')(today)); assert.ok(W.rows.find((r) => r.b === b), 'branch row');
+  w.eval('A.wkShift')({ dataset: { n: '-7' } }); assert.equal(w.eval('S.wkStart'), add(w.eval('wkStartOf')(today), -7));
+  // phone: the branch opens on five large buttons and More
+  w.matchMedia = () => ({ matches: true });
+  d.setVal('ownerBranch', 'branch:' + b); await sleep(250); w.eval('render()');
+  assert.equal(w.eval('S.tab'), 'mhome', 'lands on the phone home');
+  assert.equal(w.document.querySelectorAll('.mh-btn').length, 6, 'five buttons and More');
+  assert.ok(w.document.querySelector('.mh-btn[data-k="new"]') && w.document.querySelector('.mh-btn[data-k="count"]'));
+  w.matchMedia = () => ({ matches: false }); w.eval('render()');
+  assert.notEqual(w.eval('S.tab'), 'mhome', 'computer keeps the menu');
   d.setVal('ownerView', 'dash'); await sleep(200);
 });
