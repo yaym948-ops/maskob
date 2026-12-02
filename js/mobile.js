@@ -1,6 +1,6 @@
 /* Maskob — phone home: on a phone every department opens on a page of five large buttons for its daily work, with
    what is waiting on each; the rest of its pages are under "More" (the side menu). Loaded after navx.js. */
-const MH_KEYS={branch:['new','checks','sales','count','lr'],manager:['pending','kpi','visits','maintAll','bstockAll'],warehouse:['prep','sched','incoming','stock','purReq'],
+const MH_KEYS={branch:['new','checks','sales','count','prod'],manager:['pending','kpi','visits','maintAll','bstockAll'],warehouse:['prep','sched','incoming','stock','purReq'],
   finance:['fsum','expenses','purReq','custodyAll','ledger'],hr:['emps','leaves','payroll','attend','selfReqs'],central:['ckOrders','ckProd','ckStock','ckSupply','expiry'],
   marketing:['mkKpi','content','mkOcc','mkAds','mktStats'],purchasing:['purReq'],dash:['dash','weekRep','brProfit','mail'],emp:['me','mySlips','myLeave','myAdv','myAtt'],admin:['branches','users','actlog']};
 const MH_SKIP=['cashier','kitchen','display'];

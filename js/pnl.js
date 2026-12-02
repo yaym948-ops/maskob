@@ -108,13 +108,14 @@ function pnlLines(R){
 function pnlView(){
   const now=monthKey(Date.now());const from=S.plFrom||now,to=S.plTo||from;
   let R=pnlCalc(from,to);if(S.plAlloc)R=pnlAllocate(R);
-  const cols=[...R.places.filter(p=>{const x=R.P[p];return x.rev||x.cogs||x.opex}),'@total'];
+  const cols=S.plBranch&&R.P[S.plBranch]?[S.plBranch]:[...R.places.filter(p=>{const x=R.P[p];return x.rev||x.cogs||x.opex}),'@total'];
   const val=(p)=>p==='@total'?R.C:R.P[p];
   const cell=(v,st)=>v==null?'—':st==='pct'?Math.round(v*1000)/10+'%':esc(sar(v));
   const missingCost=ITEMS.filter(it=>!(itemCost(it.id)>0)).length;
   return`<div class="row" style="justify-content:space-between"><h2>${t('tab_pnl')}</h2><div class="row">
     <label class="hint">${t('pl_from')} <input class="field" type="month" id="plFrom" value="${esc(from)}" style="width:auto"></label>
     <label class="hint">${t('pl_to')} <input class="field" type="month" id="plTo" value="${esc(to)}" style="width:auto"></label>
+    <select class="field" id="plBranch" style="width:auto"><option value="">${esc(t('pl_allBr'))}</option>${R.places.map(p=>`<option value="${esc(p)}" ${S.plBranch===p?'selected':''}>${esc(placeL(p))}</option>`).join('')}</select>
     <button class="btn btn-ghost rp-btn" data-act="plXls">${t('xlsExport')}</button><button class="btn btn-ghost rp-btn" data-act="plPrint">${t('fm_print')}</button></div></div>
   <div class="row" style="gap:14px;flex-wrap:wrap;margin:6px 0 10px">
     <label class="eos-chk"><input type="checkbox" id="plAlloc" ${S.plAlloc?'checked':''}> ${esc(t('pl_alloc'))}</label>
@@ -196,6 +197,7 @@ document.addEventListener('change',ev=>{const el=ev.target;
   if(el.id==='plFrom'&&/^[0-9]{4}-[0-9]{2}$/.test(el.value)){S.plFrom=el.value;if(!S.plTo||S.plTo<el.value)S.plTo=el.value;render()}
   if(el.id==='plTo'&&/^[0-9]{4}-[0-9]{2}$/.test(el.value)){S.plTo=el.value;if(!S.plFrom||S.plFrom>el.value)S.plFrom=el.value;render()}
   if(el.id==='plAlloc'){S.plAlloc=el.checked;render()}
+  if(el.id==='plBranch'){S.plBranch=el.value;render()}
   if(el.id==='plVat'){saveFinCfg({salesVat:el.checked}).catch(()=>toast(t('saveFail')));S.finCfg=Object.assign({},S.finCfg||{},{salesVat:el.checked});render()}
   if(el.id==='coCat'){S.coCat=el.value;render()}});
 /* Excel: item costs in and out */

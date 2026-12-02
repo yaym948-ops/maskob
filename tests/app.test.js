@@ -284,16 +284,16 @@ test('finance department: expenses, supplier invoice paid by voucher, monthly su
   await d.signIn('6060');
   assert.equal(w.eval('S.role'), 'finance');
   const tabs = [...w.document.querySelectorAll('#tabsIn [data-act="tab"]')].map((b) => b.dataset.k);
-  assert.deepEqual(tabs, ['fsum', 'expenses', 'apps', 'payroll', 'vouchers', 'assets', 'cash', 'close', 'comply', 'custodyAll', 'ledger', 'audit', 'deptUsers', 'supinv', 'suppliers', 'supst', 'costs', 'poMatch', 'mcounts', 'purReq', 'advances', 'pnl', 'be', 'kpi', 'salesAll', 'menuEng', 'warn', 'reports', 'eosProv', 'ckCost', 'brProfit', 'guide', 'ws', 'itemsCost', 'archive', 'mail']);
+  assert.deepEqual(tabs, ['fsum', 'expenses', 'apps', 'payroll', 'vouchers', 'assets', 'cash', 'close', 'comply', 'custodyAll', 'ledger', 'audit', 'deptUsers', 'supinv', 'suppliers', 'supst', 'costs', 'poMatch', 'mcounts', 'purReq', 'advances', 'pnl', 'salesAll', 'menuEng', 'warn', 'reports', 'ckCost', 'brProfit', 'guide', 'ws', 'itemsCost', 'archive', 'mail']);
   // money, purchases and reports each sit in one group of the side menu, closed until opened
   assert.deepEqual([...w.document.querySelectorAll('#tabsIn [data-act="navGrp"]')].map((b) => b.dataset.g), ['money', 'buy', 'rep']);
   const sub = () => w.document.querySelector('#tabsIn [data-act="navGrp"][data-g="rep"]').nextElementSibling;
-  assert.deepEqual([...sub().querySelectorAll('[data-act="tab"]')].map((b) => b.dataset.k), ['advances', 'pnl', 'be', 'kpi', 'salesAll', 'menuEng', 'warn', 'reports', 'eosProv', 'ckCost', 'brProfit']);
-  assert.equal(w.eval('S.tab'), 'kpi', 'finance opens on the indicators');
-  assert.ok(sub().classList.contains('open'), 'reports open while the indicators show');
+  assert.deepEqual([...sub().querySelectorAll('[data-act="tab"]')].map((b) => b.dataset.k), ['advances', 'pnl', 'salesAll', 'menuEng', 'warn', 'reports', 'ckCost', 'brProfit']);
+  assert.equal(w.eval('S.tab'), 'fsum', 'finance opens on the summary, with the indicators under it');
+  assert.ok(w.document.querySelector('.kp-tbl, #kpMonth') || w.document.body.textContent.includes(w.eval('t')('tab_kpi')), 'indicators on the summary');
   const money = () => w.document.querySelector('#tabsIn [data-act="navGrp"][data-g="money"]').nextElementSibling;
   assert.ok(!money().classList.contains('open'), 'group closed');
-  d.click('[data-act="navGrp"][data-g="money"]'); assert.ok(money().classList.contains('open'), 'group opens'); d.click('[data-act="navGrp"][data-g="rep"]'); assert.ok(!sub().classList.contains('open'), 'a group closes even with its page shown'); d.click('[data-act="navGrp"][data-g="rep"]');
+  d.click('[data-act="navGrp"][data-g="money"]'); assert.ok(money().classList.contains('open'), 'group opens'); d.click('[data-act="navGrp"][data-g="rep"]'); assert.ok(sub().classList.contains('open'), 'reports open'); d.click('[data-act="navGrp"][data-g="rep"]'); assert.ok(!sub().classList.contains('open'), 'and close again');
   d.click('[data-act="navGrp"][data-g="money"]');
   const mk = w.eval('monthKey(Date.now())');
   // an expense: VAT included by default, worked out as the amount is typed
@@ -463,7 +463,7 @@ test('break-even per branch: contribution margin, daily point, invoices needed, 
   near(r.ticket, 50, 'average invoice'); near(r.beInvDaily, 30000 / 0.55 / 30 / 50, 'invoices needed a day');
   near(r.actualDaily, 5000, 'actual daily'); near(r.safety, (100000 - 30000 / 0.55) / 100000, 'margin of safety');
   assert.equal(r.status, 'above');
-  await driver(w).signIn('6060'); driver(w).click('[data-act="tab"][data-k="be"]');
+  await driver(w).signIn('6060'); driver(w).click('[data-act="tab"][data-k="pnl"]'); driver(w).click('[data-act="plSub"][data-k="be"]');
   assert.ok(w.document.querySelectorAll('.be-card').length >= 2, 'branch and company cards');
 });
 
@@ -1300,7 +1300,7 @@ test('early warning, offer calculator, obligations and VAT helper', async () => 
     { id: 'c', branch: b, date: w.eval('addDays(dayKey(Date.now()),-35)'), sales: 1000, invoices: 100 }]);
   await d.signIn('9191'); d.setVal('ownerView', 'finance'); await sleep(200);
   const L = w.eval('warnSignals()');
-  assert.equal(L.length, 10);
+  assert.equal(L.length, 9, 'staff turnover moved to HR');
   assert.equal(L.find((x) => x.k === 'orders').s, 'bad', 'orders fell 60%');
   // offer: price 23 incl VAT (20 net), cost 8, 25% off, 100 a day → margin 12 → 7, need 171.4
   const r = w.eval('offerCalc')({ price: '23', cost: '8', disc: '25', qty: '100', days: '10' });
@@ -1820,7 +1820,7 @@ test('GOSI by nationality and the 2024 law; end-of-service provision; employee s
   for (const k of ['slips', 'selfReq', 'reviews']) w.eval('MEMSET')(k, []);
   await d.signIn('9191'); d.setVal('ownerView', 'hr'); await sleep(250);
   assert.ok(Math.abs(w.eval('eosAccrued')(w.eval('empById("E-SS")'), w.eval('dayKey(Date.now())')) - 7500) < 30, 'three years: one and a half months of 5000');
-  d.click('[data-act="tab"][data-k="eosProv"]');
+  d.click('[data-act="tab"][data-k="payroll"]'); d.click('[data-act="prSub"][data-k="eos"]'); assert.ok(w.document.body.textContent.includes(w.eval('t')('eos_provTot')), 'provision inside the payroll page');
   w.eval('S').openEmp = 'E-SS'; await w.eval('A.ssAcc')({ dataset: { k: 'new' } }); await sleep(300);
   const code = w.eval('S.ssCodes')['E-SS']; assert.ok(/^\d{4,6}$/.test(code), 'code generated');
   w.eval('render()'); assert.ok(w.document.querySelector('[data-act="ssAcc"][data-k="code"]'), 'sign-in block in the employee file');
@@ -2015,5 +2015,21 @@ test('settings tabs per department with sub-users and a lead; department lead ad
   assert.ok(!w.eval('t')('kp_legend').includes('المصدر'));
   d.setVal('ownerView', 'finance'); await sleep(250); d.click('[data-act="tab"][data-k="itemsCost"]');
   w.eval('A.catOpen') && 0;
+  d.setVal('ownerView', 'dash'); await sleep(200);
+});
+
+test('daily closing name in branches, production on the phone home, kitchen cost not in the kitchen, income statement by branch, turnover with HR', async () => {
+  const d = driver(w), b = w.eval('S.branches')[0];
+  await d.signIn('9191'); d.setVal('ownerBranch', 'branch:' + b); await sleep(250);
+  assert.equal(w.eval('tabsFor()').find((x) => x.k === 'sales').l, w.eval('t')('tab_dclose'));
+  assert.ok(w.eval('MH_KEYS').branch.includes('prod') && !w.eval('MH_KEYS').branch.includes('lr'));
+  d.setVal('ownerView', 'central'); await sleep(250);
+  assert.ok(!w.eval('tabsFor()').some((x) => x.k === 'ckCost'), 'no kitchen cost page in the kitchen');
+  d.setVal('ownerView', 'finance'); await sleep(250);
+  d.click('[data-act="tab"][data-k="pnl"]'); d.click('[data-act="plSub"][data-k=""]'); assert.ok(w.document.getElementById('plBranch'), 'branch filter');
+  d.setVal('plBranch', b); await sleep(50); assert.equal(w.eval('S.plBranch'), b);
+  d.setVal('plBranch', ''); await sleep(50);
+  d.setVal('ownerView', 'hr'); await sleep(250); d.click('[data-act="tab"][data-k="emps"]');
+  assert.ok(w.document.body.textContent.includes(w.eval('t')('tn_90')), 'turnover over the employees');
   d.setVal('ownerView', 'dash'); await sleep(200);
 });

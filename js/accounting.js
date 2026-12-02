@@ -356,6 +356,6 @@ function eosProvView(){const today=dayKey(Date.now()),L=(S.emps||[]).filter(e=>e
   ${L.length?`<div class="scroll"><table class="tbl fn-tbl"><thead><tr><th>${t('lv_emp')}</th><th>${t('hr_branch')}</th><th>${t('hr_hire')}</th><th>${t('eos_provYears')}</th><th>${t('eos_wage')}</th><th>${t('eos_provAcc')}</th><th>${t('eos_provIfRes')}</th></tr></thead><tbody>
     ${L.map(x=>`<tr><td><b>${esc(x.e.name)}</b></td><td>${esc(placeL(x.e.branch))}</td><td>${esc(dateLabel(x.e.hire))}</td><td class="n">${sar2(x.years)}</td><td class="n">${sar2(x.wage)}</td><td class="n">${sar2(x.acc)}</td><td class="n">${sar2(x.res)}</td></tr>`).join('')}
     <tr class="tot"><td><b>${t('pr_total')}</b></td><td></td><td></td><td></td><td></td><td class="n"><b>${sar2(tot)}</b></td><td class="n"><b>${sar2(totR)}</b></td></tr></tbody></table></div>`:`<div class="empty">${esc(t('hr_none'))}</div>`}`}
-EXT.tabs.push({k:'eosProv',l:'tab_eosProv',roles:['hr','finance'],g:'rep',view:eosProvView});
+/* shown inside the payroll page (fin2.js) */
 if(typeof NAV_MAP!=='undefined')NAV_MAP.finance.eosProv='rep';
 if(typeof NAV_ICON!=='undefined')NAV_ICON.eosProv='coins';

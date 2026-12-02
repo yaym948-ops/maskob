@@ -44,7 +44,7 @@ function kpiView(){const mk=S.kpiMonth||monthKey(Date.now()),rows=kpiCalc(mk),fu
   <p class="hint">${esc(t('kp_legend'))}</p></div>
   ${best.length>1?`<div class="rp-sec"><h3>${t('kp_splhRank')}</h3><p class="hint">${esc(t('kp_splhHint'))}</p><div class="list">${best.map(r=>`<div class="oc" style="cursor:default"><span class="t" style="flex:1">${esc(r.b)}</span><span class="side"><b class="num">${esc(sar2(r.splh))}</b> ${esc(t('kp_perH'))}</span></div>`).join('')}</div></div>`:''}`}
 document.addEventListener('change',ev=>{const el=ev.target;if(el.id==='kpiMonth'&&/^\d{4}-\d{2}$/.test(el.value)){S.kpiMonth=el.value;render()}});
-EXT.tabs.push({k:'kpi',l:'tab_kpi',roles:['finance','manager'],g:'rep',view:kpiView});
+EXT.tabs.push({k:'kpi',l:'tab_kpi',roles:['manager'],g:'rep',view:kpiView});
 /* finance needs the work schedules and staff for labour hours */
 function kpiLoadDemo(){if(S.role==='finance'){S.shifts=MEM('shifts');S.staff=MEM('staff');S.leaveReqs=S.leaveReqs&&S.leaveReqs.length?S.leaveReqs:[]}}
 function kpiStart(u,onErr){if(S.role!=='finance')return;

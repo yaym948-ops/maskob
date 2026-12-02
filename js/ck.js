@@ -296,7 +296,7 @@ EXT.tabs.push(
   {k:'ckSupply',l:'tab_ckSupply',roles:['central'],view:ckSupplyView,badge:()=>{const n=ckN(S.ckSupply,'sent').length;return n?{b:n}:0}},
   {k:'ckSupply',l:'tab_ckSupplyWh',roles:['warehouse'],view:ckSupplyView,badge:()=>{const L=ckN(S.ckSupply,'req');return L.length?{b:L.length,late:ckOld(L)}:0}},
   {k:'ckProds',l:'tab_ckProds',roles:['central','manager'],g:'inv',view:ckProdsView},
-  {k:'ckCost',l:'tab_ckCost',roles:['central','manager','finance'],g:'rep',view:ckCostView},
+  {k:'ckCost',l:'tab_ckCost',roles:['manager','finance'],g:'rep',view:ckCostView},
   {k:'ckOrd',l:'tab_ckOrd',roles:['branch'],g:'ord',view:ckBrView,when:()=>ckProds().length>0||(S.ckOrders||[]).length>0,badge:()=>{const n=ckN(S.ckOrders,'sent').length;return n?{b:n}:0}});
 EXT.sheets.push(()=>S.ckOpen?ckSheet():'');
 EXT.close.push(()=>{S.ckOpen=null;S.kcDraft=null;S.ckQty={};S.ckCount={}});
