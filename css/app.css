@@ -1079,3 +1079,68 @@ h2{font-family:var(--f-display);font-weight:700;font-size:26px;letter-spacing:-.
 .cartbar{background:var(--hdr) !important;-webkit-backdrop-filter:saturate(180%) blur(20px);backdrop-filter:saturate(180%) blur(20px);border-top:1px solid var(--line) !important;color:var(--fg)}
 .pad button{border:0 !important;background:var(--soft) !important;color:var(--fg) !important;border-radius:999px !important;font-weight:500}
 .pad button:hover{background:var(--lav-soft) !important}
+
+/* ================= Design layer 2 (2026-12): blue header again, orange icons, springy hover, theme switch ================= */
+:root{--brand-blue:#0758a7;--spring:cubic-bezier(.34,1.56,.64,1)}
+/* dark chosen by hand (the automatic one follows the device) */
+:root[data-theme="dark"]{
+  --bg:#000000; --card:#1c1c1e; --fg:#f5f5f7; --muted:#98989d; --line:rgba(255,255,255,.1); --soft:#2c2c2e;
+  --navy:#4da3ff; --navy-ink:#8cc4ff; --sun:#ff9f43; --sun-ink:#ffb366; --lav:#4da3ff;
+  --lav-soft:rgba(77,163,255,.14); --sun-soft:rgba(255,159,67,.16); --sand-soft:rgba(255,159,67,.16);
+  --ok:#4da3ff; --ok-soft:rgba(77,163,255,.14); --bad:#ffb366; --bad-soft:rgba(255,159,67,.16); --late:#ff453a; --late-soft:rgba(255,69,58,.14);
+  --grad-page:#000; --shadow:0 0 0 1px rgba(255,255,255,.05); --shadow-lg:0 20px 50px rgba(0,0,0,.6); color-scheme:dark}
+:root[data-theme="light"]{color-scheme:light}
+/* the blue header with the white wordmark */
+.scene{background:var(--brand-blue) !important;-webkit-backdrop-filter:none;backdrop-filter:none;border-bottom:0 !important;box-shadow:0 1px 0 rgba(0,0,0,.08),0 6px 24px rgba(7,88,167,.18) !important;color:#fff}
+:root[data-theme="dark"] .scene{background:#0a3f78 !important}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]) .scene{background:#0a3f78 !important}}
+.scene .logo{background:var(--logo) center/contain no-repeat !important;-webkit-mask:none !important;mask:none !important}
+.scene .langsel{background:rgba(255,255,255,.14) !important;color:#fff !important;border:0 !important}
+.scene .langsel option{color:#1d1d1f}
+.scene .who{background:rgba(255,255,255,.14) !important;color:#fff !important}
+.scene .who button,.scene .logout-btn{background:transparent !important;color:#fff !important;border:1px solid rgba(255,255,255,.35) !important}
+/* icons on top: no backgrounds, orange */
+.scene .bell-btn,.scene .menu-btn,.hd-ic{background:transparent !important;border:0 !important;color:var(--sun) !important;box-shadow:none !important}
+.hd-ic{width:38px;height:38px;display:inline-grid;place-items:center;border-radius:50%;cursor:pointer;transition:transform .35s var(--spring)}
+.hd-ic svg{width:21px;height:21px}
+.hd-ic:hover,.scene .bell-btn:hover,.scene .menu-btn:hover{transform:scale(1.12)}
+.scene .logout-btn .b-ic,.scene .logout-btn svg{color:var(--sun)}
+/* every icon orange */
+.ic,.tab-ico,.sidenav .tab-ico,.sidenav .tab[aria-selected="true"] .tab-ico,.sidenav .tab-grp.in .tab-ico,.mh-ic,.st-ic,.stat.hot .st-ic,.b-ic,.qb-btn .tab-ico,.ow-i{color:var(--sun) !important}
+/* sections grow a little under the pointer, with a soft spring */
+.oc,.mh-btn,.home-card,.stat,.qb-btn,.code,.chip,.btn,.sidenav .tab,.tile,.ow-it{transition:transform .45s var(--spring),box-shadow .35s var(--ease),background .25s var(--ease),color .25s var(--ease)}
+@media (hover:hover){
+  .oc:hover,.home-card:hover,.mh-btn:hover,.tile:hover{transform:scale(1.02);box-shadow:0 2px 4px rgba(0,0,0,.03),0 18px 40px rgba(0,0,0,.10)}
+  .stat:hover,.code:hover{transform:scale(1.025)}
+  .btn:hover:not(:disabled),.chip:hover,.qb-btn:hover,.ow-it:hover{transform:scale(1.05)}
+  .sidenav .tab:hover{transform:scale(1.03)}
+}
+.oc:active,.mh-btn:active,.btn:active,.chip:active,.sidenav .tab:active{transform:scale(.97)}
+/* the general manager's picker: one button, one panel */
+.who.ow-fancy{position:relative;background:transparent !important;padding:0 !important;gap:8px}
+.who.ow-fancy>span:first-child{color:#fff;font-weight:600}
+.who.ow-fancy .ow-sel{position:absolute !important;width:1px !important;height:1px !important;opacity:0;pointer-events:none;overflow:hidden}
+.ow-btn{display:inline-flex;align-items:center;gap:8px;border:0;border-radius:999px;background:rgba(255,255,255,.16);color:#fff;font:inherit;font-weight:600;font-size:14px;padding:6px 12px 6px 10px;cursor:pointer;transition:transform .45s var(--spring),background .25s}
+.ow-btn:hover{background:rgba(255,255,255,.26);transform:scale(1.04)}
+.ow-btn .ow-i .ic{width:18px;height:18px}
+.ow-car{width:16px;height:16px;transition:transform .35s var(--spring)}
+.ow-btn[aria-expanded="true"] .ow-car{transform:rotate(180deg)}
+.ow-pop{position:absolute;top:calc(100% + 10px);inset-inline-start:0;z-index:70;width:min(440px,92vw);background:var(--card);color:var(--fg);border-radius:22px;box-shadow:var(--shadow-lg);padding:14px;animation:owIn .35s var(--spring);transform-origin:top}
+@keyframes owIn{from{opacity:0;transform:scale(.96) translateY(-6px)}to{opacity:1;transform:none}}
+.ow-h{font-size:12px;font-weight:600;color:var(--muted);margin:4px 6px 8px;letter-spacing:.02em}
+.ow-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:10px}
+.ow-grid.br{grid-template-columns:repeat(2,1fr)}
+.ow-it{display:flex;flex-direction:column;align-items:center;gap:6px;border:0;border-radius:16px;background:var(--soft);color:var(--fg);font:inherit;font-size:13px;font-weight:500;padding:12px 6px;cursor:pointer;text-align:center}
+.ow-grid.br .ow-it{flex-direction:row;justify-content:flex-start;padding:10px 12px}
+.ow-it .ow-i .ic{width:22px;height:22px}
+.ow-it.on{background:var(--lav-soft);color:var(--navy);font-weight:700;box-shadow:inset 0 0 0 1.5px var(--navy)}
+@media (max-width:560px){.ow-grid{grid-template-columns:repeat(2,1fr)}.ow-pop{position:fixed;top:64px;inset-inline:12px;width:auto}}
+.scene .who .ow-pop button.ow-it{background:var(--soft) !important;color:var(--fg) !important;border:0 !important}
+.scene .who .ow-pop button.ow-it.on{background:var(--lav-soft) !important;color:var(--navy) !important;box-shadow:inset 0 0 0 1.5px var(--navy)}
+.scene .who .ow-pop button.ow-it:hover{background:var(--lav-soft) !important}
+.scene .who button.ow-btn{border:0 !important;background:rgba(255,255,255,.16) !important}
+.scene .who button.ow-btn:hover{background:rgba(255,255,255,.26) !important}
+.ow-pop{color:var(--fg)}
+/* no tiles behind icons anywhere */
+.dc-ic,.st-ic,.ef-ico,.mh-ic,.tab-ico,.ow-i,.sp-ic,.kp-ic,.fc-ic,.hc-ic{background:transparent !important;box-shadow:none !important;color:var(--sun) !important}
+.arc-ic{background:transparent !important;color:var(--sun) !important}
