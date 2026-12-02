@@ -277,7 +277,7 @@ function dsrForm(day,ex){
     <div class="row" style="justify-content:space-between;flex-wrap:wrap;gap:8px"><b class="dsr-h">${esc(t('dsr_title'))}</b>
       <label><span class="hint">${t('sl_day')}</span> <input class="field" type="date" id="slDay" value="${esc(day)}" max="${dayKey(Date.now())}" style="width:auto"></label></div>
     <p class="hint">${esc(t('dsr_hint'))}</p>
-    <div class="row dsr-scan">${DSR_SHIFTS.filter(s=>s==='am'||(d.fs&&d.fs.pm)).map(s=>`<label class="btn btn-navy rp-btn io-imp">${ic('camera')}${esc(t('dsr_scan_'+s))}<input type="file" class="dsr-scan-in" data-s="${s}" accept="image/*" capture="environment" aria-label="${esc(t('dsr_scan_'+s))}"></label>`).join('')}</div>
+    <div class="row dsr-scan">${DSR_SHIFTS.filter(s=>s==='am').map(s=>`<label class="btn btn-navy rp-btn io-imp">${ic('camera')}${esc(t('dsr_scan_'+s))}<input type="file" class="dsr-scan-in" data-s="${s}" accept="image/*" capture="environment" aria-label="${esc(t('dsr_scan_'+s))}"></label>`).join('')}</div>
     <div class="row" style="gap:6px;flex-wrap:wrap;margin:6px 0">${tillNote('am')}${tillNote('pm')}</div>
     ${S.dsrText!=null&&S.dsrTextScore<4?`<details class="dsr-raw"><summary>${esc(t('dsr_rawShow'))}</summary><p class="hint">${esc(t('dsr_rawHint'))}</p><textarea class="field" rows="8" readonly dir="ltr">${esc(S.dsrText)}</textarea></details>`:''}
     ${dsrUnkBox(d)}
