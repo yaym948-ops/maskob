@@ -1189,3 +1189,8 @@ canvas.sig-pad{cursor:crosshair}
   .who.ow-fancy>span:first-child,.ow-btn .ow-cur{display:none}
   .ow-btn{padding:6px !important}
 }
+/* the users page is reached from the icon on top */
+#tabsIn [data-k="deptUsers"],#tabsIn [data-k="users"],.qb [data-k="deptUsers"],.qb [data-k="users"]{display:none !important}
+#bellBox{display:inline-flex;align-items:center;gap:2px}
+.hd-ic.on{background:rgba(255,255,255,.16) !important}
+.hd-ic .ic{width:21px;height:21px}

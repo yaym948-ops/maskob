@@ -68,3 +68,16 @@ document.addEventListener('wheel',ev=>{const t0=ev.target;if(!t0||!t0.closest)re
   if(st){const bs=[...st.querySelectorAll('button')],plus=bs.find(b=>b.textContent.trim()==='+'),minus=bs.find(b=>/^[−-]$/.test(b.textContent.trim()));const b=ev.deltaY<0?plus:minus;if(b){ev.preventDefault();b.click()}return}
   const i=t0.closest('input');if(!i||i!==document.activeElement||i.type==='date'||i.type==='month'||!(i.inputMode==='decimal'||i.inputMode==='numeric'||i.type==='number'||i.classList.contains('num')))return;
   ev.preventDefault();const v=num(i.value)||0,nv=Math.max(0,Math.round((v+(ev.deltaY<0?1:-1))*1000)/1000);i.value=String(nv);i.dispatchEvent(new Event('input',{bubbles:true}));i.dispatchEvent(new Event('change',{bubbles:true}))},{passive:false});
+/* sales reports: the reports page joins the sales page (one entry "Sales reports"); supplier statements under reports */
+{const _t=tabsFor;tabsFor=function(){const L=_t();if(!L.some(x=>x.k==='salesAll'))return L;
+  return L.filter(x=>x.k!=='reports').map(x=>x.k==='salesAll'?Object.assign({},x,{l:t('tab_salesRep')}):x)}}
+if(typeof salesAllView==='function'&&typeof reportsView==='function'){const _sa=salesAllView;salesAllView=function(){const r=S.slSub==='rep';
+  const bar=`<div class="filters" style="margin-bottom:8px"><button class="chip" aria-pressed="${!r}" data-act="slSub" data-k="">${esc(t('tab_sales'))}</button><button class="chip" aria-pressed="${r}" data-act="slSub" data-k="rep">${esc(t('tab_reports'))}</button></div>`;
+  return bar+(r?reportsView():_sa())}}
+A.slSub=el=>{S.slSub=el.dataset.k;render()};
+if(typeof NAV_MAP!=='undefined')NAV_MAP.finance.supst='rep';
+/* the department's users (and the admin's accounts): an icon on top beside the bell instead of a menu entry */
+const usKey=()=>S.role==='admin'?'users':'deptUsers';
+if(typeof renderWho==='function'){const _rw2=renderWho;renderWho=function(authed){_rw2(authed);const bb=document.getElementById('bellBox');if(!authed||!bb)return;
+  let has=false;try{has=tabsFor().some(x=>x.k===usKey())}catch(e){}if(!has)return;
+  bb.insertAdjacentHTML('afterbegin',`<button class="hd-ic us-ic${S.tab===usKey()?' on':''}" data-act="tab" data-k="${usKey()}" title="${esc(t(S.role==='admin'?'tab_users':'du_title'))}" aria-label="${esc(t(S.role==='admin'?'tab_users':'du_title'))}">${typeof ico==='function'?ico('users'):''}</button>`)}}

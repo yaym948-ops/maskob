@@ -284,11 +284,11 @@ test('finance department: expenses, supplier invoice paid by voucher, monthly su
   await d.signIn('6060');
   assert.equal(w.eval('S.role'), 'finance');
   const tabs = [...w.document.querySelectorAll('#tabsIn [data-act="tab"]')].map((b) => b.dataset.k);
-  assert.deepEqual(tabs, ['fsum', 'expenses', 'apps', 'payroll', 'vouchers', 'assets', 'cash', 'close', 'comply', 'custodyAll', 'ledger', 'audit', 'deptUsers', 'supinv', 'suppliers', 'supst', 'costs', 'poMatch', 'mcounts', 'purReq', 'advances', 'pnl', 'salesAll', 'menuEng', 'warn', 'reports', 'ckCost', 'brProfit', 'itemsCost', 'archive', 'mail']);
+  assert.deepEqual(tabs, ['fsum', 'expenses', 'apps', 'payroll', 'vouchers', 'assets', 'cash', 'close', 'comply', 'custodyAll', 'ledger', 'audit', 'deptUsers', 'supinv', 'suppliers', 'costs', 'poMatch', 'mcounts', 'purReq', 'advances', 'pnl', 'supst', 'salesAll', 'menuEng', 'warn', 'ckCost', 'brProfit', 'itemsCost', 'archive', 'mail']);
   // money, purchases and reports each sit in one group of the side menu, closed until opened
   assert.deepEqual([...w.document.querySelectorAll('#tabsIn [data-act="navGrp"]')].map((b) => b.dataset.g), ['money', 'buy', 'rep']);
   const sub = () => w.document.querySelector('#tabsIn [data-act="navGrp"][data-g="rep"]').nextElementSibling;
-  assert.deepEqual([...sub().querySelectorAll('[data-act="tab"]')].map((b) => b.dataset.k), ['advances', 'pnl', 'salesAll', 'menuEng', 'warn', 'reports', 'ckCost', 'brProfit']);
+  assert.deepEqual([...sub().querySelectorAll('[data-act="tab"]')].map((b) => b.dataset.k), ['advances', 'pnl', 'supst', 'salesAll', 'menuEng', 'warn', 'ckCost', 'brProfit']);
   assert.equal(w.eval('S.tab'), 'fsum', 'finance opens on the summary, with the indicators under it');
   assert.ok(w.document.querySelector('.kp-tbl, #kpMonth') || w.document.body.textContent.includes(w.eval('t')('tab_kpi')), 'indicators on the summary');
   const money = () => w.document.querySelector('#tabsIn [data-act="navGrp"][data-g="money"]').nextElementSibling;
@@ -1456,7 +1456,7 @@ test('batch 3: automatic journal balances, manual entry, app invoice matching an
   assert.equal(line(fee2, '5960').dr, 40, 'approved invoice: 46 less 6 VAT');
   assert.equal(line(fee2, '1106').dr, 6);
   // reports by payment method and by month; any table exports
-  d.click('[data-act="tab"][data-k="reports"]'); d.click('[data-act="rpBy"][data-k="pay"]');
+  d.click('[data-act="tab"][data-k="salesAll"]'); d.click('[data-act="slSub"][data-k="rep"]'); d.click('[data-act="rpBy"][data-k="pay"]');
   assert.ok(w.document.querySelector('#main').textContent.includes('200'));
   w.eval('S').rpBy = 'month'; const R = w.eval('rpCalc()');
   assert.ok(R.L.some((x) => x.k === mk && x.sales >= 1150));
@@ -2075,5 +2075,14 @@ test('attendance in the work schedule, receiving inside my orders, operations ca
   const inp = w.document.getElementById('d-' + it), before = +(w.eval('S.draft').lines[it] || 0);
   inp.closest('.step').dispatchEvent(new w.WheelEvent('wheel', { deltaY: -100, bubbles: true, cancelable: true })); await sleep(20);
   assert.ok(+(w.eval('S.draft').lines[it] || 0) > before, 'wheel up raises the quantity');
+  d.setVal('ownerView', 'dash'); await sleep(200);
+});
+
+test('sales reports in one page, supplier statements under reports, users icon on top', async () => {
+  const d = driver(w);
+  await d.signIn('9191'); d.setVal('ownerView', 'finance'); await sleep(250);
+  const T = w.eval('tabsFor()'); assert.ok(!T.some((x) => x.k === 'reports')); assert.equal(T.find((x) => x.k === 'salesAll').l, w.eval('t')('tab_salesRep'));
+  assert.ok(w.document.querySelector('#bellBox [data-k="deptUsers"]'), 'users icon beside the bell');
+  d.click('#bellBox [data-k="deptUsers"]'); assert.equal(w.eval('S.tab'), 'deptUsers');
   d.setVal('ownerView', 'dash'); await sleep(200);
 });
