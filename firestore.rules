@@ -443,6 +443,23 @@ service cloud.firestore {
       allow create: if empOwn(request.resource.data) && request.resource.data.status == 'pending';
       allow delete: if empOwn(resource.data) && resource.data.status == 'pending';
     }
+    match /empPerm/{e} {
+      allow read: if isRole('hr') || isMgr() || brOwn(resource.data.branch) || (isEmp() && e == myEmp());
+      allow write: if (brOwn(request.resource.data.branch) && (resource == null || resource.data.branch == request.resource.data.branch)) || isRole('hr');
+    }
+    function epDoc() { return get(/databases/$(db)/documents/empPerm/$(myEmp())).data; }
+    function empTask(b, k) { return isEmp() && exists(/databases/$(db)/documents/empPerm/$(myEmp())) && epDoc().branch == b && k in epDoc().get('tasks', []); }
+    function empInv(b) { return empTask(b, 'waste') || empTask(b, 'count') || empTask(b, 'prod'); }
+    match /bstock/{b} { allow read, write: if empInv(b); }
+    match /bmoves/{id} { allow read: if empInv(resource.data.branch); allow create: if empInv(request.resource.data.branch); }
+    match /prods/{id} { allow read: if empTask(resource.data.branch, 'prod'); allow create: if empTask(request.resource.data.branch, 'prod'); }
+    match /bcounts/{id} { allow read: if empTask(resource.data.branch, 'count'); allow create: if empTask(request.resource.data.branch, 'count'); }
+    match /checks/{id} {
+      allow read: if empTask(resource.data.branch, 'checks');
+      allow create: if empTask(request.resource.data.branch, 'checks');
+      allow update: if empTask(resource.data.branch, 'checks') && request.resource.data.branch == resource.data.branch;
+    }
+    match /checks/{id}/photos/{p} { allow read, create, update: if isEmp() && exists(/databases/$(db)/documents/empPerm/$(myEmp())) && 'checks' in epDoc().get('tasks', []); }
     match /slips/{id} {
       allow read: if isRole('hr') || isRole('finance') || empOwn(resource.data);
       allow create, update: if isRole('hr');

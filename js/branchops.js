@@ -46,11 +46,13 @@ function bcSheet(){const isNew=!!S.bcNew,x=isNew?null:(S.bcash||[]).find(y=>y.id
     const body=`<div class="sl-grid hr-grid">${hrIn('amount',t('vc_amount')+' ('+t('sar')+')','number')}${hrIn('day',t('sl_day'),'date')}
       ${k==='handover'?hrIn('to',t('bc_to')):k==='transfer'?hrIn('ref',t('bc_ref'),'text','dir="ltr"'):hrIn('payee',t('bc_payee'))}</div>
       <label style="display:block;margin-top:8px"><span class="hint">${t('pm_note')}</span><input class="field" id="hr-note" data-in="hrF" data-f="note" dir="auto" value="${esc(d.note||'')}"></label>
+      ${k==='handover'&&typeof sigPad==='function'?sigPad('bcSig',t('bc_sigRecv')):''}
       <p class="hint">${esc(t('bc_newHint_'+k,{a:sar2(bcBal(S.branch).avail)}))}</p>${typeof phBlock==='function'?phBlock('bcash',null,{title:k==='pay'?'bc_invoice':'bc_proof',required:k==='pay'||k==='transfer'?'bc_photoNeed':'',branch:S.branch}):''}`;
     return hrSheetWrap(t('bc_k_'+k),body,`<span class="spacer"></span><button class="btn btn-sun" data-act="bcSend" ${S.busy?'disabled':''}>${t('bc_send')}</button>`)}
   const fin=S.role==='finance'&&x.status==='pending';
   const body=`<div class="box"><div><b>${esc(t('bc_k_'+x.kind))}</b> · ${esc(x.branch)} · <b class="num">${esc(sar2(x.amount))}</b> ${t('sar')}</div><div class="hint">${esc(x.day?dateLabel(x.day):'')}${x.by?' · '+esc(x.by):''}${x.note?' · '+esc(x.note):''}${x.payee?' · '+esc(x.payee):''}${x.to?' · '+esc(x.to):''}${x.ref?' · '+esc(x.ref):''}</div>
     ${x.decidedAt?`<div class="hint">${esc(t('bc_decided',{b:x.decidedBy||'',d:when(x.decidedAt)}))}${x.decNote?' · '+esc(x.decNote):''}</div>`:''}</div>
+    ${x.sig?`<div class="box" style="margin-top:8px"><span class="hint">${esc(t('bc_sigRecv'))}${x.to?' — '+esc(x.to):''}</span><div><img class="sig-img" src="${esc(x.sig)}" alt=""></div></div>`:''}
     ${typeof phBlock==='function'&&x.photos?phBlock('bcash',x.id,{readOnly:true,title:x.kind==='pay'?'bc_invoice':'bc_proof',branch:x.branch}):''}
     ${fin&&x.kind==='pay'&&typeof expCatSelect==='function'?`<div style="margin-top:8px">${expCatSelect((S.bcCat||{})[x.id]||x.cat||'other').replace('id="hr-cat" data-in="hrF" data-f="cat"','id="bcCat" data-in="bcCat" data-k="'+esc(x.id)+'"')}</div>`:''}${fin?`<input class="field" id="bcDec" data-in="bcDec" dir="auto" placeholder="${esc(t('bc_decNote'))}" value="${esc(S.bcDec||'')}" style="margin-top:8px">${x.kind==='pay'?`<p class="hint">${esc(t('bc_payHint'))}</p>`:''}`:''}`;
   return hrSheetWrap(t('bc_k_'+x.kind),body,fin?`<button class="btn btn-bad" data-act="bcDecide" data-k="rejected">${t('xf_reject')}</button><span class="spacer"></span><button class="btn btn-sun" data-act="bcDecide" data-k="approved" ${S.busy?'disabled':''}>${t('lv_approve')}</button>`:'')}
@@ -139,13 +141,14 @@ function branchCfgView(){const c=S.branchCfg||{};
 
 /* ---------- actions ---------- */
 Object.assign(A,{
-  bcNew(el){S.bcNew=true;S.bcDraft={kind:el.dataset.k,amount:'',day:dayKey(Date.now()),to:'',ref:'',payee:'',cat:'other',note:''};S.hrDraft=S.bcDraft;render()},
+  bcNew(el){S.bcNew=true;if(typeof SIG!=='undefined')delete SIG.bcSig;S.bcDraft={kind:el.dataset.k,amount:'',day:dayKey(Date.now()),to:'',ref:'',payee:'',cat:'other',note:''};S.hrDraft=S.bcDraft;render()},
   bcSend(){const d=S.hrDraft||{},k=d.kind,amt=num(d.amount);if(!(amt>0)){toast(t('vh_needAmount'));return}
     const ph=typeof phCount==='function'?phCount('bcash',null):null;if((k==='pay'||k==='transfer')&&!(ph>0)){toast(t('bc_photoNeed'));return}
     if(k==='pay'&&!String(d.payee||'').trim()){toast(t('bc_needPayee'));return}
+    const sig=k==='handover'&&typeof sigGet==='function'?sigGet('bcSig'):'';if(k==='handover'&&(!String(d.to||'').trim()||!sig)){toast(t('bc_needSig'));return}
     if(amt>bcBal(S.branch).avail+0.01){toast(t('bc_over'));return}
     const id='BC'+Date.now().toString(36)+Math.random().toString(36).slice(2,5),data={branch:S.branch,day:isDay(d.day)?d.day:dayKey(Date.now()),at:nowIso(),kind:k,amount:amt,status:'pending',
-      to:String(d.to||'').trim(),ref:String(d.ref||'').trim(),payee:String(d.payee||'').trim(),cat:k==='pay'?(d.cat||'other'):'',note:String(d.note||'').trim(),by:S.userName||roleL(S.realRole||S.role)};if(ph!=null)data.photos=ph;
+      to:String(d.to||'').trim(),ref:String(d.ref||'').trim(),payee:String(d.payee||'').trim(),cat:k==='pay'?(d.cat||'other'):'',note:String(d.note||'').trim(),by:S.userName||roleL(S.realRole||S.role)};if(ph!=null)data.photos=ph;if(sig)data.sig=sig;
     guard(async()=>{if(S.fb)await db.doc('bcash/'+id).set(data);else MEMSET('bcash',MEM('bcash').concat([Object.assign({id},data)]));
       if(typeof phCommit==='function')await phCommit('bcash',null,id,S.branch);if(!S.fb)bcLoadDemo();S.bcNew=false;S.hrDraft=null},()=>t('bc_sent'))},
   bcOpen(el){S.bcOpen=el.dataset.id;S.bcDec='';render()},

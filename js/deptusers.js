@@ -57,3 +57,9 @@ EXT.sheets.push(()=>S.duOpen?duSheet():'');
 EXT.close.push(()=>{S.duOpen=null;S.duCode='';S.duPin=''});
 if(typeof NAV_ICON!=='undefined')NAV_ICON.deptUsers='users';
 if(typeof NAV_MAP!=='undefined'){NAV_MAP.finance.deptUsers='money';NAV_MAP.manager.deptUsers='fol'}
+
+/* the users page (system admin): all accounts, or one department / the branches with its accounts, lead and add */
+if(typeof usersView==='function'){const _uv=usersView;usersView=function(){const tb=S.usTab||'',roles=[...DEPTS.filter(k=>k!=='admin'),'branch','owner','admin'];
+  const bar=`<div class="filters set-tabs" style="margin-bottom:12px"><button class="chip" aria-pressed="${!tb}" data-act="usTab" data-k="">${esc(t('f_all'))}</button>${roles.map(k=>`<button class="chip" aria-pressed="${tb===k}" data-act="usTab" data-k="${k}">${esc(k==='branch'?t('set_brUsers'):roleL(k))} <span class="hint num">${(S.users||[]).filter(u=>u.role===k).length}</span></button>`).join('')}</div>`;
+  return bar+(tb?`<h2>${esc(tb==='branch'?t('set_brUsers'):roleL(tb))}</h2>`+deptUsersBlock(tb):_uv())}}
+A.usTab=el=>{S.usTab=el.dataset.k;render()};

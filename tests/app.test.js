@@ -1984,12 +1984,16 @@ test('settings tabs per department with sub-users and a lead; department lead ad
   const d = driver(w), b = w.eval('S.branches')[0];
   await d.signIn('2468'); await sleep(200);
   d.click('[data-act="tab"][data-k="branches"]');
-  assert.ok(w.document.querySelector('[data-act="setTab"][data-k="d:finance"]'), 'a tab per department');
-  d.click('[data-act="setTab"][data-k="d:finance"]');
-  assert.ok(w.document.getElementById('pin-finance'), 'the department code in its tab');
+  assert.ok(!w.document.querySelector('[data-act="setTab"][data-k="wa"]'), 'WhatsApp is inside the company tab');
+  d.click('[data-act="setTab"][data-k="company"]'); assert.ok(w.document.getElementById('waPhone') || w.document.body.textContent.includes('WhatsApp') || w.document.body.textContent.includes('واتساب'));
+  d.click('[data-act="setTab"][data-k="codes"]');
+  d.click('[data-act="tab"][data-k="users"]');
+  assert.ok(w.document.querySelector('[data-act="usTab"][data-k="finance"]'), 'a tab per department on the users page');
+  d.click('[data-act="usTab"][data-k="finance"]');
   d.click('[data-act="usNewRole"][data-k="finance"]'); await sleep(300);
+  assert.ok(w.document.querySelector('[data-act="usLead"]'), 'lead option on the account');
   assert.equal(w.eval('S.hrDraft').role, 'finance'); w.eval('A.usLead()'); assert.equal(w.eval('S.hrDraft').lead, true, 'lead flag');
-  d.click('[data-act="close"]'); d.click('[data-act="setTab"][data-k="codes"]');
+  d.click('[data-act="close"]'); d.click('[data-act="usTab"][data-k=""]');
   assert.ok(!w.eval('USER_ROLES').includes('cashier'), 'no cashier accounts offered');
   // the finance lead adds a sub-user who sees only the expenses
   await d.signIn('9191'); d.setVal('ownerView', 'finance'); await sleep(250);
@@ -2032,4 +2036,28 @@ test('daily closing name in branches, production on the phone home, kitchen cost
   d.setVal('ownerView', 'hr'); await sleep(250); d.click('[data-act="tab"][data-k="emps"]');
   assert.ok(w.document.body.textContent.includes(w.eval('t')('tn_90')), 'turnover over the employees');
   d.setVal('ownerView', 'dash'); await sleep(200);
+});
+
+test('the branch sets what each employee sees and which branch tasks they do; custody handed over needs the receiver signature', async () => {
+  const d = driver(w), b = w.eval('S.branches')[0];
+  await d.signIn('9191'); d.setVal('ownerBranch', 'branch:' + b); await sleep(250);
+  d.click('[data-act="tab"][data-k="empPerm"]');
+  assert.ok(w.document.querySelector('[data-act="epTog"][data-id="E-SS"][data-k="myAdv"]'), 'employee listed with own pages');
+  d.click('[data-act="epTog"][data-id="E-SS"][data-g="self"][data-k="myAdv"]'); await sleep(150);
+  d.click('[data-act="epTog"][data-id="E-SS"][data-g="tasks"][data-k="waste"]'); await sleep(150);
+  const p = w.eval('MEM')('empPerm').find((x) => x.id === 'E-SS');
+  assert.ok(p && !p.self.includes('myAdv') && p.tasks.includes('waste') && p.branch === b);
+  // custody handover: receiver name and signature required
+  w.eval('A.bcNew')({ dataset: { k: 'handover' } }); await sleep(20);
+  assert.ok(w.document.querySelector('canvas.sig-pad[data-sig="bcSig"]'), 'signature pad');
+  Object.assign(w.eval('S.hrDraft'), { amount: '1', to: '' }); w.eval('A.bcSend()'); await sleep(50);
+  assert.equal(w.document.querySelectorAll('[data-act="bcSend"]').length, 1, 'not sent without the signature');
+  d.click('[data-act="close"]');
+  // the employee: no advances page, a waste page
+  const u = w.eval('MEM')('users').find((x) => x.role === 'emp' && x.emp === 'E-SS');
+  if (u) { w.eval('S').userId = u.id; w.eval('S').role = 'emp'; w.eval('S').realRole = null; w.eval('xLoadDemo()');
+    const ks = w.eval('tabsFor()').map((x) => x.k);
+    assert.ok(!ks.includes('myAdv') && ks.includes('eWaste'), 'pages and tasks as the branch set');
+    assert.equal(w.eval('S.branch'), b); }
+  await d.signIn('9191'); d.setVal('ownerView', 'dash'); await sleep(200);
 });
