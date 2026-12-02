@@ -921,7 +921,8 @@ function waMessage(o){
   const n=(o.lines||[]).length;
   return ['طلب جديد من فرع '+o.branch,'النوع: '+(o.kind==='return'?'إرجاع للمستودع':'توريد للفرع'),'عدد الأصناف: '+n,'رقم الطلب: '+(o.num||o.id),'https://fllow-maskob.web.app'].join('\n');
 }
-function waLink(o,small){
+function waLink(o,small){return'';   // WhatsApp notices were removed (2026-12)
+
   const num=S.contact&&S.contact.warehouseWa;if(!num||!/^[0-9]{10,15}$/.test(num))return'';
   const href='https://wa.me/'+num+'?text='+encodeURIComponent(waMessage(o));
   return'<a class="btn btn-wa'+(small?' sm':'')+'" href="'+esc(href)+'" target="_blank" rel="noopener" data-act="waOpened">'+t('waNotifyBtn')+'</a>';
@@ -964,7 +965,7 @@ function branchesView(){
   const codes=DEPTS.map(k=>row(k,DEPT_LEAD[k]||'manager',t('codeOf',{r:roleL(k)}),'pin-'+k)).join('');
   const brs=S.branches.map((b,i)=>{const r=row('branch:'+b,'branch',b,'pin-br-'+i,S.branches.length>1?`<button class="btn btn-bad" data-act="delBranch" data-i="${i}">${t('del')}</button>`:'');return r.slice(0,-6)+daysRow(b,i)+'</div>'}).join('');
   const st=S.setTab||'codes',bar=`<div class="filters set-tabs" style="margin-bottom:12px">${[['codes',t('set_codes')],['company',t('set_company')]].map(([k,l])=>`<button class="chip" aria-pressed="${st===k}" data-act="setTab" data-k="${k}">${esc(l)}</button>`).join('')}</div>`;
-  if(st==='company')return bar+companyView()+`<div style="margin-top:18px">${waView()}</div>`;
+  if(st==='company')return bar+companyView();
   return bar+`<h2>${t('codesTitle')}</h2>${lenView()}
   <div class="codes">${codes}</div>
   <h2 style="margin-top:28px">${t('branchesTitle')}</h2>

@@ -49,4 +49,4 @@ Object.assign(A,{
 function trialSet(id,f){const st=Object.assign({},trialState());st[id]=Object.assign({},st[id]||{},f);LS.set('mk.trial',st)}
 document.addEventListener('change',ev=>{const el=ev.target;if(el.dataset&&el.dataset.trial){trialSet(el.dataset.trial,{ok:el.checked});render()}});
 document.addEventListener('input',ev=>{const el=ev.target;if(el.dataset&&el.dataset.trialn)trialSet(el.dataset.trialn,{note:el.value})});
-EXT.tabs.push({k:'guide',l:'tab_guide',roles:['branch','manager','warehouse','hr','finance','admin','dash','cashier','kitchen','display'],view:guideView});
+EXT.tabs.push({k:'guide',l:'tab_guide',roles:[],view:guideView});   // the user guide was removed from every department (2026-12)

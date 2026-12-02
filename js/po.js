@@ -38,8 +38,9 @@ function poRow(p){const ris=poRises(p).length;
     <span class="s">${esc(t('xf_nLines',{n:(p.lines||[]).length}))}${poTotal(p)?' · '+esc(sar2(poTotal(p)))+' '+esc(t('sar')):''} · ${esc(when(p.at))}${ris?' · '+esc(t('po_rises',{n:ris})):''}</span></span>
     <span class="side"><span class="pill ${PO_ST[p.status]||''}">${esc(t('po_st_'+p.status))}</span></span></button>`}
 /* branch: inside "My orders" */
-function poBranchList(){const L=[...(S.pos||[])].sort((a,c)=>String(c.at).localeCompare(String(a.at)));
-  return`<div class="rp-sec"><div class="row" style="justify-content:space-between"><h3>${t('po_title')}</h3><button class="btn btn-sun rp-btn" data-act="poNew">+ ${t('po_new')}</button></div>
+function poBranchList(){   // branches no longer raise purchase orders (2026-12); approved ones still wait for receiving here
+  const L=[...(S.pos||[]).filter(p=>p.status==='approved')];if(!L.length)return'';L.sort((a,c)=>String(c.at).localeCompare(String(a.at)));
+  return`<div class="rp-sec"><div class="row" style="justify-content:space-between"><h3>${t('po_title')}</h3></div>
   <div class="list">${L.map(poRow).join('')||`<div class="empty">${esc(t('po_none'))}</div>`}</div></div>`}
 function poOpsView(){const f=S.poF||'pending',L=[...(S.pos||[])].filter(p=>f==='all'||p.status===f).sort((a,c)=>String(c.at).localeCompare(String(a.at)));
   return`<h2>${t('po_title')}</h2><div class="filters">${['pending','approved','received','matched','rejected','all'].map(k=>`<button class="chip" aria-pressed="${f===k}" data-act="poF" data-k="${k}">${esc(k==='all'?t('f_all'):t('po_st_'+k))}${k==='pending'&&(S.pos||[]).some(p=>p.status==='pending')?` <span class="num">${(S.pos||[]).filter(p=>p.status==='pending').length}</span>`:''}</button>`).join('')}</div>

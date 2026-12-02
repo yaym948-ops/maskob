@@ -47,3 +47,24 @@ function dtWrap(i){if(i._dtw)return;const p=i.parentNode;if(!p)return;const w=do
   const o=document.createElement('span');o.className='dt-ov';p.insertBefore(w,i);w.appendChild(i);w.appendChild(o);i._dtw=o;const up=()=>{o.textContent=dtLabel(i);w.classList.toggle('has',!!i.value)};up();i.addEventListener('input',up);i.addEventListener('change',up)}
 (function(){const scan=root=>root.querySelectorAll&&root.querySelectorAll('input[type=date],input[type=month]').forEach(dtWrap);scan(document);
   new MutationObserver(m=>m.forEach(x=>x.addedNodes.forEach(n=>{if(n.nodeType!==1)return;if(n.matches&&n.matches('input[type=date],input[type=month]'))dtWrap(n);else scan(n)}))).observe(document.body,{childList:true,subtree:true})})();
+
+/* the branch: receiving sits inside "My orders"; operations: attendance inside the work schedule */
+{const _t=tabsFor;tabsFor=function(){const L=_t();if(S.role!=='branch')return L;const rc=L.find(x=>x.k==='tasks');if(!rc)return L;
+  return L.filter(x=>x.k!=='tasks').map(x=>x.k==='orders'?Object.assign({},x,{b:(+x.b||0)+(+rc.b||0),late:x.late||rc.late}):x)}}
+{const _v=view;view=function(){
+  if(S.role==='branch'&&(S.tab==='orders'||S.tab==='tasks')){if(S.tab==='tasks'){S.tab='orders';S.ordSub='recv'}const r=S.ordSub==='recv';
+    const n=(()=>{try{const L=_tabsAll();const x=L.find(y=>y.k==='tasks');return x?+x.b||0:0}catch(e){return 0}})();
+    const bar=`<div class="filters" style="margin-bottom:8px"><button class="chip" aria-pressed="${!r}" data-act="ordSub" data-k="">${esc(t('tab_mine'))}</button><button class="chip" aria-pressed="${r}" data-act="ordSub" data-k="recv">${esc(t('tab_tasks'))}${n?' <span class="badge num">'+n+'</span>':''}</button></div>`;
+    if(r){S.tab='tasks';let h='';try{h=_v()}finally{S.tab='orders'}return bar+h}return bar+_v()}
+  if(S.role==='manager'&&S.tab==='work'&&typeof attendView==='function'){const a=S.wkSub==='att';
+    const bar=`<div class="filters" style="margin-bottom:8px"><button class="chip" aria-pressed="${!a}" data-act="wkSub" data-k="">${esc(t('tab_shifts'))}</button><button class="chip" aria-pressed="${a}" data-act="wkSub" data-k="att">${esc(t('tab_attend'))}</button></div>`;
+    return bar+(a?attendView():_v())}
+  return _v()}}
+const _tabsAll=()=>{const L=tabsFor0();return L.concat(extTabs(S.role))};
+A.ordSub=el=>{S.ordSub=el.dataset.k;render()};
+A.wkSub=el=>{S.wkSub=el.dataset.k;render()};
+/* quantities: the mouse wheel over a quantity stepper raises or lowers it; over a focused number field it moves by one */
+document.addEventListener('wheel',ev=>{const t0=ev.target;if(!t0||!t0.closest)return;const st=t0.closest('.step');
+  if(st){const bs=[...st.querySelectorAll('button')],plus=bs.find(b=>b.textContent.trim()==='+'),minus=bs.find(b=>/^[−-]$/.test(b.textContent.trim()));const b=ev.deltaY<0?plus:minus;if(b){ev.preventDefault();b.click()}return}
+  const i=t0.closest('input');if(!i||i!==document.activeElement||i.type==='date'||i.type==='month'||!(i.inputMode==='decimal'||i.inputMode==='numeric'||i.type==='number'||i.classList.contains('num')))return;
+  ev.preventDefault();const v=num(i.value)||0,nv=Math.max(0,Math.round((v+(ev.deltaY<0?1:-1))*1000)/1000);i.value=String(nv);i.dispatchEvent(new Event('input',{bubbles:true}));i.dispatchEvent(new Event('change',{bubbles:true}))},{passive:false});

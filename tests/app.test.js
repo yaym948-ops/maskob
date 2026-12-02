@@ -284,7 +284,7 @@ test('finance department: expenses, supplier invoice paid by voucher, monthly su
   await d.signIn('6060');
   assert.equal(w.eval('S.role'), 'finance');
   const tabs = [...w.document.querySelectorAll('#tabsIn [data-act="tab"]')].map((b) => b.dataset.k);
-  assert.deepEqual(tabs, ['fsum', 'expenses', 'apps', 'payroll', 'vouchers', 'assets', 'cash', 'close', 'comply', 'custodyAll', 'ledger', 'audit', 'deptUsers', 'supinv', 'suppliers', 'supst', 'costs', 'poMatch', 'mcounts', 'purReq', 'advances', 'pnl', 'salesAll', 'menuEng', 'warn', 'reports', 'ckCost', 'brProfit', 'guide', 'ws', 'itemsCost', 'archive', 'mail']);
+  assert.deepEqual(tabs, ['fsum', 'expenses', 'apps', 'payroll', 'vouchers', 'assets', 'cash', 'close', 'comply', 'custodyAll', 'ledger', 'audit', 'deptUsers', 'supinv', 'suppliers', 'supst', 'costs', 'poMatch', 'mcounts', 'purReq', 'advances', 'pnl', 'salesAll', 'menuEng', 'warn', 'reports', 'ckCost', 'brProfit', 'itemsCost', 'archive', 'mail']);
   // money, purchases and reports each sit in one group of the side menu, closed until opened
   assert.deepEqual([...w.document.querySelectorAll('#tabsIn [data-act="navGrp"]')].map((b) => b.dataset.g), ['money', 'buy', 'rep']);
   const sub = () => w.document.querySelector('#tabsIn [data-act="navGrp"][data-g="rep"]').nextElementSibling;
@@ -1029,7 +1029,7 @@ test('book features: indicators, item cost and menu engineering, stock value, pu
   w.eval('MEMSET')('bstock', {}); w.eval('MEMSET')('bmoves', []);
   await d.signIn('9191');
   d.setVal('ownerBranch', 'branch:' + b); await sleep(200);
-  d.click('[data-act="tab"][data-k="orders"]'); d.click('[data-act="poNew"]'); await sleep(20);
+  d.click('[data-act="tab"][data-k="orders"]'); assert.ok(!w.document.querySelector('[data-act="poNew"]'), 'branches raise no purchase orders'); w.eval('A.poNew()'); await sleep(20);
   d.setVal('po-sup', 'SP1'); Object.assign(S.poDraft.lines[0], { item: milk, qty: '10', price: '20' });
   d.click('[data-act="poSend"]'); await sleep(300);
   let p = w.eval('S.pos')[0];
@@ -1331,17 +1331,8 @@ test('morning board, device alerts baseline, menu hiding, guide and trial checkl
   assert.ok(w.document.querySelector('.mg-card'), 'morning board on the general manager dashboard');
   const M = w.eval('morningData()');
   assert.equal(M.rows.length, w.eval('S.branches').length);
-  // the guide lists this role's pages and keeps trial ticks
-  d.click('[data-act="tab"][data-k="guide"]');
-  assert.ok(w.document.querySelectorAll('.oc[data-act="tab"]').length >= 1);
-  d.click('[data-act="gdTab"][data-k="trial"]');
-  const cb = w.document.querySelector('[data-trial]'); cb.checked = true; cb.dispatchEvent(new w.Event('change', { bubbles: true }));
-  assert.equal(w.eval('trialState()')['dash0'].ok, true);
-  // hide a page, then it leaves the menu
-  d.click('[data-act="gdTab"][data-k="menu"]'); d.click('[data-act="gdHide"][data-k="mail"]');
-  assert.ok(!w.document.querySelector('#tabsIn [data-k="mail"]'), 'hidden page gone');
-  d.click('[data-act="gdHide"][data-k="mail"]');
-  assert.ok(w.document.querySelector('#tabsIn [data-k="mail"]'));
+  // the user guide was removed from every department
+  assert.ok(!w.eval('tabsFor()').some((x) => x.k === 'guide'));
   // operations grouping
   d.setVal('ownerView', 'manager'); await sleep(200);
   assert.ok(w.document.querySelector('#tabsIn [data-act="navGrp"][data-g="fol"]'), 'follow-up group');
@@ -1370,7 +1361,7 @@ test('batch 1: renamed labels, account page/branch limits, new expense type, sig
   assert.deepEqual([...w.document.querySelectorAll('#tabsIn [data-act="tab"]')].length >= 0, true);
   const keys = w.eval('tabsFor()').map((x) => x.k);
   S.realRole = null; const limited = w.eval('tabsFor()').map((x) => x.k); S.realRole = 'owner';
-  assert.equal(limited.sort().join(), 'expenses,guide', 'only the allowed pages (and the guide)');
+  assert.equal(limited.sort().join(), 'expenses', 'only the allowed pages');
   assert.ok(keys.length > 2, 'the general manager is never limited');
   w.eval('aclSet')({ pages: [], branches: [] });
   // a signed form keeps the drawn signatures
@@ -1599,17 +1590,9 @@ test('batch 7: content plan on the calendar, campaign effect, shared workspace t
   assert.equal(c.cpr, 25, '500 for 20,000 reach'); assert.equal(c.cpo, 10);
   d.click('[data-act="tab"][data-k="mktStats"]');
   assert.ok(w.document.querySelector('#main').textContent.includes('إطلاق مشروب الشتاء'));
-  // a branch sends a task to finance; finance moves it and comments
+  // the shared workspace was removed
   d.setVal('ownerBranch', 'branch:' + b); await sleep(250);
-  d.click('[data-act="tab"][data-k="ws"]'); d.click('[data-act="wsNew"][data-k="task"]'); await sleep(20);
-  d.setVal('hr-title', 'فاتورة الكهرباء'); d.setVal('hr-to', 'finance'); d.click('[data-act="wsSave"]'); await sleep(300);
-  d.setVal('ownerView', 'finance'); await sleep(250);
-  assert.equal(w.eval('wsBadge()').b, 1, 'finance sees the task in the bell');
-  d.click('[data-act="tab"][data-k="ws"]'); d.click('[data-act="wsOpen"]'); await sleep(20);
-  d.click('[data-act="wsMove"][data-k="done"]'); await sleep(200);
-  w.eval('S').wsCm = 'تم السداد'; d.click('[data-act="wsComment"]'); await sleep(200);
-  const x = w.eval('MEM')('ws')[0];
-  assert.equal(x.status, 'done'); assert.equal(x.comments.length, 1);
+  assert.ok(!w.eval('tabsFor()').some((x) => x.k === 'ws'));
   d.setVal('ownerView', 'dash'); await sleep(200);
 });
 
@@ -1985,7 +1968,7 @@ test('settings tabs per department with sub-users and a lead; department lead ad
   await d.signIn('2468'); await sleep(200);
   d.click('[data-act="tab"][data-k="branches"]');
   assert.ok(!w.document.querySelector('[data-act="setTab"][data-k="wa"]'), 'WhatsApp is inside the company tab');
-  d.click('[data-act="setTab"][data-k="company"]'); assert.ok(w.document.getElementById('waPhone') || w.document.body.textContent.includes('WhatsApp') || w.document.body.textContent.includes('واتساب'));
+  d.click('[data-act="setTab"][data-k="company"]'); assert.ok(!w.document.getElementById('waPhone'), 'no WhatsApp notices');
   d.click('[data-act="setTab"][data-k="codes"]');
   d.click('[data-act="tab"][data-k="users"]');
   assert.ok(w.document.querySelector('[data-act="usTab"][data-k="finance"]'), 'a tab per department on the users page');
@@ -2076,5 +2059,21 @@ test('branch orders from the central kitchen from the new order page (no return)
   assert.ok(w.document.querySelector('[data-act="ckOpen"][data-k="prod"][data-id="new"]'), 'operations adds kitchen products');
   for (const v of ['manager', 'finance', 'hr', 'marketing', 'central', 'warehouse']) { d.setVal('ownerView', v); await sleep(120);
     for (const x of w.eval('tabsFor()')) assert.ok(w.eval('NAV_ICON')[x.k] || x.k === 'mhome', 'icon for ' + v + '/' + x.k); }
+  d.setVal('ownerView', 'dash'); await sleep(200);
+});
+
+test('attendance in the work schedule, receiving inside my orders, operations called التشغيل, quantities by the wheel', async () => {
+  const d = driver(w), b = w.eval('S.branches')[0];
+  await d.signIn('9191'); d.setVal('ownerBranch', 'branch:' + b); await sleep(250);
+  const ks = w.eval('tabsFor()').map((x) => x.k);
+  assert.ok(!ks.includes('tasks') && !ks.includes('attend') && ks.includes('orders'));
+  d.click('[data-act="tab"][data-k="orders"]'); d.click('[data-act="ordSub"][data-k="recv"]');
+  assert.ok(w.document.body.textContent.includes(w.eval('t')('tab_tasks')), 'receiving inside my orders');
+  d.click('[data-act="tab"][data-k="lr"]'); assert.ok(w.document.querySelector('[data-act="shSub"][data-k="att"]'), 'attendance in the schedule');
+  assert.equal(w.eval('roleL')('manager'), 'التشغيل');
+  d.click('[data-act="tab"][data-k="new"]'); const it = w.eval('ITEMS')[0].id;
+  const inp = w.document.getElementById('d-' + it), before = +(w.eval('S.draft').lines[it] || 0);
+  inp.closest('.step').dispatchEvent(new w.WheelEvent('wheel', { deltaY: -100, bubbles: true, cancelable: true })); await sleep(20);
+  assert.ok(+(w.eval('S.draft').lines[it] || 0) > before, 'wheel up raises the quantity');
   d.setVal('ownerView', 'dash'); await sleep(200);
 });

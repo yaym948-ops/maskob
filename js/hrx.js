@@ -139,4 +139,4 @@ function atStart(u,onErr){const r=S.role;if(!['hr','manager','branch'].includes(
   u.push(q.onSnapshot(s=>{S.att=s.docs.map(d=>Object.assign({},d.data(),{id:d.id}));render()},onErr));
   if(r==='hr')u.push(db.collection('shifts').onSnapshot(s=>{S.shifts=s.docs.map(d=>Object.assign({},d.data(),{id:d.id}));render()},onErr))}
 
-EXT.tabs.push({k:'attend',l:'tab_attend',roles:['hr','manager','branch'],view:attendView});
+EXT.tabs.push({k:'attend',l:'tab_attend',roles:['hr'],view:attendView});

@@ -1159,3 +1159,11 @@ input[type=date],input[type=month],input[type=time]{direction:ltr;text-align:sta
 .dt-wrap.has input::-webkit-datetime-edit{color:transparent}
 .dt-ov{position:absolute;inset-block:0;inset-inline-start:12px;inset-inline-end:36px;display:flex;align-items:center;pointer-events:none;font-variant-numeric:tabular-nums;color:var(--fg);white-space:nowrap;overflow:hidden;direction:rtl}
 .dt-wrap:not(.has) .dt-ov{display:none}
+
+.scene .langsel,.scene .who button.ow-btn{background:transparent !important;border:0 !important}
+.scene .langsel:hover,.scene .who button.ow-btn:hover{background:rgba(255,255,255,.12) !important}
+html,body{cursor:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='18' height='18'><circle cx='9' cy='9' r='6' fill='%23ef8a22' stroke='white' stroke-width='2'/></svg>") 9 9,auto}
+a,button,[data-act],select,label,summary,.chip,.oc,.tab{cursor:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='24' height='24'><circle cx='12' cy='12' r='8' fill='%23ef8a22' fill-opacity='.9' stroke='white' stroke-width='2'/></svg>") 12 12,pointer}
+input,textarea,[contenteditable]{cursor:text}
+input[type=checkbox],input[type=radio],input[type=date],input[type=month],input[type=file]{cursor:pointer}
+canvas.sig-pad{cursor:crosshair}

@@ -122,7 +122,7 @@ function mkStart(u,onErr){const r=S.role,list=(q,key)=>u.push(q.onSnapshot(s=>{S
 const wsBadge=()=>{const me=wsMe(),n=(S.ws||[]).filter(w=>w.kind==='task'&&w.status!=='done'&&w.to===me).length;return n?{b:n,late:(S.ws||[]).some(w=>w.kind==='task'&&w.status!=='done'&&w.to===me&&isDay(w.due)&&w.due<dayKey(Date.now()))}:0};
 EXT.tabs.push({k:'content',l:'tab_content',roles:['marketing'],view:contentView},
   {k:'mktStats',l:'tab_mktStats',roles:['marketing'],view:mktView},
-  {k:'ws',l:'tab_ws',roles:WS_ROLES,view:wsView,badge:wsBadge});
+  {k:'ws',l:'tab_ws',roles:[],view:wsView,badge:wsBadge});   // the shared workspace was removed (2026-12)
 EXT.sheets.push(()=>S.ctOpen?ctSheet():'',()=>S.wsOpen?wsSheet():'');
 EXT.close.push(()=>{S.ctOpen=null;S.wsOpen=null});
 
