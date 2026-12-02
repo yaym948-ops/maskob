@@ -828,7 +828,7 @@ test('stock: operations sets units, a made item and a recipe; the branch receive
   d.setVal('ownerView', 'dash'); await sleep(200);
 });
 
-test('products menu: operations adds a product with add-ons; the branch sees it and only marks it unavailable with a reason', async () => {
+test('products menu: operations adds a product with add-ons; no availability lists in branches or operations', async () => {
   const d = driver(w), S = w.eval('S');
   w.eval('MEMSET')('products', []); w.eval('MEMSET')('menuCats', {}); w.eval('MEMSET')('menuOff', {});
   await d.signIn('9191');
@@ -841,21 +841,11 @@ test('products menu: operations adds a product with add-ons; the branch sees it 
   d.click('[data-act="pdSave"]'); await sleep(200);
   const p = w.eval('S.products')[0];
   assert.equal(p.price, 16); assert.equal(JSON.stringify(p.addons), JSON.stringify([{ name: 'شوت إضافي', price: 3 }, { name: 'قرفة', price: 0 }]), 'empty add-on price is 0');
+  const tabs = () => w.eval('tabsFor()').map((x) => x.k);
+  assert.ok(!tabs().includes('menuOff'), 'no availability list in operations');
   d.setVal('ownerBranch', 'branch:القطيف'); await sleep(200);
-  d.click('[data-act="tab"][data-k="menu"]');
-  assert.ok(w.document.querySelector('.mn-card'), 'menu card shown');
-  assert.ok(!w.document.querySelector('[data-act="pdOpen"]'), 'branch cannot edit');
-  d.click('[data-act="mnOffOpen"]'); await sleep(20);
-  d.click('[data-act="mnOffSave"]'); await sleep(50);
-  assert.equal(Object.keys(w.eval('menuOffOf')('القطيف')).length, 0, 'reason required');
-  d.click('[data-act="mnReasonPick"][data-k="mn_r1"]'); d.click('[data-act="mnOffSave"]'); await sleep(200);
-  assert.ok(w.eval('menuOffOf')('القطيف')[p.id], 'marked unavailable');
-  d.setVal('ownerView', 'manager'); await sleep(200);
-  assert.equal(w.eval('menuOffAll()').length, 1, 'operations sees it');
-  assert.ok(w.eval('bellItems()').some((x) => x.k === 'menuOff'), 'the bell counts it');
-  d.setVal('ownerBranch', 'branch:القطيف'); await sleep(200);
-  d.click('[data-act="tab"][data-k="menu"]'); d.click('[data-act="mnOn"]'); await sleep(200);
-  assert.equal(Object.keys(w.eval('menuOffOf')('القطيف')).length, 0, 'available again');
+  assert.ok(!tabs().includes('menu'), 'no menu list in the branch');
+  assert.equal(Object.keys(w.eval('menuOffOf')('القطيف')).length, 0, 'every product available');
   d.setVal('ownerView', 'dash'); await sleep(200);
 });
 
@@ -1859,5 +1849,39 @@ test('GOSI by nationality and the 2024 law; end-of-service provision; employee s
   d.click('[data-act="tab"][data-k="reviews"]'); w.eval('A.ssOpen')({ dataset: { k: 'rev', id: 'E-SS' } });
   w.eval('S').rvDraft = { scores: { service: 5, quality: 4, hygiene: 4, team: 5, speed: 2 }, note: '' }; w.eval('A.rvSave()'); await sleep(200);
   const rv = w.eval('MEM')('reviews').find((r) => r.emp === 'E-SS'); assert.ok(rv && rv.avg > 0 && rv.mk === mk, 'review saved');
+  d.setVal('ownerView', 'dash'); await sleep(200);
+});
+
+test('expense type set by finance for branch custody invoices; no payment methods page; warehouse log in the schedule; marketing indicators; quick bar; employee files in the operations archive', async () => {
+  const d = driver(w), b = w.eval('S.branches')[0], today = w.eval('dayKey(Date.now())');
+  const cat = w.eval('EXP_CATS').find((c) => c !== 'other');
+  w.eval('MEMSET')('bcash', [{ id: 'BC-T1', branch: b, kind: 'pay', amount: 50, day: today, payee: 'محل', cat: '', status: 'pending', at: new Date().toISOString() }]);
+  await d.signIn('9191'); d.setVal('ownerBranch', 'branch:' + b); await sleep(250);
+  w.eval('A.bcNew')({ dataset: { k: 'pay' } }); await sleep(20);
+  assert.ok(!w.document.getElementById('hr-cat'), 'the branch picks no expense type');
+  d.click('[data-act="close"]');
+  d.setVal('ownerView', 'finance'); await sleep(250);
+  w.eval('S').bcOpen = 'BC-T1'; w.eval('render()');
+  assert.ok(w.document.getElementById('bcCat'), 'finance picks the type');
+  w.eval('S').bcCat = { 'BC-T1': cat }; d.click('[data-act="bcDecide"][data-k="approved"]'); await sleep(300);
+  assert.ok(w.eval('MEM')('expenses').some((e) => e.place === b && e.cat === cat && +e.amount === 50), 'expense under the type finance chose');
+  d.setVal('ownerView', 'admin'); await sleep(200);
+  assert.ok(!w.eval('tabsFor()').some((x) => x.k === 'payMethods'), 'no payment methods page');
+  d.setVal('ownerView', 'warehouse'); await sleep(200);
+  assert.ok(!w.eval('tabsFor()').some((x) => x.k === 'done'), 'log is inside the schedule');
+  d.click('[data-act="tab"][data-k="sched"]'); d.click('[data-act="whSub"][data-k="log"]');
+  assert.equal(w.eval('S.whSub'), 'log');
+  d.setVal('ownerView', 'marketing'); await sleep(200);
+  assert.equal(w.eval('tabsFor()')[0].k, 'mkKpi', 'indicators first for marketing');
+  d.click('[data-act="tab"][data-k="mkKpi"]'); assert.ok(w.document.body.textContent.includes(w.eval('t')('mk_sales')));
+  // quick bar: pages opened twice show on top, and a page can be pinned
+  d.setVal('ownerView', 'manager'); await sleep(200);
+  for (let i = 0; i < 2; i++) { d.click('[data-act="tab"][data-k="all"]'); d.click('[data-act="tab"][data-k="archive"]'); }
+  assert.ok(w.document.querySelector('.qb [data-k="archive"]'), 'most used on top');
+  d.click('[data-act="qbPin"]'); assert.ok(w.eval('qbGet()').p.includes('archive'), 'pinned');
+  // employee files from the archive
+  d.click('[data-act="arcEmp"][data-k="1"]');
+  assert.ok(w.document.getElementById('arcEmpQ'), 'employee files list');
+  d.click('[data-act="arcEmp"][data-k=""]');
   d.setVal('ownerView', 'dash'); await sleep(200);
 });

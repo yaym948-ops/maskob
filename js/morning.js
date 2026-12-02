@@ -13,7 +13,6 @@ function morningData(){const today=dayKey(Date.now()),y=addDays(today,-1);
   add((S.pm||[]).filter(x=>typeof pmState==='function'&&['out','soon'].includes(pmState(x))).length,'mg_pm',['manager','maintAll']);
   add((S.maint||[]).filter(m=>m.urgent&&m.status!=='done').length,'mg_maint',['manager','maintAll'],true);
   add((S.visits||[]).filter(v=>v.status==='planned'&&v.date<=today).length,'mg_visits',['manager','visits']);
-  add(typeof menuOffAll==='function'?menuOffAll().length:0,'mg_off',['manager','menuOff']);
   add(typeof stockLow==='function'?stockLow().length:0,'mg_stock',['warehouse','stock']);
   return{y,rows,items}}
 function morningCard(){const M=morningData(),total=M.rows.reduce((s0,r)=>s0+(r.y||0),0);

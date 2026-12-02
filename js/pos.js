@@ -216,7 +216,7 @@ document.addEventListener('input',ev=>{const el=ev.target,k=el.dataset&&el.datas
 setInterval(()=>{if(S.role==='kitchen'&&S.tab==='kds'&&!document.querySelector('.sheet'))render()},30000);
 
 /* ---------- menus, sheets ---------- */
-EXT.tabs.push({k:'payMethods',l:'tab_payMethods',roles:['admin'],view:payMethodsView},
+EXT.tabs.push({k:'payMethods',l:'tab_payMethods',roles:['admin'],view:payMethodsView,when:()=>false},
   {k:'pos',l:'tab_pos',roles:['cashier'],view:posView},{k:'posOrders',l:'tab_posOrders',roles:['cashier'],view:posOrdersView},{k:'posShift',l:'tab_posShift',roles:['cashier'],view:posShiftView},
   {k:'kds',l:'tab_kds',roles:['kitchen'],view:kdsView,badge:()=>({b:(S.posOrders||[]).filter(o=>o.status==='new').length})},
   {k:'ods',l:'tab_ods',roles:['display'],view:odsView,badge:()=>({b:(S.posOrders||[]).filter(o=>o.status==='ready').length})});

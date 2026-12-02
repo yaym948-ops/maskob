@@ -44,7 +44,7 @@ function custodyAllView(){const L=[...(S.bcash||[])].sort((a,c)=>String(c.at).lo
 function bcSheet(){const isNew=!!S.bcNew,x=isNew?null:(S.bcash||[]).find(y=>y.id===S.bcOpen);if(!isNew&&!x)return'';
   if(isNew){const d=S.bcDraft||{},k=d.kind;
     const body=`<div class="sl-grid hr-grid">${hrIn('amount',t('vc_amount')+' ('+t('sar')+')','number')}${hrIn('day',t('sl_day'),'date')}
-      ${k==='handover'?hrIn('to',t('bc_to')):k==='transfer'?hrIn('ref',t('bc_ref'),'text','dir="ltr"'):hrIn('payee',t('bc_payee'))+(typeof expCatSelect==='function'?expCatSelect(d.cat):'')}</div>
+      ${k==='handover'?hrIn('to',t('bc_to')):k==='transfer'?hrIn('ref',t('bc_ref'),'text','dir="ltr"'):hrIn('payee',t('bc_payee'))}</div>
       <label style="display:block;margin-top:8px"><span class="hint">${t('pm_note')}</span><input class="field" id="hr-note" data-in="hrF" data-f="note" dir="auto" value="${esc(d.note||'')}"></label>
       <p class="hint">${esc(t('bc_newHint_'+k,{a:sar2(bcBal(S.branch).avail)}))}</p>${typeof phBlock==='function'?phBlock('bcash',null,{title:k==='pay'?'bc_invoice':'bc_proof',required:k==='pay'||k==='transfer'?'bc_photoNeed':'',branch:S.branch}):''}`;
     return hrSheetWrap(t('bc_k_'+k),body,`<span class="spacer"></span><button class="btn btn-sun" data-act="bcSend" ${S.busy?'disabled':''}>${t('bc_send')}</button>`)}
@@ -52,7 +52,7 @@ function bcSheet(){const isNew=!!S.bcNew,x=isNew?null:(S.bcash||[]).find(y=>y.id
   const body=`<div class="box"><div><b>${esc(t('bc_k_'+x.kind))}</b> · ${esc(x.branch)} · <b class="num">${esc(sar2(x.amount))}</b> ${t('sar')}</div><div class="hint">${esc(x.day?dateLabel(x.day):'')}${x.by?' · '+esc(x.by):''}${x.note?' · '+esc(x.note):''}${x.payee?' · '+esc(x.payee):''}${x.to?' · '+esc(x.to):''}${x.ref?' · '+esc(x.ref):''}</div>
     ${x.decidedAt?`<div class="hint">${esc(t('bc_decided',{b:x.decidedBy||'',d:when(x.decidedAt)}))}${x.decNote?' · '+esc(x.decNote):''}</div>`:''}</div>
     ${typeof phBlock==='function'&&x.photos?phBlock('bcash',x.id,{readOnly:true,title:x.kind==='pay'?'bc_invoice':'bc_proof',branch:x.branch}):''}
-    ${fin?`<input class="field" id="bcDec" data-in="bcDec" dir="auto" placeholder="${esc(t('bc_decNote'))}" value="${esc(S.bcDec||'')}" style="margin-top:8px">${x.kind==='pay'?`<p class="hint">${esc(t('bc_payHint'))}</p>`:''}`:''}`;
+    ${fin&&x.kind==='pay'&&typeof expCatSelect==='function'?`<div style="margin-top:8px">${expCatSelect((S.bcCat||{})[x.id]||x.cat||'other').replace('id="hr-cat" data-in="hrF" data-f="cat"','id="bcCat" data-in="bcCat" data-k="'+esc(x.id)+'"')}</div>`:''}${fin?`<input class="field" id="bcDec" data-in="bcDec" dir="auto" placeholder="${esc(t('bc_decNote'))}" value="${esc(S.bcDec||'')}" style="margin-top:8px">${x.kind==='pay'?`<p class="hint">${esc(t('bc_payHint'))}</p>`:''}`:''}`;
   return hrSheetWrap(t('bc_k_'+x.kind),body,fin?`<button class="btn btn-bad" data-act="bcDecide" data-k="rejected">${t('xf_reject')}</button><span class="spacer"></span><button class="btn btn-sun" data-act="bcDecide" data-k="approved" ${S.busy?'disabled':''}>${t('lv_approve')}</button>`:'')}
 
 /* ---------- branch logs ---------- */
@@ -152,7 +152,7 @@ Object.assign(A,{
   bcDecide(el){const x=(S.bcash||[]).find(y=>y.id===S.bcOpen);if(!x)return;const st=el.dataset.k,tm=nowIso(),by=S.userName||roleL(S.realRole||S.role);
     guard(async()=>{const f={status:st,decidedAt:tm,decidedBy:by,decNote:String(S.bcDec||'').trim()};
       /* an approved invoice paid from custody: an expense of the branch, and its photo in the finance archive */
-      if(st==='approved'&&x.kind==='pay'){const eid=hrId('X');await X.put('expenses',eid,{date:x.day,place:x.branch,cat:x.cat||'other',amount:x.amount,vat:0,payee:x.payee,method:'cash',ref:'',note:t('bc_expNote',{b:x.branch})+(x.note?' — '+x.note:''),terms:'cash',createdAt:tm,updatedAt:tm});f.expense=eid;
+      if(st==='approved'&&x.kind==='pay'){const eid=hrId('X'),cat=(S.bcCat||{})[x.id]||x.cat||'other';f.cat=cat;await X.put('expenses',eid,{date:x.day,place:x.branch,cat,amount:x.amount,vat:0,payee:x.payee,method:'cash',ref:'',note:t('bc_expNote',{b:x.branch})+(x.note?' — '+x.note:''),terms:'cash',createdAt:tm,updatedAt:tm});f.expense=eid;
         try{const P=typeof PH_STORE!=='undefined'?await PH_STORE.list('bcash',x.id):[];for(const p of P)await ARC.add({dept:'fin',sec:'invoices',title:t('bc_arcTitle',{p:x.payee,b:x.branch}),ref:'',branch:x.branch,expiry:'',note:sar2(x.amount)+' '+t('sar'),name:'invoice.jpg',type:'image/jpeg',size:p.data.length,by},p.data)}catch(e){}}
       if(S.fb)await db.doc('bcash/'+x.id).update(f);else{MEMSET('bcash',MEM('bcash').map(y=>y.id===x.id?Object.assign({},y,f):y));bcLoadDemo()}S.bcOpen=null},()=>t(st==='approved'?'fm_approved':'lr_rejected'))},
   blTab(el){S.blTab=el.dataset.k;render()},blTab2(el){S.blTab2=el.dataset.k;render()},
@@ -216,3 +216,6 @@ EXT.tabs.push({k:'custody2',l:'tab_custody2',roles:['branch'],view:bcCustodyView
   {k:'branchCfg',l:'tab_branchCfg',roles:['admin'],view:branchCfgView});
 EXT.sheets.push(()=>S.bcNew||S.bcOpen?bcSheet():'',()=>S.openExX?excuseSheet():'');
 EXT.close.push(()=>{S.bcNew=false;S.bcOpen=null;S.openExX=null});
+
+/* finance's expense type for an invoice paid from a branch's custody */
+document.addEventListener('change',ev=>{const el=ev.target;if(el&&el.dataset&&el.dataset.in==='bcCat')(S.bcCat||(S.bcCat={}))[el.dataset.k]=el.value});

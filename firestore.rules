@@ -196,11 +196,14 @@ service cloud.firestore {
       allow read: if isRole('hr') || isRole('finance');   // finance reads salaries for payroll
       allow write: if isRole('hr');
       // attachments: file details + the file itself split into pieces
+      // operations sees and adds employee files from its archive; deleting stays with HR
       match /files/{f} {
         allow read, write: if isRole('hr');
+        allow read, create: if isMgr();
         match /parts/{p} {
           allow read, delete: if isRole('hr');
-          allow create, update: if isRole('hr') && request.resource.data.data is string && request.resource.data.data.size() < 900000;
+          allow read: if isMgr();
+          allow create, update: if (isRole('hr') || isMgr()) && request.resource.data.data is string && request.resource.data.data.size() < 900000;
         }
       }
     }

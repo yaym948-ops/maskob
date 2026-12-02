@@ -46,3 +46,27 @@ function homeCards(){let L;try{L=tabsFor()}catch(e){return''}if(!L.length||S.tab
 /* the first-time admin code box also shows on the indicators page, now operations' first page */
 {const _kv=kpiView;kpiView=function(){return(typeof adminBootBox==='function'?adminBootBox():'')+_kv()};
   EXT.tabs.forEach(x=>{if(x.k==='kpi')x.view=()=>kpiView()})}
+
+/* ---------- quick bar: the most used pages on this device (pinned first), on top of every page ---------- */
+const QB_N=6,qbKey=()=>'mk.qb.'+(S.realRole||'u')+'.'+S.role,qbGet=()=>{const q=LS.get(qbKey(),null);return q&&q.c?q:{c:{},p:[]}};
+function qbBar(){if(!S.role||['cashier','kitchen','display','dash'].includes(S.role))return'';let L;try{L=tabsFor()}catch(e){return''}if(!L||L.length<6)return'';
+  const q=qbGet(),has=k=>L.find(x=>x.k===k),pins=q.p.filter(has),top=Object.entries(q.c).filter(([k,n])=>has(k)&&!pins.includes(k)&&n>=2).sort((a,b)=>b[1]-a[1]).map(x=>x[0]);
+  const ks=[...pins,...top].slice(0,QB_N),pinned=q.p.includes(S.tab);if(!ks.length&&!has(S.tab))return'';
+  return`<div class="qb" role="navigation" aria-label="${esc(t('qb_title'))}">${ks.map(k=>{const x=has(k);return`<button class="qb-btn${k===S.tab?' on':''}" data-act="tab" data-k="${esc(k)}" title="${esc(x.l)}"><span class="tab-ico">${navIcon(k)}</span><span class="qb-l">${esc(x.l)}</span>${+x.b?`<span class="badge num">${+x.b}</span>`:''}</button>`}).join('')}
+    ${has(S.tab)?`<button class="qb-pin${pinned?' on':''}" data-act="qbPin" title="${esc(t(pinned?'qb_unpin':'qb_pin'))}" aria-label="${esc(t(pinned?'qb_unpin':'qb_pin'))}">${pinned?'★':'☆'}</button>`:''}</div>`}
+{const _tab=A.tab;A.tab=function(el){try{const k=el.dataset.k,q=qbGet();q.c[k]=(q.c[k]||0)+1;LS.set(qbKey(),q)}catch(e){}return _tab.call(this,el)}}
+A.qbPin=function(){const q=qbGet(),k=S.tab;if(!k)return;q.p=q.p.includes(k)?q.p.filter(x=>x!==k):[...q.p,k].slice(-QB_N);LS.set(qbKey(),q);toast(t(q.p.includes(k)?'qb_pinned':'qb_unpinned'));render()};
+{const _v=view;view=function(){return qbBar()+_v()}}
+
+/* ---------- employee files in the operations archive (view and add; HR keeps deleting) ---------- */
+function arcEmpView(){const q=String(S.arcEmpQ||'').trim().toLowerCase(),P=(S.staff||[]).filter(x=>x.fromHR&&x.active!==false&&(!q||String(x.name).toLowerCase().includes(q)||String(x.no||'').includes(q))).sort((a,c)=>String(a.branch).localeCompare(String(c.branch),'ar')||String(a.name).localeCompare(String(c.name),'ar'));
+  return`<input class="field" id="arcEmpQ" placeholder="${esc(t('ae_search'))}" value="${esc(S.arcEmpQ||'')}" style="margin-bottom:8px">
+  <div class="list">${P.length?P.map(x=>`<button class="oc" data-act="arcEmpOpen" data-id="${esc(x.emp||String(x.id).replace(/^emp_/,''))}" data-n="${esc(x.name)}"><span style="flex:1;min-width:0"><span class="t">${esc(x.name)}</span><span class="s">${esc(x.branch||'')}${x.job?' · '+esc(x.job):''}</span></span></button>`).join(''):`<div class="empty">${esc(t('ae_none'))}</div>`}</div>`}
+if(typeof archiveView==='function'){const _av=archiveView;archiveView=function(){if(S.role!=='manager')return _av();const e=!!S.arcEmp;
+  return`<div class="filters" style="margin-bottom:6px"><button class="chip" aria-pressed="${!e}" data-act="arcEmp" data-k="">${esc(t('tab_archive'))}</button><button class="chip" aria-pressed="${e}" data-act="arcEmp" data-k="1">${esc(t('ae_title'))}</button></div>`+(e?`<h2>${t('ae_title')}</h2><p class="hint">${esc(t('ae_hint'))}</p>`+arcEmpView():_av())}}
+A.arcEmp=el=>{S.arcEmp=!!el.dataset.k;render()};
+A.arcEmpOpen=el=>{S.arcEmpOpen={id:el.dataset.id,name:el.dataset.n};S.openEmp=el.dataset.id;if(typeof efLoad==='function')efLoad(el.dataset.id);render()};
+EXT.sheets.unshift(()=>S.arcEmpOpen&&S.role==='manager'&&typeof empFilesSection==='function'?hrSheetWrap(S.arcEmpOpen.name,empFilesSection(S.arcEmpOpen.id).replace(/<button class="btn btn-ghost rp-btn ef-del"[^>]*>[^<]*<\/button>/g,''),''):'');
+EXT.close.push(()=>{if(S.arcEmpOpen){S.arcEmpOpen=null;S.openEmp=null}});
+document.addEventListener('input',ev=>{const el=ev.target;if(el&&el.id==='arcEmpQ'){S.arcEmpQ=el.value;clearTimeout(S._aeT);S._aeT=setTimeout(()=>{render();const f=document.getElementById('arcEmpQ');if(f){f.focus();f.setSelectionRange(f.value.length,f.value.length)}},250)}});
+A.whSub=el=>{S.whSub=el.dataset.k;render()};

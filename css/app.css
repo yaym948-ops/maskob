@@ -609,6 +609,11 @@ span.sh-c{cursor:default}
 .sidenav .tab:hover{background:var(--soft);color:var(--navy)}
 .sidenav .tab[aria-selected="true"]{background:var(--lav-soft);color:var(--navy);font-weight:700;border-inline-start-color:var(--sun)}
 .sidenav .tab[aria-selected="true"]::after{display:none}
+.qb{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin:0 0 12px;padding:6px;border:1px solid var(--line,#e3e3e3);border-radius:12px;background:var(--card,#fff)}
+.qb-btn{display:inline-flex;align-items:center;gap:6px;padding:6px 10px;border:1px solid transparent;border-radius:10px;background:transparent;cursor:pointer;font:inherit;color:inherit;max-width:180px}
+.qb-btn:hover{background:rgba(0,0,0,.04)}.qb-btn.on{border-color:var(--navy,#0b2545);font-weight:700}
+.qb-l{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:.9em}.qb-pin{margin-inline-start:auto;border:0;background:transparent;font-size:1.2em;cursor:pointer;color:var(--muted,#888)}.qb-pin.on{color:#d4a017}
+@media (max-width:640px){.qb-l{display:none}.qb-btn{padding:6px 8px}}
 .tab-ico{display:inline-flex;flex:none;width:20px;height:20px;color:var(--muted)}.tab-ico svg{width:100%;height:100%}
 .sidenav .tab[aria-selected="true"] .tab-ico{color:var(--sun-ink)}
 .tab-l{flex:1;min-width:0}

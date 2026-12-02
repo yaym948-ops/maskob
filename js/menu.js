@@ -5,7 +5,7 @@
    config/menuCats: {cats:[name]}
    menuOff/{branch}:{items:{productId:{reason, at, by}}} */
 const menuCats=()=>((S.menuCats||{}).cats)||[];
-const menuOffOf=b=>((S.menuOff||{})[b])||{};
+const menuOffOf=b=>({});   // availability by branch was removed: every product is available
 const menuOffAll=()=>Object.keys(S.menuOff||{}).filter(b=>S.branches.includes(b)).flatMap(b=>Object.keys(menuOffOf(b)).filter(pid=>(S.products||[]).some(p=>p.id===pid)).map(pid=>Object.assign({branch:b,pid},menuOffOf(b)[pid])));
 const menuPrice=n=>`${esc(sar2(+n||0))} ${esc(t('sar'))}`;
 function menuSorted(){const cats=menuCats();

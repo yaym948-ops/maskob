@@ -125,3 +125,20 @@ EXT.tabs.push({k:'content',l:'tab_content',roles:['marketing'],view:contentView}
   {k:'ws',l:'tab_ws',roles:WS_ROLES,view:wsView,badge:wsBadge});
 EXT.sheets.push(()=>S.ctOpen?ctSheet():'',()=>S.wsOpen?wsSheet():'');
 EXT.close.push(()=>{S.ctOpen=null;S.wsOpen=null});
+
+/* ---------- marketing indicators: this month so far against the same days last month, content and campaigns ---------- */
+function mkKpiView(){const today=dayKey(Date.now()),mk=today.slice(0,7),d=+today.slice(8,10),pm=monthKey(fromKey(addDays(mk+'-01',-1))),pTo=pm+'-'+String(Math.min(d,daysInMonth(pm))).padStart(2,'0');
+  const sum=(from,to)=>{const L=(S.sales||[]).filter(r=>r.date>=from&&r.date<=to),s=L.reduce((a,r)=>a+(+r.sales||0),0),i=L.reduce((a,r)=>a+(+r.invoices||0),0),ap=L.reduce((a,r)=>a+(typeof appAmt==='function'&&r.dsr&&typeof DSR_APPS!=='undefined'?DSR_APPS.reduce((x,k)=>x+appAmt(r,k),0):0),0);return{s,i,avg:i?s/i:0,app:s?ap/s*100:0}};
+  const N=sum(mk+'-01',today),P=sum(pm+'-01',pTo),ch=(a,b)=>b?Math.round((a-b)/b*1000)/10:null,tag=v=>v==null?'':` <span class="hint ${v<0?'mis':''}">(${v>0?'+':''}${v}%)</span>`;
+  const C=ctList().filter(c=>String(c.date).startsWith(mk)),pub=C.filter(c=>c.status==='published'),bud=C.reduce((a,c)=>a+(+c.budget||0),0),reach=pub.reduce((a,c)=>a+(+c.reach||0),0),ord=pub.reduce((a,c)=>a+(+c.orders||0),0);
+  const next=ctList().filter(c=>c.status!=='published'&&isDay(c.date)&&c.date>=today&&c.date<=addDays(today,7)).sort((a,c)=>String(a.date).localeCompare(String(c.date)));
+  const late=ctList().filter(c=>c.status!=='published'&&isDay(c.date)&&c.date<today).length;
+  const br={};(S.sales||[]).filter(r=>r.date>=mk+'-01'&&r.date<=today).forEach(r=>br[r.branch]=(br[r.branch]||0)+(+r.sales||0));const topB=Object.entries(br).sort((a,c)=>c[1]-a[1])[0];
+  const last=mkCampaigns().find(x=>x.lift!=null);
+  return`<h2>${t('tab_mkKpi')}</h2><p class="hint">${esc(t('mk_kpiHint',{d}))}</p>
+  <div class="stats">${kpi(t('mk_sales'),sar(N.s)+' '+t('sar')+tag(ch(N.s,P.s)))}${kpi(t('mk_inv'),sar(N.i)+tag(ch(N.i,P.i)))}${kpi(t('mk_avg'),sar2(N.avg)+' '+t('sar')+tag(ch(N.avg,P.avg)))}${kpi(t('mk_apps'),sar2(N.app)+'%')}</div>
+  <div class="stats">${kpi(t('mk_posts'),pub.length+' / '+C.length)}${kpi(t('mk_budget'),sar(bud)+' '+t('sar'))}${kpi(t('mk_reach'),sar(reach))}${kpi(t('mk_cpo'),ord&&bud?sar2(bud/ord)+' '+t('sar'):'—')}</div>
+  <div class="stats">${topB?kpi(t('mk_topB'),esc(topB[0])):''}${last?kpi(t('mk_lastLift',{n:last.c.title||''}),(last.lift>0?'+':'')+last.lift+'%'):''}${late?kpi(t('mk_late'),late,'warn'):''}</div>
+  <div class="rp-sec"><h3>${t('mk_next')}</h3>${next.length?`<div class="list">${next.map(c=>`<button class="oc" data-act="ctOpen" data-id="${esc(c.id)}"><span style="flex:1;min-width:0"><span class="t">${esc(c.title||'')}</span><span class="s">${esc(dateLabel(c.date))} ${esc(c.time||'')} · ${esc(t('ch_'+c.channel))}</span></span><span class="side"><span class="pill">${esc(t('cs_'+c.status))}</span></span></button>`).join('')}</div>`:`<p class="hint">${esc(t('mk_noNext'))}</p>`}</div>`}
+{const i=EXT.tabs.findIndex(x=>x.k==='content');EXT.tabs.splice(i<0?0:i,0,{k:'mkKpi',l:'tab_mkKpi',roles:['marketing'],view:mkKpiView})}
+if(typeof NAV_ICON!=='undefined')NAV_ICON.mkKpi='bars';
