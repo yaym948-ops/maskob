@@ -964,3 +964,118 @@ body{background:var(--bg) var(--grad-page) fixed no-repeat;background-size:100% 
 .dash-kpi{margin:6px 0 16px}
 
 .bl-late{border-color:var(--late)}
+
+/* ================= Design layer (2026-12): calm, precise, light ================================================
+   White and soft grey surfaces, near-black text, Maskob blue for structure and actions, orange only for attention.
+   A translucent header, generous radius, quiet shadows, pill controls, icons without tiles. Overrides everything above. */
+:root{
+  --bg:#f5f5f7; --card:#ffffff; --fg:#1d1d1f; --muted:#6e6e73; --line:rgba(0,0,0,.08); --soft:#f2f2f5;
+  --navy:#0758a7; --navy-ink:#05457f; --sun:#ef8a22; --sun-ink:#b8640f; --lav:#0758a7;
+  --lav-soft:rgba(7,88,167,.08); --sun-soft:rgba(239,138,34,.12); --sand-soft:rgba(239,138,34,.12);
+  --ok:#0758a7; --ok-soft:rgba(7,88,167,.08); --bad:#b8640f; --bad-soft:rgba(239,138,34,.12); --late:#d70015; --late-soft:rgba(215,0,21,.08);
+  --hdr:rgba(255,255,255,.72); --on-hdr:#1d1d1f; --grad-hdr:rgba(255,255,255,.72); --grad-page:#f5f5f7;
+  --shadow:0 1px 1px rgba(0,0,0,.02),0 4px 18px rgba(0,0,0,.05); --shadow-lg:0 20px 50px rgba(0,0,0,.14);
+  --r:18px;
+  --f-display:-apple-system,BlinkMacSystemFont,"SF Pro Display","SF Arabic","IBM Plex Sans Arabic","Noto Sans Arabic","Segoe UI",Tahoma,sans-serif;
+  --f-body:-apple-system,BlinkMacSystemFont,"SF Pro Text","SF Arabic","IBM Plex Sans Arabic","Noto Sans Arabic","Noto Sans Bengali","Segoe UI",Tahoma,sans-serif;
+  --ease:cubic-bezier(.25,.1,.25,1);
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#000000; --card:#1c1c1e; --fg:#f5f5f7; --muted:#98989d; --line:rgba(255,255,255,.1); --soft:#2c2c2e;
+  --navy:#4da3ff; --navy-ink:#8cc4ff; --sun:#ff9f43; --sun-ink:#ffb366; --lav:#4da3ff;
+  --lav-soft:rgba(77,163,255,.14); --sun-soft:rgba(255,159,67,.16); --sand-soft:rgba(255,159,67,.16);
+  --ok:#4da3ff; --ok-soft:rgba(77,163,255,.14); --bad:#ffb366; --bad-soft:rgba(255,159,67,.16); --late:#ff453a; --late-soft:rgba(255,69,58,.14);
+  --hdr:rgba(22,22,23,.72); --on-hdr:#f5f5f7; --grad-hdr:rgba(22,22,23,.72); --grad-page:#000;
+  --shadow:0 0 0 1px rgba(255,255,255,.05); --shadow-lg:0 20px 50px rgba(0,0,0,.6)}}
+body{background:var(--bg) !important;font-family:var(--f-body);letter-spacing:-.003em;-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale;text-rendering:optimizeLegibility}
+h2{font-family:var(--f-display);font-weight:700;font-size:26px;letter-spacing:-.02em}
+.rp-sec h3,.cat-h{font-weight:600;letter-spacing:-.01em}
+.hint{color:var(--muted)}
+/* header: translucent glass, monochrome wordmark */
+.scene{position:sticky;top:0;z-index:30;background:var(--hdr) !important;-webkit-backdrop-filter:saturate(180%) blur(20px);backdrop-filter:saturate(180%) blur(20px);border-bottom:1px solid var(--line) !important;box-shadow:none !important;color:var(--fg)}
+.scene .wrap{padding-block:8px}
+.logo,.logo.sm{background:var(--navy) !important;-webkit-mask:var(--logo) center/contain no-repeat;mask:var(--logo) center/contain no-repeat}
+.scene .logo{height:44px;width:112px}
+.sheet-brand{background:transparent !important;border-bottom:0 !important;padding-top:12px}
+.langsel,.who,.menu-btn{background:var(--soft) !important;border:0 !important;color:var(--fg) !important}
+.who button,.logout-btn{background:transparent !important;color:var(--navy) !important;border:1px solid var(--line) !important;font-weight:600}
+.ow-sel{background:var(--card) !important;color:var(--fg) !important;border:1px solid var(--line) !important}
+.ow-sel.on{background:var(--navy) !important;color:#fff !important}
+.bell-btn{border:0 !important;background:var(--soft);color:var(--fg)}
+.bell-n{background:var(--sun);color:#fff}
+/* side menu: a quiet column, icons without tiles */
+.sidenav{background:var(--card) !important;-webkit-backdrop-filter:none;backdrop-filter:none;border:0 !important;box-shadow:var(--shadow) !important;border-radius:22px;padding:10px}
+.sidenav .tab{border-inline-start:0 !important;border-radius:12px;color:var(--fg);font-weight:500;transition:background .2s var(--ease),color .2s var(--ease)}
+.sidenav .tab:hover{background:var(--soft);color:var(--fg)}
+.sidenav .tab[aria-selected="true"]{background:var(--lav-soft) !important;color:var(--navy);font-weight:600}
+.tab-ico,.sidenav .tab-ico,.sidenav .tab-sub .tab-ico,.sidenav .tab-ico.warm,.sidenav .tab[aria-selected="true"] .tab-ico,.sidenav .tab[aria-selected="true"] .tab-ico.warm,.sidenav .tab-grp.in .tab-ico{background:transparent !important;width:22px;height:22px;border-radius:0;color:var(--muted)}
+.sidenav .tab[aria-selected="true"] .tab-ico,.sidenav .tab-grp.in .tab-ico{color:var(--navy)}
+.sidenav .tab-ico .ic,.tab-ico .ic{width:20px;height:20px}
+.sidenav .tab-grp.in{color:var(--fg);font-weight:600}
+.tab-sub{border-inline-start:1px solid var(--line) !important}
+/* stat tiles: no icon tiles, big figures */
+.st-ic,.stat.hot .st-ic{background:transparent !important;color:var(--muted)}
+.stat{border:0 !important;background:var(--card) !important;box-shadow:var(--shadow);border-radius:var(--r)}
+.stat b,.stat.hot b{color:var(--fg);font-weight:700;letter-spacing:-.02em}
+.stat.hot b,.stat.warn b{color:var(--sun-ink)}
+.stat.bad b{color:var(--late)}
+/* surfaces */
+.box,.oc,.code,.tile,.fc-card{border:0 !important;box-shadow:var(--shadow);border-radius:var(--r);background:var(--card)}
+.oc{border-inline-start:0 !important;transition:transform .2s var(--ease),box-shadow .2s var(--ease)}
+.oc:hover{box-shadow:0 1px 1px rgba(0,0,0,.02),0 10px 28px rgba(0,0,0,.08)}
+.note-bar{border-radius:14px;border:0;background:var(--sun-soft);color:var(--fg)}
+.empty{color:var(--muted)}
+/* buttons and controls: pills */
+.btn{border-radius:999px;font-weight:600;min-height:40px;padding:0 20px;transition:background .2s var(--ease),opacity .2s var(--ease),transform .15s var(--ease)}
+.btn-navy,.btn-ok{background:var(--navy);color:#fff}
+.btn-navy:hover{background:var(--navy-ink)}
+.btn-sun{background:var(--navy);color:#fff}
+.btn-sun:hover{background:var(--navy-ink)}
+.btn-ghost{background:var(--soft);color:var(--navy);border:0}
+.btn-ghost:hover{background:var(--lav-soft);border:0}
+.btn-bad{background:transparent;color:var(--late);border:1px solid var(--line)}
+.chip{border-radius:999px;border:0;background:var(--soft);color:var(--fg);font-weight:500;padding:7px 14px}
+.chip[aria-pressed="true"]{background:var(--fg);color:var(--bg)}
+.kind{background:var(--soft);border-radius:12px}
+.kind button{border-radius:9px}
+.kind button[aria-pressed="true"]{background:var(--card);color:var(--fg);box-shadow:0 1px 3px rgba(0,0,0,.1)}
+.field{border-radius:12px;border:1px solid var(--line);background:var(--card);transition:border-color .2s var(--ease),box-shadow .2s var(--ease)}
+.field:focus{outline:none;border-color:var(--navy);box-shadow:0 0 0 4px var(--lav-soft)}
+:focus-visible{outline:2px solid var(--navy);outline-offset:2px}
+.pill{font-weight:500}
+.pill::before{display:none}
+.pill.ms-done,.pill.li-valid{background:var(--lav-soft);color:var(--navy)}
+.pill.ms-progress,.pill.li-none{background:var(--soft);color:var(--fg)}
+.badge{background:var(--sun);color:#fff;font-weight:600}
+.badge.late,.pill.late{background:var(--late)}
+/* tables */
+.tbl th{color:var(--muted);font-weight:500;border-bottom:1px solid var(--line)}
+.tbl td{border-bottom:1px solid var(--line)}
+.tbl tr:hover td{background:color-mix(in srgb,var(--soft) 60%,transparent)}
+.tbl tr.tot td,.tbl .pc-sum td,.tbl tr.sh-sum td{font-weight:600;background:var(--soft)}
+/* sheets: a floating card over a soft blur */
+.veil{background:rgba(0,0,0,.28);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);animation:mkFade .25s var(--ease)}
+.sheet{background:var(--bg);border-radius:24px 24px 0 0;box-shadow:var(--shadow-lg);animation:mkRise .32s var(--ease)}
+@media (min-width:761px){.veil{align-items:center}.sheet{border-radius:24px;max-height:88%}}
+@keyframes mkFade{from{opacity:0}to{opacity:1}}
+@keyframes mkRise{from{transform:translateY(24px);opacity:0}to{transform:none;opacity:1}}
+/* quick bar and phone home */
+.qb{border:0;box-shadow:var(--shadow);border-radius:16px;background:var(--card)}
+.qb-btn.on{border-color:transparent;background:var(--lav-soft);color:var(--navy)}
+.mh-btn{border:0;box-shadow:var(--shadow);border-radius:22px;font-weight:600}
+.mh-ic{color:var(--navy)}
+.mh-more{background:var(--soft)}
+@media (prefers-reduced-motion:reduce){*{animation:none !important;transition:none !important}}
+/* accent stripes give way to plain cards */
+.rp-sec h3::before{display:none}
+.sent-card,.notice,.attn div,.home-card{border:0 !important;box-shadow:var(--shadow);border-radius:var(--r);background:var(--card)}
+.home-card b{color:var(--navy) !important}
+.fc-card{border-inline-start:0 !important}
+/* sheets re-render often: no entrance animation (it would replay), steppers quiet */
+.veil,.sheet{animation:none !important}
+.step button{background:var(--soft) !important;color:var(--navy) !important;border:0 !important;border-radius:10px !important}
+.step button:hover{background:var(--lav-soft) !important}
+.pin,.tg-card{border:0 !important;border-top:0 !important;border-radius:28px !important;box-shadow:var(--shadow-lg)}
+.cartbar{background:var(--hdr) !important;-webkit-backdrop-filter:saturate(180%) blur(20px);backdrop-filter:saturate(180%) blur(20px);border-top:1px solid var(--line) !important;color:var(--fg)}
+.pad button{border:0 !important;background:var(--soft) !important;color:var(--fg) !important;border-radius:999px !important;font-weight:500}
+.pad button:hover{background:var(--lav-soft) !important}

@@ -51,7 +51,7 @@ function homeCards(){let L;try{L=tabsFor()}catch(e){return''}if(!L.length||S.tab
 const QB_N=6,qbKey=()=>'mk.qb.'+(S.realRole||'u')+'.'+S.role,qbGet=()=>{const q=LS.get(qbKey(),null);return q&&q.c?q:{c:{},p:[]}};
 function qbBar(){if(!S.role||['cashier','kitchen','display','dash'].includes(S.role))return'';let L;try{L=tabsFor()}catch(e){return''}if(!L||L.length<6)return'';
   const q=qbGet(),has=k=>L.find(x=>x.k===k),pins=q.p.filter(has),top=Object.entries(q.c).filter(([k,n])=>has(k)&&!pins.includes(k)&&n>=2).sort((a,b)=>b[1]-a[1]).map(x=>x[0]);
-  const ks=[...pins,...top].slice(0,QB_N),pinned=q.p.includes(S.tab);if(!ks.length&&!has(S.tab))return'';
+  const ks=[...pins,...top].slice(0,QB_N),pinned=q.p.includes(S.tab);if(!ks.length)return'';
   return`<div class="qb" role="navigation" aria-label="${esc(t('qb_title'))}">${ks.map(k=>{const x=has(k);return`<button class="qb-btn${k===S.tab?' on':''}" data-act="tab" data-k="${esc(k)}" title="${esc(x.l)}"><span class="tab-ico">${navIcon(k)}</span><span class="qb-l">${esc(x.l)}</span>${+x.b?`<span class="badge num">${+x.b}</span>`:''}</button>`}).join('')}
     ${has(S.tab)?`<button class="qb-pin${pinned?' on':''}" data-act="qbPin" title="${esc(t(pinned?'qb_unpin':'qb_pin'))}" aria-label="${esc(t(pinned?'qb_unpin':'qb_pin'))}">${pinned?'★':'☆'}</button>`:''}</div>`}
 {const _tab=A.tab;A.tab=function(el){try{const k=el.dataset.k,q=qbGet();q.c[k]=(q.c[k]||0)+1;LS.set(qbKey(),q)}catch(e){}return _tab.call(this,el)}}
