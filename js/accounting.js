@@ -17,7 +17,7 @@
    - Every table in the office pages can be exported to Excel. */
 const GL_TYPES=['asset','liab','equity','rev','exp'];
 const GL_DEF=[['1101','asset'],['1102','asset'],['1103','asset'],['1104','asset'],['1105','asset'],['1106','asset'],['1107','asset'],['1201','asset'],['1202','asset'],
-  ['2101','liab'],['2102','liab'],['2103','liab'],['2104','liab'],['2105','liab'],['3101','equity'],['3201','equity'],['4101','rev'],['4201','rev']];
+  ['2101','liab'],['2102','liab'],['2103','liab'],['2104','liab'],['2105','liab'],['2106','liab'],['3101','equity'],['3201','equity'],['4101','rev'],['4201','rev']];
 const GL_GROUP={cogs:'5100',staff:'5200',rentals:'5300',energy:'5400',tech:'5500',gov:'5600',clean:'5700',marketing:'5800',consult:'5900',admin:'5950'};
 const GL_PAY={cash:'1101',bank:'1102',cheque:'1102'};
 /* the account of a payment: the bank account chosen on the form for bank and cheque, else by method */
@@ -75,8 +75,10 @@ function glAuto(){const out=[],cfg=finCfg(),vr=VAT_RATE/100;
     (a.payments||[]).filter(p=>!p.payroll).forEach(p=>glE(out,p.date,'adv',a.id,t('gl_m_advBack',{e:a.empName||a.emp||''}),'',[['1101',+p.amount||0,0],['1105',0,+p.amount||0]]))});
   // the approved payroll of each month
   (S.payroll||[]).filter(p=>p.status==='approved'&&/^\d{4}-\d{2}$/.test(p.id)).forEach(p=>{const G={};Object.values(p.rows||{}).forEach(r=>{const k=glBr(r.branch);(G[k]||(G[k]=[])).push(r)});
-    Object.entries(G).forEach(([br,R])=>{const sum=f=>R.reduce((s0,r)=>s0+(+r[f]||0),0),net=sum('net'),adv=sum('adv'),gosi=sum('gosi');
-      glE(out,glMonthEnd(p.id),'payroll',p.id+(br?'_'+br:''),t('gl_m_payroll',{m:p.id})+(br?' — '+br:''),br,[['5200',net+adv+gosi,0],['2104',0,net],['1105',0,adv],['2105',0,gosi]])})});
+    Object.entries(G).forEach(([br,R])=>{const sum=f=>R.reduce((s0,r)=>s0+(+r[f]||0),0),net=sum('net'),adv=sum('adv'),gosi=sum('gosi'),er=sum('gosiEr');
+      glE(out,glMonthEnd(p.id),'payroll',p.id+(br?'_'+br:''),t('gl_m_payroll',{m:p.id})+(br?' — '+br:''),br,[['5200',net+adv+gosi,0],['2104',0,net],['1105',0,adv],['2105',0,gosi]]);
+      if(er>0)glE(out,glMonthEnd(p.id),'payroll',p.id+'_er'+(br?'_'+br:''),t('gl_m_gosiEr',{m:p.id})+(br?' — '+br:''),br,[['5200',er,0],['2105',0,er]])})});
+  if(typeof eosGl==='function')eosGl(out);
   // branch cash custody cleared by handing over or transferring
   (S.bcash||[]).filter(x=>x.status==='approved'&&(x.kind==='handover'||x.kind==='transfer')).forEach(x=>glE(out,x.day,'custody',x.id,t('gl_m_cust',{k:t('bc_k_'+x.kind),b:x.branch}),x.branch,[[x.kind==='handover'?'1101':GL_PAY.bank,+x.amount||0,0],['1103',0,+x.amount||0]]));
   // fixed assets and their straight-line depreciation up to this month
@@ -331,3 +333,29 @@ EXT.tabs.push({k:'ckItems',l:'ck_items',roles:['manager'],view:()=>checklistEdit
   return`<div class="filters" style="margin-bottom:6px"><button class="chip" aria-pressed="${tb==='apps'}" data-act="apTab" data-k="apps">${esc(t('tab_apps'))}</button><button class="chip" aria-pressed="${tb==='inv'}" data-act="apTab" data-k="inv">${esc(t('tab_appInv'))}${n?' <span class="badge num">'+n+'</span>':''}</button></div>`+(tb==='inv'?appInvView():_ap())}}
 A.apTab=function(el){S.apTab=el.dataset.k;render()};
 {const _t=tabsFor;tabsFor=function(){const L=_t();if(S.role!=='finance')return L;const n=(S.appInv||[]).filter(x=>x.status==='pending').length;return n?L.map(x=>x.k==='apps'?Object.assign({},x,{b:(+x.b||0)+n}):x):L}}
+
+/* ---------- end of service: what each employee has earned so far, the monthly provision, the settlement ---------- */
+/* the full award (article 84) earned up to a day, at the current wage; nothing after the last working day */
+function eosAccrued(e,day){if(!e||!isDay(e.hire))return 0;let end=day;if(e.status==='left'&&isDay(e.endDate)&&e.endDate<end)end=e.endDate;if(e.hire>end)return 0;
+  const years=(dayDiff(e.hire,end)+1)/365,w=payTotal(e);return r2p(years<=5?years*w/2:2.5*w+(years-5)*w)}
+const eosResignFactor=years=>years<2?0:years<5?1/3:years<10?2/3:1;
+/* the provision of each approved payroll month: the change in what each employee in it has earned (their first month
+   catches up on all the years before), by branch; a settlement turns the provision into the amount owed */
+function eosGl(out){const P=(S.payroll||[]).filter(p=>p.status==='approved'&&/^\d{4}-\d{2}$/.test(p.id)).sort((a,c)=>a.id.localeCompare(c.id)),seen=new Set();
+  P.forEach(p=>{const G={};Object.entries(p.rows||{}).forEach(([id,r])=>{const e=empById(id);if(!e)return;const end=glMonthEnd(p.id),pm=addDays(p.id+'-01',-1);
+      const d=r2p(eosAccrued(e,end)-(seen.has(id)?eosAccrued(e,pm):0));seen.add(id);if(!d)return;const k=glBr(r.branch);G[k]=(G[k]||0)+d});
+    Object.entries(G).forEach(([br,v])=>{v=r2p(v);if(!v)return;glE(out,glMonthEnd(p.id),'payroll',p.id+'_eos'+(br?'_'+br:''),t('gl_m_eos',{m:p.id})+(br?' — '+br:''),br,v>0?[['5200',v,0],['2106',0,v]]:[['2106',-v,0],['5200',0,-v]])})});
+  (S.emps||[]).filter(e=>e.status==='left'&&e.settlement&&isDay(e.endDate)&&seen.has(e.id)).forEach(e=>{const acc=eosAccrued(e,e.endDate),aw=r2p(+e.settlement.award||0),diff=r2p(aw-acc),br=glBr(e.branch);if(!acc&&!aw)return;
+    const L=[['2106',acc,0],['2104',0,aw]];if(diff>0)L.push(['5200',diff,0]);if(diff<0)L.push(['5200',0,-diff]);glE(out,e.endDate,'payroll','eos_'+e.id,t('gl_m_eosPay',{e:e.name}),br,L)})}
+function eosProvView(){const today=dayKey(Date.now()),L=(S.emps||[]).filter(e=>e.status!=='left'&&isDay(e.hire)).map(e=>{const years=(dayDiff(e.hire,today)+1)/365,acc=eosAccrued(e,today);
+    return{e,years,wage:payTotal(e),acc,res:r2p(acc*eosResignFactor(years))}}).sort((a,c)=>c.acc-a.acc),tot=L.reduce((s0,x)=>s0+x.acc,0),totR=L.reduce((s0,x)=>s0+x.res,0);
+  const miss=(S.emps||[]).filter(e=>e.status!=='left'&&!isDay(e.hire)).length;
+  return`<h2>${t('tab_eosProv')}</h2><p class="hint">${esc(t('eos_provHint'))}</p>
+  <div class="stats">${kpi(t('eos_provTot'),sar2(tot)+' '+t('sar'))}${kpi(t('eos_provRes'),sar2(totR)+' '+t('sar'))}${kpi(t('tab_emps'),L.length)}</div>
+  ${miss?`<div class="note-bar" style="margin-bottom:8px">${esc(t('eos_provMiss',{n:miss}))}</div>`:''}
+  ${L.length?`<div class="scroll"><table class="tbl fn-tbl"><thead><tr><th>${t('lv_emp')}</th><th>${t('hr_branch')}</th><th>${t('hr_hire')}</th><th>${t('eos_provYears')}</th><th>${t('eos_wage')}</th><th>${t('eos_provAcc')}</th><th>${t('eos_provIfRes')}</th></tr></thead><tbody>
+    ${L.map(x=>`<tr><td><b>${esc(x.e.name)}</b></td><td>${esc(placeL(x.e.branch))}</td><td>${esc(dateLabel(x.e.hire))}</td><td class="n">${sar2(x.years)}</td><td class="n">${sar2(x.wage)}</td><td class="n">${sar2(x.acc)}</td><td class="n">${sar2(x.res)}</td></tr>`).join('')}
+    <tr class="tot"><td><b>${t('pr_total')}</b></td><td></td><td></td><td></td><td></td><td class="n"><b>${sar2(tot)}</b></td><td class="n"><b>${sar2(totR)}</b></td></tr></tbody></table></div>`:`<div class="empty">${esc(t('hr_none'))}</div>`}`}
+EXT.tabs.push({k:'eosProv',l:'tab_eosProv',roles:['hr','finance'],g:'rep',view:eosProvView});
+if(typeof NAV_MAP!=='undefined')NAV_MAP.finance.eosProv='rep';
+if(typeof NAV_ICON!=='undefined')NAV_ICON.eosProv='coins';

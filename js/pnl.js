@@ -21,8 +21,8 @@ const finCfg=()=>Object.assign({salesVat:true},S.finCfg||{});
 const monthsBetween=(a,b)=>{const out=[];if(!a||!b||a>b)return out;let[y,m]=a.split('-').map(Number);const[ye,me]=b.split('-').map(Number);
   while(y<ye||(y===ye&&m<=me)){out.push(y+'-'+String(m).padStart(2,'0'));m++;if(m>12){m=1;y++}}return out};
 /* employer insurance share and end-of-service provision for one month */
-const gosiEmpRate=e=>e.gosiEmp===''||e.gosiEmp==null?((e.gosi===true||e.gosi==='yes')?11.75:2):+num(e.gosiEmp);
-const gosiEmployer=(e,f)=>Math.round(Math.min(GOSI_CAP,(+e.salary||0)+(+e.alHousing||0))*(f==null?1:f)*gosiEmpRate(e))/100;
+const gosiEmpRate=(e,mk)=>e.gosiEmp===''||e.gosiEmp==null?(gosiIn(e)?gosiAnnuity(e,mk)+2.75:2):+num(e.gosiEmp);
+const gosiEmployer=(e,f,mk)=>Math.round(gosiBase(e)*(f==null?1:f)*gosiEmpRate(e,mk))/100;
 function eosProvision(e,mk,f){
   if(!e.hire)return 0;const end=mk+'-'+String(daysInMonth(mk)).padStart(2,'0');if(e.hire>end)return 0;
   const years=(dayDiff(e.hire,end)+1)/365,wage=payTotal(e);
@@ -62,7 +62,7 @@ function pnlCalc(from,to){
     const PR=payrollCalc(mk),dim=daysInMonth(mk);
     PR.rows.forEach(r=>{const e=empById(r.id)||{};const f=Math.min(1,(r.days||0)/dim);const p=P[r.branch]?r.branch:'@office';
       P[p].pay+=(r.gross||0)+(r.reward||0)+(r.ot||0)+(r.add||0);
-      P[p].gosi+=gosiEmployer(e,f);P[p].eos+=eosProvision(e,mk,f)});
+      P[p].gosi+=gosiEmployer(e,f,mk);P[p].eos+=eosProvision(e,mk,f)});
     // depreciation
     (S.assets||[]).forEach(a=>{if(!a.date||!(+a.cost>0)||!(+a.life>0))return;const start=String(a.date).slice(0,7);
       const endD=fromKey(a.date);endD.setMonth(endD.getMonth()+Math.round(+a.life*12)-1);const end=monthKey(endD);

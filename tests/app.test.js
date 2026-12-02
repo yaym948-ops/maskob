@@ -284,11 +284,11 @@ test('finance department: expenses, supplier invoice paid by voucher, monthly su
   await d.signIn('6060');
   assert.equal(w.eval('S.role'), 'finance');
   const tabs = [...w.document.querySelectorAll('#tabsIn [data-act="tab"]')].map((b) => b.dataset.k);
-  assert.deepEqual(tabs, ['fsum', 'expenses', 'apps', 'payroll', 'vouchers', 'assets', 'cash', 'close', 'comply', 'custodyAll', 'ledger', 'supinv', 'suppliers', 'supst', 'costs', 'poMatch', 'mcounts', 'purReq', 'advances', 'pnl', 'be', 'kpi', 'salesAll', 'menuEng', 'warn', 'offers', 'reports', 'ckCost', 'guide', 'ws', 'itemsCost', 'archive', 'mail']);
+  assert.deepEqual(tabs, ['fsum', 'expenses', 'apps', 'payroll', 'vouchers', 'assets', 'cash', 'close', 'comply', 'custodyAll', 'ledger', 'supinv', 'suppliers', 'supst', 'costs', 'poMatch', 'mcounts', 'purReq', 'advances', 'pnl', 'be', 'kpi', 'salesAll', 'menuEng', 'warn', 'offers', 'reports', 'eosProv', 'ckCost', 'guide', 'ws', 'itemsCost', 'archive', 'mail']);
   // money, purchases and reports each sit in one group of the side menu, closed until opened
   assert.deepEqual([...w.document.querySelectorAll('#tabsIn [data-act="navGrp"]')].map((b) => b.dataset.g), ['money', 'buy', 'rep']);
   const sub = () => w.document.querySelector('#tabsIn [data-act="navGrp"][data-g="rep"]').nextElementSibling;
-  assert.deepEqual([...sub().querySelectorAll('[data-act="tab"]')].map((b) => b.dataset.k), ['advances', 'pnl', 'be', 'kpi', 'salesAll', 'menuEng', 'warn', 'offers', 'reports', 'ckCost']);
+  assert.deepEqual([...sub().querySelectorAll('[data-act="tab"]')].map((b) => b.dataset.k), ['advances', 'pnl', 'be', 'kpi', 'salesAll', 'menuEng', 'warn', 'offers', 'reports', 'eosProv', 'ckCost']);
   assert.equal(w.eval('S.tab'), 'kpi', 'finance opens on the indicators');
   assert.ok(!sub().hidden, 'reports open while the indicators show');
   const money = () => w.document.querySelector('#tabsIn [data-act="navGrp"][data-g="money"]').nextElementSibling;
@@ -1811,5 +1811,53 @@ test('central kitchen: recipe, materials from the warehouse, batch at material c
   const R = w.eval('ckCostCalc')(mk);
   assert.equal(R.br[0].b, b); assert.ok(Math.abs(R.br[0].cost - o.total) < 0.02);
   assert.ok(w.eval('DEPTS').includes('central') && w.eval('t')('r_central') === 'المطبخ المركزي');
+  d.setVal('ownerView', 'dash'); await sleep(200);
+});
+
+test('GOSI by nationality and the 2024 law; end-of-service provision; employee self-service (leave, advance, signed payslip); monthly branch review', async () => {
+  const d = driver(w), mk = w.eval('monthKey(Date.now())'), b = w.eval('S.branches')[0];
+  // insurance rates
+  const g = (e, m) => w.eval('gosiMonthly')(e, 1, m), er = (e, m) => w.eval('gosiEmployer')(e, 1, m);
+  const sa = { nat: 'سعودي', hire: '2020-01-01', salary: 5000, alHousing: 1000 }, nw = { nat: 'سعودي', hire: '2025-01-01', salary: 5000, alHousing: 1000 }, fx = { nat: 'هندي', hire: '2020-01-01', salary: 5000, alHousing: 1000 };
+  assert.equal(g(sa, '2026-12'), 585, 'Saudi 9.75%'); assert.equal(er(sa, '2026-12'), 705, 'employer 11.75%');
+  assert.equal(g(nw, '2026-12'), 645, 'new law 10.75% from July 2026'); assert.equal(g(nw, '2025-03'), 585, 'new law 9.75% before July 2025');
+  assert.equal(g(fx, '2026-12'), 0, 'non-Saudi pays nothing'); assert.equal(er(fx, '2026-12'), 120, 'employer hazards 2%');
+  assert.equal(w.eval('EOS_REASONS').includes('art87'), true);
+  // an employee, their file in the branch staff, and a self-service code from HR
+  const hire = w.eval('addDays')(w.eval('dayKey(Date.now())'), -365 * 3 + 1);
+  w.eval('MEMSET')('employees', [...w.eval('MEM')('employees').filter((e) => e.id !== 'E-SS'), { id: 'E-SS', name: 'سالم', nat: 'سعودي', hire, salary: 4000, alHousing: 1000, branch: b, status: 'active', createdAt: new Date(Date.now() - 86400000 * 400).toISOString() }]);
+  w.eval('MEMSET')('staff', [...w.eval('MEM')('staff').filter((x) => x.id !== 'emp_E-SS'), { id: 'emp_E-SS', emp: 'E-SS', fromHR: true, name: 'سالم', branch: b, active: true }]);
+  for (const k of ['slips', 'selfReq', 'reviews']) w.eval('MEMSET')(k, []);
+  await d.signIn('9191'); d.setVal('ownerView', 'hr'); await sleep(250);
+  assert.ok(Math.abs(w.eval('eosAccrued')(w.eval('empById("E-SS")'), w.eval('dayKey(Date.now())')) - 7500) < 30, 'three years: one and a half months of 5000');
+  d.click('[data-act="tab"][data-k="eosProv"]');
+  w.eval('S').openEmp = 'E-SS'; await w.eval('A.ssAcc')({ dataset: { k: 'new' } }); await sleep(300);
+  const code = w.eval('S.ssCodes')['E-SS']; assert.ok(/^\d{4,6}$/.test(code), 'code generated');
+  w.eval('render()'); assert.ok(w.document.querySelector('[data-act="ssAcc"][data-k="code"]'), 'sign-in block in the employee file');
+  // payroll approved: a payslip for the employee
+  w.eval('S').openEmp = null; w.eval('S').prMonth = mk; w.eval('A.prApprove()'); w.eval('A.prApprove()'); await sleep(500);
+  assert.ok(w.eval('MEM')('slips').find((x) => x.id === mk + '_E-SS'), 'payslip written');
+  // the employee signs in
+  await d.signIn(code); await sleep(300);
+  assert.equal(w.eval('S.role'), 'emp'); assert.equal(w.eval('tabsFor()')[0].k, 'me');
+  assert.equal(w.eval('tabsFor()').find((x) => x.k === 'mySlips').b, 1, 'payslip waiting for a signature');
+  d.click('[data-act="tab"][data-k="myLeave"]'); Object.assign(w.eval('S'), { ssDraft: { type: 'annual', from: '2027-01-10', to: '2027-01-12' } });
+  w.eval('A.ssLeaveSend()'); await sleep(200);
+  assert.equal(w.eval('MEM')('leaveReqs').filter((r) => r.emp === 'E-SS' && r.status === 'pending').length, 1, 'leave request to HR');
+  d.click('[data-act="tab"][data-k="myAdv"]'); w.eval('S').ssDraft = { amount: '1200', months: '3', reason: 'ظرف' }; w.eval('A.ssAdvSend()'); await sleep(200);
+  d.click('[data-act="tab"][data-k="mySlips"]'); w.eval('S').ssOpen = { k: 'slip', id: mk + '_E-SS' }; w.eval('render()');
+  w.eval('SIG')['slip_' + mk + '_E-SS'] = 'data:image/png;base64,iVBORw0KGgo='; w.eval('A.ssSign()'); await sleep(200);
+  assert.ok(w.eval('MEM')('slips').find((x) => x.id === mk + '_E-SS').signedAt, 'signed');
+  // HR approves the advance: 400 a month
+  await d.signIn('9191'); d.setVal('ownerView', 'hr'); await sleep(250);
+  assert.equal(w.eval('tabsFor()').find((x) => x.k === 'selfReqs').b, 1);
+  const rq = w.eval('S.selfReq')[0]; w.eval('S').ssOpen = { k: 'req', id: rq.id }; w.eval('render()');
+  d.click('[data-act="ssDecide"][data-k="approved"]'); await sleep(300);
+  const adv = w.eval('MEM')('advances').find((a) => a.emp === 'E-SS'); assert.ok(adv && adv.monthly === 400, 'advance with instalment');
+  // the branch reviews the employee
+  d.setVal('ownerBranch', 'branch:' + b); await sleep(250);
+  d.click('[data-act="tab"][data-k="reviews"]'); w.eval('A.ssOpen')({ dataset: { k: 'rev', id: 'E-SS' } });
+  w.eval('S').rvDraft = { scores: { service: 5, quality: 4, hygiene: 4, team: 5, speed: 2 }, note: '' }; w.eval('A.rvSave()'); await sleep(200);
+  const rv = w.eval('MEM')('reviews').find((r) => r.emp === 'E-SS'); assert.ok(rv && rv.avg > 0 && rv.mk === mk, 'review saved');
   d.setVal('ownerView', 'dash'); await sleep(200);
 });

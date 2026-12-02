@@ -68,8 +68,9 @@ service cloud.firestore {
       allow get: if signedIn();
       allow list: if false;
       allow create: if isAdmin()
-        || (isMgr() && !adminSet() && request.resource.data.role == 'admin');
-      allow update, delete: if isAdmin();
+        || (isMgr() && !adminSet() && request.resource.data.role == 'admin')
+        || (isRole('hr') && request.resource.data.role == 'emp');
+      allow update, delete: if isAdmin() || (isRole('hr') && resource.data.role == 'emp');
     }
 
     // WhatsApp notification settings (warehouse numbers): system admin only.
@@ -93,7 +94,7 @@ service cloud.firestore {
       allow read, delete: if signedIn() && request.auth.uid == uid;
       allow create, update: if signedIn() && request.auth.uid == uid
         && exists(pinsPath())
-        && request.resource.data.role in ['admin', 'manager', 'warehouse', 'branch', 'hr', 'finance', 'owner', 'cashier', 'kitchen', 'display', 'marketing', 'purchasing', 'central']
+        && request.resource.data.role in ['admin', 'manager', 'warehouse', 'branch', 'hr', 'finance', 'owner', 'cashier', 'kitchen', 'display', 'marketing', 'purchasing', 'central', 'emp']
         && codeMatches(request.resource.data);
     }
 
@@ -101,7 +102,16 @@ service cloud.firestore {
     // except through codes/{hash}, which can only be fetched by someone who knows the code)
     match /users/{id} {
       allow read, write: if isAdmin();
+      // the employee reads their own account (to find their employee file); HR keeps the employees' self-service accounts
+      allow get: if valid() && sess().get('user', '') == id;
+      allow read: if isRole('hr') && resource.data.role == 'emp';
+      allow create: if isRole('hr') && request.resource.data.role == 'emp';
+      allow update: if isRole('hr') && resource.data.role == 'emp' && request.resource.data.role == 'emp';
+      allow delete: if isRole('hr') && resource.data.role == 'emp';
     }
+    function isEmp() { return valid() && sess().role == 'emp'; }
+    function myEmp() { return get(userPath(sess().get('user', ''))).data.get('emp', '-'); }
+    function empOwn(d) { return isEmp() && d.emp == myEmp(); }
 
     // activity log: every signed-in person adds entries about their own actions; only the system admin reads
     match /log/{id} {
@@ -362,6 +372,31 @@ service cloud.firestore {
       allow update: if (isRole('central') && resource.data.status == 'req' && request.resource.data.status in ['sent', 'rejected'])
         || (brOwn(resource.data.branch) && request.resource.data.branch == resource.data.branch
             && ((resource.data.status == 'sent' && request.resource.data.status == 'received') || (resource.data.status == 'req' && request.resource.data.status == 'cancelled')));
+    }
+    // ---- employee self-service, payslips with the employee's signature, monthly reviews ----
+    match /employees/{id} { allow get: if isEmp() && id == myEmp(); }
+    match /leaves/{id} { allow read: if empOwn(resource.data); }
+    match /advances/{id} { allow read: if empOwn(resource.data); }
+    match /att/{id} { allow read: if empOwn(resource.data); }
+    match /leaveReqs/{id} {
+      allow read: if empOwn(resource.data);
+      allow create: if empOwn(request.resource.data) && request.resource.data.status == 'pending';
+      allow delete: if empOwn(resource.data) && resource.data.status == 'pending';
+    }
+    match /slips/{id} {
+      allow read: if isRole('hr') || isRole('finance') || empOwn(resource.data);
+      allow create, update: if isRole('hr');
+      allow update: if empOwn(resource.data) && resource.data.signedAt == '' && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['sig', 'signedAt']);
+    }
+    match /selfReq/{id} {
+      allow read: if isRole('hr') || empOwn(resource.data);
+      allow create: if empOwn(request.resource.data) && request.resource.data.status == 'pending';
+      allow update: if isRole('hr');
+      allow delete: if empOwn(resource.data) && resource.data.status == 'pending';
+    }
+    match /reviews/{id} {
+      allow read: if isRole('hr') || isMgr() || brOwn(resource.data.branch) || empOwn(resource.data);
+      allow create, update: if brOwn(request.resource.data.branch) && (resource == null || resource.data.branch == request.resource.data.branch);
     }
     match /appInv/{id} {
       allow read, write: if isRole('finance');

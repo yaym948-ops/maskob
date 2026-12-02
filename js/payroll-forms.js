@@ -50,10 +50,10 @@ function payrollCalc(mk){
     const hpd=+(e.contract&&e.contract.hours)||8,otHours=r2p(num(m.otHours));
     const otRate=r2p(payTotal(e)/30/hpd+0.5*(+e.salary||0)/30/hpd),ot=r2p(otHours*otRate);
     const gross=r2p(basic+allow);
-    const gosi=r2p(gosiMonthly(e,f));
+    const gosi=r2p(gosiMonthly(e,f,mk)),gosiEr=r2p(typeof gosiEmployer==='function'?gosiEmployer(e,f,mk):0);
     const net=r2p(gross+reward+ot+add-formDed-unpaid-adv-gosi-ded);
     return{id:e.id,name:e.name,no:e.no||'',branch:e.branch,bank:e.bank||'',iban:e.iban||'',days,basic,allow,gross,reward,otHours,otRate,ot,add,formDed,unpaidDays,unpaid,adv,
-      advIds:advList.map(a=>[a.id,r2p(Math.min(+a.monthly,advRemain(a)))]),gosi,ded,note:m.note||'',net};
+      advIds:advList.map(a=>[a.id,r2p(Math.min(+a.monthly,advRemain(a)))]),gosi,gosiEr,ded,note:m.note||'',net};
   }).sort((a,b)=>String(a.name).localeCompare(String(b.name),'ar'));
   return{doc,mk,start,end,rows};
 }
@@ -111,7 +111,7 @@ Object.assign(A,{
       for(const r of P.rows)for(const [aid,amt] of (r.advIds||[])){const a=(S.advances||[]).find(x=>x.id===aid);if(!a||!(amt>0))continue;
         const payments=[...(a.payments||[]).filter(p=>p.payroll!==mk),{date:P.end,amount:amt,payroll:mk}];
         await X.upd('advances',aid,{payments,status:(+a.amount||0)-payments.reduce((s,p)=>s+(+p.amount||0),0)>0.001?'open':'closed',updatedAt:nowIso()})}
-      await X.put('payroll',mk,{status:'approved',adj:P.doc.adj||{},rows,approvedAt:nowIso()});S.confirm=null;
+      const apAt=nowIso();await X.put('payroll',mk,{status:'approved',adj:P.doc.adj||{},rows,approvedAt:apAt});if(typeof slipsWrite==='function')await slipsWrite(mk,rows,apAt);S.confirm=null;
     },()=>t('pr_approvedMsg'));
   },
   prReopen(){

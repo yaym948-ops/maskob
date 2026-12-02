@@ -221,7 +221,7 @@ const roleL=r=>t('r_'+r);
 const DEPTS=['admin','manager','warehouse','hr','finance','marketing','purchasing','central'];
 const DEPT_LEAD={warehouse:'warehouse'};          // who may set the department code beside the admin (default: operations)
 const OWNER_VIEWS=['dash','manager','warehouse','purchasing','central','hr','finance','marketing','admin','cashier','kitchen','display'];
-const NO_ORDER_ROLES=['hr','finance','cashier','kitchen','display','marketing','purchasing','central'];
+const NO_ORDER_ROLES=['hr','finance','cashier','kitchen','display','marketing','purchasing','central','emp'];
 const ALL_ROLES=['owner','manager','warehouse','purchasing','central','branch','cashier','kitchen','display','hr','finance','marketing','admin'];
 const statusL=s=>T['s_'+s]?t('s_'+s):s;
 const kindL=k=>T['k_'+k]?t('k_'+k):'';

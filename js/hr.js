@@ -107,9 +107,9 @@ function empSheet(){
   <div class="sl-grid hr-grid">${ALLOWANCES.map(k=>hrIn(k,t(AL_L[k])+' ('+t('sar')+')','number')).join('')}</div>
   <div class="hr-total">${t('hr_totalPay')}: <b class="num" id="hrTotal">${esc(sar2(payTotal(d)))}</b> ${t('sar')}</div>
   <h4 class="hr-sub">${t('gs_title')}</h4>
-  <div class="sl-grid hr-grid">${hrSel('gosi',t('gs_on'),[['',t('gs_no')],['yes',t('gs_yes')]])}${d.gosi==='yes'||d.gosi===true?hrIn('gosiRate',t('gs_rate'),'number','dir="ltr" inputmode="decimal" placeholder="9.75"'):''}${hrIn('gosiEmp',t('gs_emp'),'number','dir="ltr" inputmode="decimal" placeholder="'+(d.gosi==='yes'||d.gosi===true?'11.75':'2')+'"')}</div>
+  <div class="sl-grid hr-grid">${hrSel('gosi',t('gs_on'),[['',t('gs_autoNat')],['yes',t('gs_yes')],['no',t('gs_no')]])}${hrSel('gosiNew',t('gs_new'),[['',t('gs_newAuto')],['yes',t('gs_newYes')],['no',t('gs_newNo')]])}${hrIn('gosiRate',t('gs_rate'),'number','dir="ltr" inputmode="decimal" placeholder="'+sar2(gosiAnnuity(d)+0.75)+'"')}${hrIn('gosiEmp',t('gs_emp'),'number','dir="ltr" inputmode="decimal" placeholder="'+sar2(gosiIn(d)?gosiAnnuity(d)+2.75:2)+'"')}</div>
   <p class="hint">${esc(t('gs_empHint'))}</p>
-  ${d.gosi==='yes'||d.gosi===true?`<div class="hint" id="gosiAmt">${esc(t('gs_monthly'))}: <b class="num">${esc(sar2(gosiMonthly(d)))}</b> ${t('sar')}</div>`:''}
+  <div class="hint" id="gosiAmt"><b>${esc(gosiHint(d))}</b></div>
   <p class="hint">${esc(t('gs_hint'))}</p>
   <label style="display:block;margin-top:10px"><span class="hint">${t('hr_note')}</span><textarea class="field" id="hr-note" rows="2" dir="auto" data-in="hrF" data-f="note">${esc(d.note||'')}</textarea></label>
   ${isNew?`<p class="hint" style="margin-top:10px">${esc(t('ef_saveFirst'))}</p>`:empFilesSection(S.openEmp)}`;
@@ -134,9 +134,18 @@ function leaveSheet(){
 /* ---------- allowances and pay ---------- */
 const ALLOWANCES=['alHousing','alTransport','alFood','alOther'];
 /* social insurance: employee share on basic + housing, capped at SAR 45,000 */
-const GOSI_CAP=45000,GOSI_RATE=9.75;
-const gosiMonthly=(e,f)=>{if(!(e.gosi===true||e.gosi==='yes'))return 0;const base=Math.min(GOSI_CAP,(+num(e.salary)||0)+(+num(e.alHousing)||0));
-  const rate=e.gosiRate===''||e.gosiRate==null?GOSI_RATE:+num(e.gosiRate);return Math.round(base*(f==null?1:f)*rate)/100};
+const GOSI_CAP=45000,GOSI_RATE=9.75,GOSI_NEW_FROM='2024-07-03';
+/* automatic by nationality: a Saudi pays annuities + unemployment (SANED 0.75%), the employer the same plus occupational
+   hazards (2%); a non-Saudi pays nothing and the employer 2%. Saudis first registered from 3 July 2024 (new law) pay an
+   annuity rate that rises half a point each July from 2025 to 11% in 2028, on both sides. Each can be set by hand. */
+const isSaudi=e=>/سعود|saudi|^\s*(sa|ksa)\s*$/i.test(String((e&&e.nat)||''));
+const gosiNewLaw=e=>e.gosiNew==='yes'||e.gosiNew===true?true:e.gosiNew==='no'||e.gosiNew===false?false:/^\d{4}-\d{2}-\d{2}$/.test(e.hire||'')&&e.hire>=GOSI_NEW_FROM;
+const gosiAnnuity=(e,mk)=>{if(!gosiNewLaw(e))return 9;mk=mk||monthKey(Date.now());return mk>='2028-07'?11:mk>='2027-07'?10.5:mk>='2026-07'?10:mk>='2025-07'?9.5:9};
+const gosiIn=e=>e.gosi===true||e.gosi==='yes'?true:e.gosi==='no'?false:isSaudi(e);
+const gosiRateOf=(e,mk)=>e.gosiRate!==''&&e.gosiRate!=null?+num(e.gosiRate):gosiAnnuity(e,mk)+0.75;
+const gosiBase=e=>Math.min(GOSI_CAP,(+num(e.salary)||0)+(+num(e.alHousing)||0));
+const gosiMonthly=(e,f,mk)=>gosiIn(e)?Math.round(gosiBase(e)*(f==null?1:f)*gosiRateOf(e,mk))/100:0;
+const gosiHint=d=>{const er=typeof gosiEmpRate==='function'?gosiEmpRate(d):0;return t('gs_auto2',{r:gosiIn(d)?sar2(gosiRateOf(d)):'0',a:sar2(gosiMonthly(d)),er:sar2(er),b:sar2(Math.round(gosiBase(d)*er)/100)})+(isSaudi(d)&&gosiNewLaw(d)?' · '+t('gs_newOn'):'')};
 const AL_L={alHousing:'al_housing',alTransport:'al_transport',alFood:'al_food',alOther:'al_other'};
 const payTotal=e=>(+e.salary||0)+ALLOWANCES.reduce((a,k)=>a+(+e[k]||0),0);
 const isDay=v=>/^[0-9]{4}-[0-9]{2}-[0-9]{2}$/.test(v||'');
@@ -150,7 +159,7 @@ function empData(d,id){
   data.iban=normIban(d.iban);
   ['idExp','passExp','birth','healthExp','contractEnd','hire'].forEach(k=>data[k]=isDay(d[k])?d[k]:'');
   ['salary',...ALLOWANCES].forEach(k=>data[k]=d[k]===''||d[k]==null?null:num(d[k]));
-  data.gosi=d.gosi==='yes'||d.gosi===true;data.gosiRate=d.gosiRate===''||d.gosiRate==null?null:num(d.gosiRate);data.gosiEmp=d.gosiEmp===''||d.gosiEmp==null?null:num(d.gosiEmp);
+  data.gosi=d.gosi==='yes'||d.gosi===true?true:d.gosi==='no'?'no':'auto';data.gosiNew=d.gosiNew==='yes'?'yes':d.gosiNew==='no'?'no':'';data.gosiRate=d.gosiRate===''||d.gosiRate==null?null:num(d.gosiRate);data.gosiEmp=d.gosiEmp===''||d.gosiEmp==null?null:num(d.gosiEmp);
   const old=empById(id)||{};data.createdAt=old.createdAt||tm;if(old.contract)data.contract=old.contract;
   return data;
 }
@@ -348,7 +357,7 @@ document.addEventListener('input',ev=>{
 });
 
 /* ---------- end of service (إنهاء الخدمة) and final settlement ---------- */
-const EOS_REASONS=['contract','resign','employer','mutual','art80','other'];
+const EOS_REASONS=['contract','resign','art87','employer','mutual','art80','other'];
 /* calendar difference: years, months, days (inclusive of the last day) */
 function ymd(a,b){
   const s=fromKey(a),e=fromKey(b);e.setDate(e.getDate()+1);
@@ -367,7 +376,7 @@ function eosCalc(e,d){
   const days=ok?dayDiff(d.start,d.last)+1:0,years=days/365;
   const wage=num(d.wage);
   const full=years<=5?years*wage/2:2.5*wage+(years-5)*wage;
-  const factor=d.reason==='art80'?0:d.reason==='resign'?(years<2?0:years<5?1/3:years<10?2/3:1):1;
+  const factor=d.reason==='art80'?0:d.reason==='resign'?(years<2?0:years<5?1/3:years<10?2/3:1):1;   // article 87 (force majeure; a woman leaving within 6 months of marriage or 3 of giving birth): full award
   const award=r2(full*factor),leaveComp=r2(num(d.leaveDays)*wage/30),otherDue=r2(num(d.otherDue));
   const adv=r2((S.advances||[]).filter(a=>a.emp===e.id).reduce((s,a)=>s+advRemain(a),0));
   const cust=(S.custody||[]).filter(c=>c.emp===e.id&&custOut(c));
@@ -578,7 +587,7 @@ document.addEventListener('change',async ev=>{
 const hrId=p=>p+'-'+dayKey(Date.now()).replace(/-/g,'')+'-'+Math.random().toString(36).slice(2,7).toUpperCase();
 Object.assign(A,{
   hrNew(){S.openEmp='new';S.confirm=null;S.hrDraft={branch:S.hrPlace||S.branches[0]||'@office',status:'active'};render()},
-  hrOpen(el){const e=empById(el.dataset.id);if(!e)return;S.openEmp=e.id;S.confirm=null;S.hrDraft=Object.assign({},e,{gosi:e.gosi?'yes':''});render();efLoad(e.id)},
+  hrOpen(el){const e=empById(el.dataset.id);if(!e)return;S.openEmp=e.id;S.confirm=null;S.hrDraft=Object.assign({},e,{gosi:e.gosi===true?'yes':e.gosi==='no'?'no':'',gosiNew:e.gosiNew||''});render();efLoad(e.id)},
   hrSave(){
     const d=S.hrDraft||{};const name=String(d.name||'').trim();if(!name){toast(t('hr_needName'));return}
     if(d.iban&&!ibanOk(d.iban)){toast(t('bk_bad'));return}
@@ -657,5 +666,5 @@ document.addEventListener('change',ev=>{
 
 /* insurance box in the employee file: show the rate when switched on, keep the monthly amount current */
 document.addEventListener('input',ev=>{const el=ev.target;if(!(S.openEmp&&el.dataset&&el.dataset.in==='hrF'))return;
-  if(el.dataset.f==='gosi'){render();return}
-  if(['salary','alHousing','gosiRate'].includes(el.dataset.f)){const o=document.querySelector('#gosiAmt b');if(o)o.textContent=sar2(gosiMonthly(S.hrDraft))}});
+  if(el.dataset.f==='gosi'||el.dataset.f==='gosiNew'){render();return}
+  if(['salary','alHousing','gosiRate','gosiEmp','nat','hire'].includes(el.dataset.f)){const o=document.querySelector('#gosiAmt b');if(o)o.textContent=gosiHint(S.hrDraft)}});
