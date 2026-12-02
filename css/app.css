@@ -1194,3 +1194,12 @@ canvas.sig-pad{cursor:crosshair}
 #bellBox{display:inline-flex;align-items:center;gap:2px}
 .hd-ic.on{background:rgba(255,255,255,.16) !important}
 .hd-ic .ic{width:21px;height:21px}
+
+/* phone: the side menu opens below the blue header, not over it, and its list sits in the middle of the free height */
+@media (max-width:899px){
+  .sidenav{top:calc(62px + env(safe-area-inset-top,0px)) !important;bottom:12px !important;display:flex;flex-direction:column;overflow-y:auto;
+    padding:10px !important;border-radius:22px !important}
+  [dir="rtl"] .sidenav{inset-inline-start:auto;right:8px;border-radius:22px !important}
+  [dir="ltr"] .sidenav{left:8px}
+  .sidenav>#tabsIn{margin-block:auto}
+}
