@@ -416,7 +416,7 @@ service cloud.firestore {
       match /photos/{p} { allow read: if isRole('warehouse') || isRole('finance') || isRole('purchasing'); allow create: if isRole('purchasing'); }
     }
     // ---- central kitchen: products and recipes, its stock at average cost, batches, materials from the warehouse, branch orders ----
-    match /ckItems/{id} { allow read: if valid(); allow write: if isRole('central'); }
+    match /ckItems/{id} { allow read: if valid(); allow write: if isRole('central') || isMgr(); }
     match /ckstock/{d} { allow read: if valid(); allow write: if isRole('central'); }
     match /ckmoves/{id} { allow read: if isRole('central') || isMgr(); allow create: if isRole('central'); }
     match /ckBatches/{id} { allow read: if isRole('central') || isMgr() || isRole('finance'); allow create: if isRole('central'); }

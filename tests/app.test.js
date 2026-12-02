@@ -2061,3 +2061,20 @@ test('the branch sets what each employee sees and which branch tasks they do; cu
     assert.equal(w.eval('S.branch'), b); }
   await d.signIn('9191'); d.setVal('ownerView', 'dash'); await sleep(200);
 });
+
+test('branch orders from the central kitchen from the new order page (no return); operations edits kitchen products; page icons all set', async () => {
+  const d = driver(w), b = w.eval('S.branches')[0];
+  w.eval('MEMSET')('ckItems', [{ id: 'P1', name: 'صوص', unit: 'كجم', yield: 5, lines: [] }]);
+  await d.signIn('9191'); d.setVal('ownerBranch', 'branch:' + b); await sleep(250);
+  d.click('[data-act="tab"][data-k="new"]');
+  assert.ok(!w.document.querySelector('[data-act="kind"][data-k="return"]'), 'no return to the warehouse');
+  d.click('[data-act="ckGoOrd"]'); await sleep(50);
+  assert.equal(w.eval('S.tab'), 'ckOrd'); assert.equal(w.eval('S.ckOpen').k, 'ord');
+  d.click('[data-act="close"]');
+  d.setVal('ownerView', 'manager'); await sleep(250);
+  d.click('[data-act="tab"][data-k="ckProds"]');
+  assert.ok(w.document.querySelector('[data-act="ckOpen"][data-k="prod"][data-id="new"]'), 'operations adds kitchen products');
+  for (const v of ['manager', 'finance', 'hr', 'marketing', 'central', 'warehouse']) { d.setVal('ownerView', v); await sleep(120);
+    for (const x of w.eval('tabsFor()')) assert.ok(w.eval('NAV_ICON')[x.k] || x.k === 'mhome', 'icon for ' + v + '/' + x.k); }
+  d.setVal('ownerView', 'dash'); await sleep(200);
+});

@@ -1004,7 +1004,7 @@ function newOrder(){
     body+=`<div class="cat-h">${esc(catName(c))} <small class="num">${esc(t('nItems',{n:items.length}))}</small></div><div class="grid">${items.map(it=>tile(it,fc&&fc.map)).join('')}</div>`});
   if(!body)body=`<div class="empty">${esc(t('noMatch',{q:S.q}))}</div>`;
   return`<div class="row" style="justify-content:space-between"><div><h2>${t('tab_new')}</h2></div>
-    <div class="kind" role="group" aria-label="${esc(t('kindGroup'))}"><button aria-pressed="${d.kind==='supply'}" data-act="kind" data-k="supply">${t('btnSupply')}</button><button aria-pressed="${d.kind==='return'}" data-act="kind" data-k="return">${t('btnReturn')}</button></div></div>
+    <div class="kind" role="group" aria-label="${esc(t('kindGroup'))}"><button aria-pressed="${d.kind==='supply'}" data-act="kind" data-k="supply">${t('btnSupply')}</button>${typeof ckProds==='function'&&ckProds().length?`<button data-act="ckGoOrd">${t('kc_goOrd')}</button>`:''}</div></div>
   ${fc?fcCard(fc):''}
   <div class="row" style="margin-top:14px"><label class="search"><input id="q" type="search" placeholder="${esc(t('searchPh'))}" value="${esc(S.q)}" data-in="q" autocomplete="off"></label></div>
   <div class="chips">${chips}</div>${body}`;

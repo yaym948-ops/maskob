@@ -27,3 +27,23 @@ A.owToggle=function(){S.owOpen=!S.owOpen;render()};
 A.owPick=function(el){const v=el.dataset.v,sel=document.getElementById(v.startsWith('branch:')?'ownerBranch':'ownerView');S.owOpen=false;if(!sel){render();return}sel.value=v;sel.dispatchEvent(new Event('change',{bubbles:true}))};
 document.addEventListener('click',ev=>{if(S.owOpen&&!(ev.target.closest&&ev.target.closest('.ow-fancy'))){S.owOpen=false;render()}});
 document.addEventListener('keydown',ev=>{if(ev.key==='Escape'&&S.owOpen){S.owOpen=false;render()}});
+
+/* the branch orders from the central kitchen from the new order page; a draft left as a return becomes a supply order */
+A.ckGoOrd=function(){if(S.draft&&S.draft.kind==='return')S.draft.kind='supply';S.tab='ckOrd';LS.set('mk.tab','ckOrd');A.ckOpen({dataset:{k:'ord',id:'new'}})};
+{const _v=view;view=function(){if(S.role==='branch'&&S.draft&&S.draft.kind==='return')S.draft.kind='supply';return _v()}}
+/* dates typed or picked show Latin digits */
+(function(){const fix=root=>root.querySelectorAll&&root.querySelectorAll('input[type=date],input[type=month],input[type=time],input[type=datetime-local]').forEach(i=>{if(i.lang!=='en-GB'){i.lang='en-GB';i.dir='ltr'}});
+  fix(document);new MutationObserver(m=>m.forEach(x=>x.addedNodes.forEach(n=>{if(n.nodeType===1){if(n.matches&&n.matches('input'))fix(n.parentNode||document);else fix(n)}}))).observe(document.body,{childList:true,subtree:true})})();
+/* pages that had no icon */
+if(typeof NAV_ICON!=='undefined')Object.assign(NAV_ICON,{ws:'layers',reports:'bars',bestBr:'award',ckItems:'listCheck',attend:'clock',opsCal:'cal',expiry:'alert',opsGuide:'book',purReq:'cart',
+  empFiles:'folder',ledger:'sheet',itemsCost:'tag',content:'calCheck',mktStats:'trend',eosProv:'coins',audit:'shield',weekRep:'fileText'});
+/* the browser draws date and month fields in its own language (Arabic digits on an Arabic device): the field's own text
+   is hidden and the value is shown over it with Latin digits */
+function dtLabel(i){const v=i.value;if(!v)return'';try{
+  if(i.type==='month'){const[y,m]=v.split('-').map(Number);return new Date(y,m-1,1).toLocaleDateString(LOCALE[LANG]||'en-GB',{month:'long',year:'numeric'})}
+  if(i.type==='date'){const[y,m,d]=v.split('-').map(Number);return new Date(y,m-1,d).toLocaleDateString(LOCALE[LANG]||'en-GB',{day:'numeric',month:'short',year:'numeric'})}
+  return v}catch(e){return v}}
+function dtWrap(i){if(i._dtw)return;const p=i.parentNode;if(!p)return;const w=document.createElement('span');w.className='dt-wrap'+(/width\s*:\s*auto/.test(i.getAttribute('style')||'')?' auto':'');
+  const o=document.createElement('span');o.className='dt-ov';p.insertBefore(w,i);w.appendChild(i);w.appendChild(o);i._dtw=o;const up=()=>{o.textContent=dtLabel(i);w.classList.toggle('has',!!i.value)};up();i.addEventListener('input',up);i.addEventListener('change',up)}
+(function(){const scan=root=>root.querySelectorAll&&root.querySelectorAll('input[type=date],input[type=month]').forEach(dtWrap);scan(document);
+  new MutationObserver(m=>m.forEach(x=>x.addedNodes.forEach(n=>{if(n.nodeType!==1)return;if(n.matches&&n.matches('input[type=date],input[type=month]'))dtWrap(n);else scan(n)}))).observe(document.body,{childList:true,subtree:true})})();

@@ -106,7 +106,7 @@ function ckSupplyView(){const wh=S.role==='warehouse',key=wh?'ckWF':'ckUF',def=w
     <span class="side">${o.status!=='req'&&o.status!=='rejected'&&o.status!=='cancelled'?`<b class="num">${esc(sar2(ckLines(o)))}</b>`:''}${ckPill(o.status)}</span></button>`,'kc_noOrd')}`}
 
 /* ---------- products and recipes ---------- */
-function ckProdsView(){const L=ckProds(true),ed=S.role==='central';
+function ckProdsView(){const L=ckProds(true),ed=S.role==='central'||S.role==='manager';
   return`<div class="row" style="justify-content:space-between;flex-wrap:wrap;gap:8px"><h2>${t('tab_ckProds')}</h2>${ed?`<button class="btn btn-sun" data-act="ckOpen" data-k="prod" data-id="new">+ ${t('kc_new_prod')}</button>`:''}</div>
   ${ckList(L,p=>{const rc=+p.yield>0?ckRecipeCost(p)/(+p.yield):0;return`<button class="oc" data-act="ckOpen" data-k="prod" data-id="${esc(p.id)}"><span style="flex:1;min-width:0"><span class="t">${esc(p.name)}${p.off?` <span class="tag">${esc(t('kc_off'))}</span>`:''}</span><span class="s">${esc(t('kc_yield'))}: ${esc(invFmt(p.yield))} ${esc(p.unit||'')} · ${esc((p.lines||[]).length)} ${esc(t('kc_items'))} · ${esc(t('kc_recipeCost'))}: ${esc(sar2(rc))} ${esc(t('kc_perUnit'))}${+p.lastCost?' · '+esc(t('kc_lastCost'))+': '+esc(sar2(p.lastCost)):''}</span></span>
     <span class="side"><span class="hint">${esc(t('kc_avail'))}: <b class="num">${esc(invFmt(ckQ(p.id)))}</b></span></span></button>`},'kc_noProds')}`}
@@ -138,7 +138,7 @@ function ckBrView(){const L=ckSorted(S.ckOrders,'ckBF','');
 const ckQIn=(i,v,w)=>`<input class="field num" id="ckq-${i}" data-in="ckQ" data-i="${i}" inputmode="decimal" dir="ltr" value="${esc(v)}" style="width:${w||90}px">`;
 const ckQv=(i,def)=>{const v=(S.ckQty||{})[i];return v!=null&&v!==''?num(v):def};
 function ckSheet(){const o=S.ckOpen;if(!o)return'';const d=S.kcDraft||{};
-  if(o.k==='prod'){const p=o.id==='new'?null:ckProd(o.id),ed=S.role==='central';
+  if(o.k==='prod'){const p=o.id==='new'?null:ckProd(o.id),ed=S.role==='central'||S.role==='manager';
     if(!ed&&p){const body=`<div class="box"><b>${esc(p.name)}</b><div class="hint">${esc(t('kc_yield'))}: ${esc(invFmt(p.yield))} ${esc(p.unit||'')}</div></div>
       <div class="scroll"><table class="tbl"><thead><tr><th>${t('kc_product')}</th><th>${t('kc_qty')}</th><th>${t('kc_unitCost')}</th><th>${t('kc_cost')}</th></tr></thead><tbody>
       ${(p.lines||[]).map(l=>{const s=ckToStock(l.item,+l.qty||0);return`<tr><td>${esc(ckName(l.item))}</td><td class="n">${esc(invFmt(l.qty))} ${esc(ckRUnit(l.item))}</td><td class="n">${sar2(ckUnitCost(l.item))}</td><td class="n">${sar2(s*ckUnitCost(l.item))}</td></tr>`}).join('')}

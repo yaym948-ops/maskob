@@ -1144,3 +1144,18 @@ h2{font-family:var(--f-display);font-weight:700;font-size:26px;letter-spacing:-.
 /* no tiles behind icons anywhere */
 .dc-ic,.st-ic,.ef-ico,.mh-ic,.tab-ico,.ow-i,.sp-ic,.kp-ic,.fc-ic,.hc-ic{background:transparent !important;box-shadow:none !important;color:var(--sun) !important}
 .arc-ic{background:transparent !important;color:var(--sun) !important}
+
+/* a very light blend of Maskob blue and orange behind every page; figures in blue */
+body{background:radial-gradient(1200px 700px at 100% 0%,rgba(7,88,167,.07),transparent 60%),radial-gradient(1000px 700px at 0% 100%,rgba(239,138,34,.07),transparent 60%),linear-gradient(160deg,#f6f8fc 0%,#f8f6f3 100%) !important;background-attachment:fixed !important}
+:root[data-theme="dark"] body{background:radial-gradient(1200px 700px at 100% 0%,rgba(77,163,255,.10),transparent 60%),radial-gradient(1000px 700px at 0% 100%,rgba(255,159,67,.08),transparent 60%),#000 !important}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]) body{background:radial-gradient(1200px 700px at 100% 0%,rgba(77,163,255,.10),transparent 60%),radial-gradient(1000px 700px at 0% 100%,rgba(255,159,67,.08),transparent 60%),#000 !important}}
+.num,.stat b,.tbl td.n,.tbl td.num,.oc .n,.kp b,.mh-btn .badge~*,.qty,.tile .q{color:var(--navy)}
+.stat.hot b,.stat.warn b{color:var(--sun-ink)}.stat.bad b,.tbl td.n.mis,.num.mis,.mis .num{color:var(--late)}
+.badge.num,.badge .num,.pill .num,.btn .num,.chip .num,.bell-n{color:#fff}
+.chip[aria-pressed="true"] .num{color:inherit}
+input[type=date],input[type=month],input[type=time]{direction:ltr;text-align:start}
+.dt-wrap{position:relative;display:block;width:100%}
+.dt-wrap.auto{display:inline-block;width:auto}
+.dt-wrap.has input::-webkit-datetime-edit{color:transparent}
+.dt-ov{position:absolute;inset-block:0;inset-inline-start:12px;inset-inline-end:36px;display:flex;align-items:center;pointer-events:none;font-variant-numeric:tabular-nums;color:var(--fg);white-space:nowrap;overflow:hidden;direction:rtl}
+.dt-wrap:not(.has) .dt-ov{display:none}
