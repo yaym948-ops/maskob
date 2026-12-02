@@ -336,6 +336,9 @@ service cloud.firestore {
       match /photos/{p} { allow read: if isMgr() || isBranch(); allow write: if isMgr(); }
     }
     // ---- marketing content plan (operations) and the shared workspace (every office department and branch) ----
+    // marketing: occasions calendar and paid-ads performance
+    match /config/mkOcc { allow read, write: if isRole('marketing'); }
+    match /ads/{id} { allow read, write: if isRole('marketing'); }
     match /content/{id} {
       allow read, write: if isRole('marketing');
       match /photos/{p} { allow read, write: if isRole('marketing'); }

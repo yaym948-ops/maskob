@@ -1885,3 +1885,40 @@ test('expense type set by finance for branch custody invoices; no payment method
   d.click('[data-act="arcEmp"][data-k=""]');
   d.setVal('ownerView', 'dash'); await sleep(200);
 });
+
+test('marketing occasions calendar (national, Hijri, world days, seasons) with alerts and content ideas; ads performance against real sales with a control branch', async () => {
+  const d = driver(w), today = w.eval('dayKey(Date.now())'), y = +today.slice(0, 4), add = w.eval('addDays');
+  w.eval('MEMSET')('content', []); w.eval('MEMSET')('mkOcc', {}); w.eval('MEMSET')('ads', []);
+  await d.signIn('9191'); d.setVal('ownerView', 'marketing'); await sleep(250);
+  const L = w.eval('occList')(y + '-01-01', y + '-12-31');
+  assert.ok(L.some((o) => o.date === y + '-09-23' && o.kind === 'nat'), 'national day');
+  assert.ok(L.some((o) => o.date === y + '-10-01' && o.kind === 'world'), 'coffee day');
+  assert.ok(L.filter((o) => o.kind === 'isl').length >= 4, 'Hijri occasions computed');
+  assert.ok(L.some((o) => o.kind === 'season' && o.name === w.eval('t')('oc_white')), 'white Friday');
+  // an own occasion in 5 days: alert, then a content idea clears it
+  w.eval('A.ocNew()'); Object.assign(w.eval('S.ocDraft'), { name: 'افتتاح فرع', date: add(today, 5), yearly: '0' }); w.eval('A.ocSave()'); await sleep(200);
+  assert.ok(w.eval('occSoon()').some((o) => o.name === 'افتتاح فرع'), 'alert for an occasion without content');
+  assert.ok(w.eval('tabsFor()').find((x) => x.k === 'mkOcc').b >= 1);
+  const o = w.eval('occSoon()').find((x) => x.name === 'افتتاح فرع');
+  w.eval('A.ocIdea')({ dataset: { k: o.key, d: o.date } }); await sleep(20);
+  assert.ok(w.eval('S.hrDraft').title.startsWith('افتتاح فرع'), 'content draft from the occasion');
+  d.click('[data-act="close"]');
+  w.eval('MEMSET')('content', [{ id: 'C1', title: 'افتتاح فرع — عرض', date: add(today, 3), status: 'idea', channel: 'instagram', kind: 'post' }]); w.eval('xLoadDemo()');
+  assert.ok(!w.eval('occSoon()').some((x) => x.name === 'افتتاح فرع'), 'planned content clears the alert');
+  // ads: branch A grows 20% in the campaign week, control branch B grows 5%
+  if (w.eval('S.branches').length < 2) { await w.eval('Store.saveBranches')([...w.eval('S.branches'), 'فرع التحويل']); await sleep(200); }
+  const [A1, B1] = w.eval('S.branches').slice(0, 2), from = add(today, -6), rows = [];
+  for (let i = -34; i <= 0; i++) { const dd = add(today, i), on = dd >= from; rows.push({ id: 'sa' + i, branch: A1, date: dd, sales: on ? 1200 : 1000, invoices: on ? 60 : 50 }, { id: 'sb' + i, branch: B1, date: dd, sales: on ? 1050 : 1000, invoices: 50 }); }
+  w.eval('MEMSET')('sales', rows); w.eval('xLoadDemo()');
+  d.click('[data-act="tab"][data-k="mkAds"]'); w.eval('A.adOpen')({ dataset: { id: 'new' } });
+  Object.assign(w.eval('S.adDraft'), { name: 'سناب الأسبوع', platform: 'snap', from, to: today, spend: '500', impr: '50000', reach: '10000', clicks: '400', conv: '200', win: '7c1v', branches: [A1], control: B1 });
+  w.eval('A.adSave()'); await sleep(200);
+  const a = w.eval('MEM')('ads')[0], m = w.eval('adCalc')(a);
+  assert.ok(Math.abs(m.exp - 7 * 1050) < 1, 'expected adjusted by the control branch');
+  assert.ok(Math.abs(m.inc - 7 * 150) < 1, 'incremental = actual − expected');
+  assert.ok(Math.abs(m.iroas - 2.1) < 0.01); assert.equal(m.freq, 5);
+  const ws = m.W.map((x) => x[1]);
+  assert.ok(ws.includes('ad_w_freq') && ws.includes('ad_w_claim'), 'fatigue and over-claim flagged');
+  assert.equal(m.verdict, 'hold');
+  d.setVal('ownerView', 'dash'); await sleep(200);
+});
