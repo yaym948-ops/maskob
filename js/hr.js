@@ -6,7 +6,7 @@ const HR_DOCS=['idExp','healthExp','contractEnd'];
 const HR_DOC_L={idExp:'hr_idExp',healthExp:'hr_health',contractEnd:'hr_contract'};
 const LEAVE_TYPES=['annual','sick','emergency','unpaid'];
 const hrPlaces=()=>[...S.branches,'@wh','@office'];
-const placeL=p=>p==='@all'?t('li_allPlaces'):p==='@wh'?t('r_warehouse'):p==='@office'?t('hr_office'):(p||'—');
+const placeL=p=>p==='@all'?t('li_allPlaces'):p==='@wh'?t('r_warehouse'):p==='@ck'?t('r_central'):p==='@office'?t('hr_office'):(p||'—');
 const dayDiff=(a,b)=>Math.round((fromKey(b)-fromKey(a))/864e5);     // b - a in days
 const leaveDays=l=>l.from&&l.to?dayDiff(l.from,l.to)+1:0;
 const empById=id=>(S.emps||[]).find(e=>e.id===id);

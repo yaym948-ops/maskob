@@ -48,6 +48,16 @@ async function ckApply(rows,kind,ref,extra){
   MEMSET('ckstock',{items:cur});
   MEMSET('ckmoves',MEM('ckmoves').concat(rows.map(([id,q,v],i)=>Object.assign({id:'CM'+Date.now()+i,at,kind,item:id,qty:r3(q),val:r4(v),ref:ref||'',by},extra||{}))).slice(-2000));xLoadDemo();render()}
 
+/* ---------- expiry: kitchen batches (place '@ck'), oldest first ---------- */
+async function ckExpUse(item,q){const out=[];if(!(q>0)||!ckProd(item))return out;
+  const L=(S.exps||[]).filter(x=>x.place==='@ck'&&x.item===item&&x.status==='open').sort((a,c)=>String(a.exp).localeCompare(String(c.exp)));
+  for(const x of L){if(q<=1e-9)break;const left=+(x.left!=null?x.left:x.qty)||0,take=Math.min(left,q);if(!(take>0))continue;
+    q=r3(q-take);out.push({exp:x.exp,qty:r3(take)});const nl=r3(left-take);
+    await X.upd('exp',x.id,nl<=1e-9?{left:0,status:'used',doneAt:nowIso(),doneBy:t('kc_autoUsed')}:{left:nl})}
+  return out}
+/* the received quantity spread over the dates that were sent, oldest first */
+function ckExpSplit(exps,recv){const out=[];let q=recv;for(const e of exps||[]){if(q<=1e-9)break;const take=r3(Math.min(+e.qty||0,q));if(take>0){out.push({exp:e.exp,qty:take});q=r3(q-take)}}return out}
+
 /* ---------- small form helpers bound to S.kcDraft ---------- */
 const ckIn=(f,label,type,extra)=>{const d=S.kcDraft||{};return`<label><span class="hint">${esc(label)}</span><input class="field${type==='number'?' num':''}" type="${type==='number'?'text':type||'text'}" id="ck-${f}" data-in="ckF" data-f="${f}" value="${esc(d[f]??'')}" ${type==='number'?'dir="ltr" inputmode="decimal"':'dir="auto"'} ${extra||''}></label>`};
 const ckSel=(f,label,opts)=>{const d=S.kcDraft||{};return`<label><span class="hint">${esc(label)}</span><select class="field" id="ck-${f}" data-in="ckF" data-f="${f}">${opts.map(([v,l])=>`<option value="${esc(v)}" ${String(d[f]??'')===String(v)?'selected':''}>${esc(l)}</option>`).join('')}</select></label>`};
@@ -85,7 +95,7 @@ function ckStockView(){const st=ckSt(),pr=S.ckSF==='prod',ids=Object.keys(st).fi
   <div class="stats">${kpi(t('kc_stockVal'),sar2(tot)+' '+t('sar'))}</div>
   <div class="filters"><button class="chip" aria-pressed="${!pr}" data-act="ckSF" data-k="">${t('kc_raw')}</button><button class="chip" aria-pressed="${pr}" data-act="ckSF" data-k="prod">${t('kc_prods')}</button></div>
   ${rows.length?`<div class="scroll"><table class="tbl fn-tbl"><thead><tr><th>${t('kc_product')}</th><th>${t('kc_unit')}</th><th>${t('kc_qty')}</th><th>${t('kc_unitCost')}</th><th>${t('kc_value')}</th></tr></thead><tbody>
-    ${rows.map(r=>`<tr><td>${esc(ckName(r.id))}</td><td>${esc(ckUnit(r.id))}</td><td class="n ${r.q<0?'mis':''}">${esc(invFmt(r.q))}</td><td class="n">${sar2(r.c)}</td><td class="n">${sar2(r.v)}</td></tr>`).join('')}
+    ${rows.map(r=>`<tr><td>${esc(ckName(r.id))}${(()=>{const E=(S.exps||[]).filter(x=>x.place==='@ck'&&x.item===r.id&&x.status==='open').sort((a,c)=>String(a.exp).localeCompare(String(c.exp)));return E.length?`<div class="hint">${esc(t('kc_exp'))}: ${esc(dateLabel(E[0].exp))}${E.length>1?' (+'+(E.length-1)+')':''}</div>`:''})()}</td><td>${esc(ckUnit(r.id))}</td><td class="n ${r.q<0?'mis':''}">${esc(invFmt(r.q))}</td><td class="n">${sar2(r.c)}</td><td class="n">${sar2(r.v)}</td></tr>`).join('')}
     <tr class="tot"><td><b>${t('kc_total')}</b></td><td></td><td></td><td></td><td class="n"><b>${sar2(rows.reduce((s0,r)=>s0+r.v,0))}</b></td></tr></tbody></table></div>`:`<div class="empty">${esc(t('kc_empty'))}</div>`}`}
 
 /* ---------- materials from the warehouse ---------- */
@@ -176,7 +186,7 @@ function ckSheet(){const o=S.ckOpen;if(!o)return'';const d=S.kcDraft||{};
     const r=(S.ckOrders||[]).find(x=>x.id===o.id);if(!r)return'';const ck=S.role==='central'&&r.status==='req',br=S.role==='branch'&&r.status==='sent',sent=r.lines.some(l=>l.sent!=null);
     const body=`<div class="box"><b>${esc(r.branch)} · #${esc(r.num||'')}</b> ${ckPill(r.status)}<div class="hint">${esc(r.by||'')} · ${esc(when(r.at))}${r.note?' · '+esc(r.note):''}${r.sentBy?' · '+esc(t('kc_s_sent'))+': '+esc(r.sentBy)+' '+esc(when(r.sentAt)):''}${r.recvBy?' · '+esc(t('kc_s_received'))+': '+esc(r.recvBy)+' '+esc(when(r.recvAt)):''}</div></div>
       <div class="scroll"><table class="tbl"><thead><tr><th>${t('kc_product')}</th><th>${t('kc_qty')}</th>${ck?`<th>${t('kc_avail')}</th><th>${t('kc_sendQty')}</th>`:sent?`<th>${t('kc_sendQty')}</th>`:''}${br?`<th>${t('kc_recvQty')}</th>`:r.status==='received'?`<th>${t('kc_recvQty')}</th>`:''}${sent&&S.role!=='branch'?`<th>${t('kc_cost')}</th>`:''}</tr></thead><tbody>
-      ${(r.lines||[]).map((l,i)=>{const av=ckQ(l.item);return`<tr><td>${esc(ckName(l.item))} <span class="hint">${esc(ckUnit(l.item))}</span></td><td class="n">${esc(invFmt(l.qty))}</td>
+      ${(r.lines||[]).map((l,i)=>{const av=ckQ(l.item);return`<tr><td>${esc(ckName(l.item))} <span class="hint">${esc(ckUnit(l.item))}</span>${(l.exps||[]).length?`<div class="hint">${esc(t('kc_exp'))}: ${l.exps.map(e=>esc(dateLabel(e.exp))+' ('+esc(invFmt(e.qty))+')').join('، ')}</div>`:''}</td><td class="n">${esc(invFmt(l.qty))}</td>
         ${ck?`<td class="n ${av<l.qty?'mis':''}">${esc(invFmt(av))}</td><td>${ckQIn(i,(S.ckQty||{})[i]??invFmt(Math.max(0,Math.min(+l.qty,av))))}</td>`:sent?`<td class="n">${esc(invFmt(l.sent))}</td>`:''}
         ${br?`<td>${ckQIn(i,(S.ckQty||{})[i]??invFmt(l.sent))}</td>`:r.status==='received'?`<td class="n ${+l.recv!==+l.sent?'mis':''}">${esc(invFmt(l.recv))}</td>`:''}${sent&&S.role!=='branch'?`<td class="n">${sar2((+l.sent||0)*(+l.cost||0))}</td>`:''}</tr>`}).join('')}
       ${sent&&S.role!=='branch'?`<tr class="tot"><td><b>${t('kc_total')}</b></td><td></td><td></td>${r.status==='received'?'<td></td>':''}<td class="n"><b>${sar2(r.total||ckLines(r))}</b></td></tr>`:''}</tbody></table></div>`;
@@ -187,10 +197,10 @@ function ckSheet(){const o=S.ckOpen;if(!o)return'';const d=S.kcDraft||{};
     return hrSheetWrap(t(S.role==='branch'?'tab_ckOrd':'tab_ckOrders'),body,foot)}
   return''}
 
-function ckPrintNote(r,win){const rows=(r.lines||[]).map((l,i)=>`<tr><td>${i+1}</td><td>${esc(ckName(l.item))}</td><td>${esc(ckUnit(l.item))}</td><td>${esc(invFmt(l.qty))}</td><td>${esc(invFmt(l.sent))}</td><td>${l.recv!=null?esc(invFmt(l.recv)):''}</td><td>${nfmt((+l.sent||0)*(+l.cost||0))}</td></tr>`).join('');
+function ckPrintNote(r,win){const rows=(r.lines||[]).map((l,i)=>`<tr><td>${i+1}</td><td>${esc(ckName(l.item))}</td><td>${esc(ckUnit(l.item))}</td><td>${esc(invFmt(l.qty))}</td><td>${esc(invFmt(l.sent))}</td><td>${l.recv!=null?esc(invFmt(l.recv)):''}</td><td>${(l.exps||[]).map(e=>dmy(e.exp)).join('<br>')||'—'}</td><td>${nfmt((+l.sent||0)*(+l.cost||0))}</td></tr>`).join('');
   printDoc('إذن تسليم من المطبخ المركزي','Central kitchen delivery note','No. '+esc(r.num||'')+' &nbsp;·&nbsp; '+dmy(String(r.sentAt||r.at).slice(0,10)),
     `<table class="info"><tr><td>الفرع / Branch</td><td>${esc(r.branch)}</td></tr>${r.note?`<tr><td>ملاحظات / Notes</td><td>${esc(r.note)}</td></tr>`:''}</table>
-    <table class="lines"><thead><tr><th>#</th><th>الصنف / Item</th><th>الوحدة / Unit</th><th>المطلوب / Ordered</th><th>المرسل / Sent</th><th>المستلم / Received</th><th>التكلفة / Cost</th></tr></thead><tbody>${rows}</tbody></table>`,
+    <table class="lines"><thead><tr><th>#</th><th>الصنف / Item</th><th>الوحدة / Unit</th><th>المطلوب / Ordered</th><th>المرسل / Sent</th><th>المستلم / Received</th><th>الصلاحية / Expiry</th><th>التكلفة / Cost</th></tr></thead><tbody>${rows}</tbody></table>`,
     [['المطبخ المركزي / Central kitchen',r.sentBy||''],['مستلم الفرع / Branch receiver',r.recvBy||'']],win)}
 
 /* ---------- actions ---------- */
@@ -215,11 +225,13 @@ Object.assign(A,{
     const lines=need.map(x=>({item:x.item,qty:x.q,val:r4(ckOutVal(x.item,x.q))})),cost=r4(lines.reduce((s0,l)=>s0+l.val,0)),out=r3(num(d.out)>0?num(d.out):(+p.yield||0)*n);
     if(!(out>0)){toast(t('kc_needQtyN'));return}const unit=r4(cost/out),num_=ckNum(S.ckBatches),id=hrId('CKB'),ref='B-'+num_;
     guard(async()=>{await ckApply([...lines.map(l=>[l.item,-l.qty,-l.val]),[p.id,out,cost]],'prod',ref);
+      for(const l of lines)await ckExpUse(l.item,l.qty);
       await X.put('ckBatches',id,{num:num_,item:p.id,n,out,lines,cost,unit,exp:isDay(d.exp)?d.exp:'',at:nowIso(),by:ckBy()});
+      if(isDay(d.exp))await X.put('exp',hrId('EX'),{place:'@ck',item:p.id,name:p.name,qty:out,left:out,exp:d.exp,status:'open',at:nowIso(),by:ckBy(),src:id});
       await X.upd('ckItems',p.id,{lastCost:unit,lastAt:nowIso()});S.ckOpen=null;S.kcDraft=null},()=>t('kc_produced'))},
   ckSaveCount(){const C=S.ckCount||{},rows=[];Object.keys(C).forEach(id=>{if(C[id]===''||C[id]==null)return;const c=num(C[id]),q=ckQ(id),diff=r3(c-q);if(!isFinite(c)||c<0||!diff)return;
       rows.push([id,diff,diff<0?-ckOutVal(id,-diff):diff*ckUnitCost(id)])});
-    if(!rows.length){toast(t('kc_needQty'));return}guard(async()=>{await ckApply(rows,'count','');S.ckOpen=null;S.ckCount={}},()=>t('kc_countedOk'))},
+    if(!rows.length){toast(t('kc_needQty'));return}guard(async()=>{await ckApply(rows,'count','');for(const [id,q] of rows)if(q<0)await ckExpUse(id,-q);S.ckOpen=null;S.ckCount={}},()=>t('kc_countedOk'))},
   ckSendSup(){const d=S.kcDraft||{},lines=(d.lines||[]).filter(l=>l.item&&num(l.qty)>0).map(l=>({item:l.item,qty:r3(num(l.qty))}));if(!lines.length){toast(t('kc_needQty'));return}
     guard(async()=>{await X.put('ckSupply',hrId('CKS'),{num:ckNum(S.ckSupply),lines,note:String(d.note||'').trim(),status:'req',at:nowIso(),by:ckBy()});S.ckOpen=null;S.kcDraft=null},()=>t('kc_reqOk'))},
   ckSupDecide(el){const r=(S.ckSupply||[]).find(x=>x.id===S.ckOpen.id);if(!r)return;const st=el.dataset.k,tm=nowIso();
@@ -241,10 +253,12 @@ Object.assign(A,{
     const over=lines.filter(l=>l.sent>ckQ(l.item)+1e-9);if(over.length){toast(t('kc_short',{x:over.map(l=>ckName(l.item)).join('، ')}));return}
     const total=r2p(lines.reduce((s0,l)=>s0+l.sent*l.cost,0));
     guard(async()=>{await ckApply(lines.filter(l=>l.sent>0).map(l=>[l.item,-l.sent,-(l.sent*l.cost)]),'out','CK-'+r.num,{branch:r.branch});
+      for(const l of lines){if(!(l.sent>0))continue;const e=await ckExpUse(l.item,l.sent);if(e.length)l.exps=e}
       await X.upd('ckOrders',r.id,{status:'sent',lines,total,sentAt:tm,sentBy:ckBy()});S.ckOpen=null},()=>t('kc_sentOk'))},
   ckOrdRecv(){const r=(S.ckOrders||[]).find(x=>x.id===S.ckOpen.id);if(!r||r.status!=='sent')return;
     const lines=r.lines.map((l,i)=>Object.assign({},l,{recv:r3(Math.max(0,ckQv(i,+l.sent||0)))}));
     guard(async()=>{if(typeof bstockApply==='function')await bstockApply(r.branch,lines.filter(l=>l.recv>0).map(l=>[l.item,l.recv]),'recv','CK-'+r.num);
+      for(const l of lines)for(const e of ckExpSplit(l.exps,l.recv))await X.put('exp',hrId('EX'),{place:r.branch,item:l.item,name:ckName(l.item),qty:e.qty,left:e.qty,exp:e.exp,status:'open',at:nowIso(),by:ckBy(),src:r.id});
       await X.upd('ckOrders',r.id,{status:'received',lines,recvAt:nowIso(),recvBy:ckBy()});S.ckOpen=null},()=>t('kc_recvOk'))},
   ckPrint(){const r=(S.ckOrders||[]).find(x=>x.id===(S.ckOpen||{}).id);if(r)ckPrintNote(r,window.open('','_blank'))}
 });
@@ -292,5 +306,5 @@ if(typeof NAV_MAP!=='undefined'){Object.assign(NAV_MAP.manager,{ckProd:'inv',ckS
 /* kitchen products are items in a branch's stock: their name, and their cost from the last batch */
 {const _ii=invItem;invItem=function(id){const p=(typeof ITEM==='undefined'||!ITEM[id])&&ckProd(id);return p?{id,name:p.name,unit:p.unit||'',made:true}:_ii(id)}}
 if(typeof unitCostOf==='function'){const _uc=unitCostOf;unitCostOf=function(id,depth){const p=ckProd(id);if(p&&!(+itemCost(id)>0))return ckUnitCost(id);return _uc(id,depth)}}
-/* the kitchen's own pages come first, the shared pages (workspace, guide, messages) after them */
-{const _t=tabsFor,END=['ws','guide','archive','mail'];tabsFor=function(){const L=_t();if(S.role!=='central')return L;return[...L.filter(x=>!END.includes(x.k)),...L.filter(x=>END.includes(x.k))]}}
+/* the kitchen's own pages first (expiry after its stock), the shared pages (workspace, guide, messages) last */
+{const _t=tabsFor,END=['ws','guide','archive','mail'];tabsFor=function(){const L=_t();if(S.role!=='central')return L;const ck=L.filter(x=>/^ck[A-Z]/.test(x.k)),mid=L.filter(x=>!ck.includes(x)&&!END.includes(x.k));return[...ck.slice(0,3),...mid,...ck.slice(3),...L.filter(x=>END.includes(x.k))]}}

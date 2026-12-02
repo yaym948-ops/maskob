@@ -16,7 +16,7 @@ const EXP_SOON=7;
 const expList=place=>(S.exps||[]).filter(x=>x.status==='open'&&(!place||x.place===place));
 const expDays=x=>dayDiff(dayKey(Date.now()),x.exp);
 const expAlerts=place=>expList(place).filter(x=>isDay(x.exp)&&expDays(x)<=EXP_SOON);
-const expPlace=()=>S.role==='warehouse'?'@wh':S.role==='branch'?S.branch:'';
+const expPlace=()=>S.role==='warehouse'?'@wh':S.role==='central'?'@ck':S.role==='branch'?S.branch:'';
 const expName=x=>x.item&&ITEM[x.item]?nameOf_(ITEM[x.item]):(x.name||x.item||'—');
 function expPill(x){const d=expDays(x);return`<span class="pill ${d<0?'li-expired':d<=EXP_SOON?'ms-progress':'ms-done'}">${esc(d<0?t('ex_expired'):d===0?t('ex_today'):t('ex_left',{n:d}))}</span>`}
 function expiryView(){const pl=expPlace(),all=S.role==='manager',L=[...(S.exps||[])].filter(x=>(!pl||x.place===pl)&&(S.exF==='done'?x.status!=='open':x.status==='open')).sort((a,c)=>String(a.exp).localeCompare(String(c.exp)));
@@ -25,7 +25,7 @@ function expiryView(){const pl=expPlace(),all=S.role==='manager',L=[...(S.exps||
   <p class="hint">${esc(t('ex_hint',{n:EXP_SOON}))}</p>
   <div class="stats">${kpi(t('ex_expiredN'),al.filter(x=>expDays(x)<0).length,al.some(x=>expDays(x)<0)?'warn':'')}${kpi(t('ex_soonN',{n:EXP_SOON}),al.filter(x=>expDays(x)>=0).length)}${kpi(t('ex_open'),expList(pl).length)}</div>
   <div class="filters"><button class="chip" aria-pressed="${S.exF!=='done'}" data-act="exF" data-k="">${t('ex_open')}</button><button class="chip" aria-pressed="${S.exF==='done'}" data-act="exF" data-k="done">${t('ex_closed')}</button></div>
-  <div class="list">${L.slice(0,150).map(x=>`<button class="oc" data-act="exOpenB" data-id="${esc(x.id)}"><span style="flex:1;min-width:0"><span class="t">${esc(expName(x))}${all?` <span class="tag">${esc(placeL(x.place))}</span>`:''}</span><span class="s">${esc(t('ex_date'))}: ${esc(dateLabel(x.exp))}${x.qty?' · '+esc(t('st_qty'))+': '+esc(invFmt(x.qty)):''}${x.by?' · '+esc(x.by):''}</span></span>
+  <div class="list">${L.slice(0,150).map(x=>`<button class="oc" data-act="exOpenB" data-id="${esc(x.id)}"><span style="flex:1;min-width:0"><span class="t">${esc(expName(x))}${all?` <span class="tag">${esc(placeL(x.place))}</span>`:''}</span><span class="s">${esc(t('ex_date'))}: ${esc(dateLabel(x.exp))}${x.qty?' · '+esc(t('st_qty'))+': '+esc(invFmt(x.left!=null&&x.status==='open'?x.left:x.qty))+(x.left!=null&&x.status==='open'&&+x.left!==+x.qty?' / '+esc(invFmt(x.qty)):''):''}${x.by?' · '+esc(x.by):''}</span></span>
     <span class="side">${x.status==='open'?expPill(x):`<span class="pill">${esc(t('ex_s_'+x.status))}</span>`}</span></button>`).join('')||`<div class="empty">${esc(t('ex_none'))}</div>`}</div>`}
 function expSheet(){const isNew=S.exOpenB==='new',x=isNew?null:(S.exps||[]).find(y=>y.id===S.exOpenB);if(!isNew&&!x)return'';
   if(isNew){const d=S.hrDraft||{},pl=expPlace();
@@ -151,17 +151,18 @@ document.addEventListener('change',ev=>{const el=ev.target;if(!el||!el.dataset)r
   if(el.id==='hr-item'&&S.exOpenB==='new')render();if(el.id==='catKind'){S.catKind=el.value;render()}});
 
 /* ---------- data ---------- */
-function soLoadDemo(){const r=S.role;S.exps=r==='warehouse'?MEM('exp').filter(x=>x.place==='@wh'):r==='branch'?MEM('exp').filter(x=>x.place===S.branch):r==='manager'?MEM('exp'):[];
+function soLoadDemo(){const r=S.role;S.exps=r==='warehouse'?MEM('exp').filter(x=>x.place==='@wh'):r==='central'?MEM('exp').filter(x=>x.place==='@ck'):r==='branch'?MEM('exp').filter(x=>x.place===S.branch):r==='manager'?MEM('exp'):[];
   S.purReq=['warehouse','finance','purchasing'].includes(r)?MEM('purReq'):[];if(r==='purchasing'){const c=MEM('supList');S.supList=c&&!Array.isArray(c)?c:S.supList||{}}}
 function soStart(u,onErr){const r=S.role,list=(q,key)=>u.push(q.onSnapshot(s=>{S[key]=s.docs.map(d=>Object.assign({},d.data(),{id:d.id}));render()},onErr));
   if(r==='warehouse')list(db.collection('exp').where('place','==','@wh'),'exps');
+  if(r==='central')list(db.collection('exp').where('place','==','@ck'),'exps');
   if(r==='purchasing'){u.push(db.doc('config/supList').onSnapshot(s=>{S.supList=s.exists?s.data():{};render()},onErr));u.push(db.collection('stock').onSnapshot(s=>{const m={};s.docs.forEach(d=>m[d.id]=d.data());S.stock=m;render()},onErr))}
   if(r==='branch')list(db.collection('exp').where('place','==',S.branch),'exps');
   if(r==='manager')list(db.collection('exp'),'exps');
   if(r==='warehouse'||r==='finance'||r==='purchasing')list(db.collection('purReq'),'purReq')}
 
 const exBadge=()=>{const L=expAlerts(expPlace());return L.length?{b:L.length,late:L.some(x=>expDays(x)<0)}:0};
-EXT.tabs.push({k:'expiry',l:'tab_expiry',roles:['warehouse','branch','manager'],view:expiryView,badge:exBadge},
+EXT.tabs.push({k:'expiry',l:'tab_expiry',roles:['warehouse','branch','manager','central'],view:expiryView,badge:exBadge},
   {k:'purReq',l:'tab_purReq',roles:['warehouse'],view:purReqView,badge:()=>{const n=(S.purReq||[]).filter(r=>['approved','paid'].includes(r.status)).length;return n?{b:n}:0}},
   {k:'purReq',l:'tab_purReq',roles:['purchasing'],view:purReqView,badge:()=>{const s=prShort(),open=new Set((S.purReq||[]).filter(r=>r.status==='quote'||r.status==='approved'||r.status==='paid').flatMap(r=>(r.lines||[]).map(l=>l.item))),n=s.filter(x=>!open.has(x.item)).length;return n?{b:n,late:s.some(x=>stockState(x.item)==='out'&&!open.has(x.item))}:0}},
   {k:'purReq',l:'tab_purReq',roles:['finance'],view:purReqView,badge:()=>{const L=(S.purReq||[]).filter(r=>r.status==='quote');if(!L.length)return 0;const log=prPriceLog();return{b:L.length,late:L.some(r=>prChanges(r,log).some(c=>c.pct>0))}}});

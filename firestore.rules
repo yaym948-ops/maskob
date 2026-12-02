@@ -308,11 +308,11 @@ service cloud.firestore {
     match /yclose/{y} { allow read, create, update: if isRole('finance'); allow delete: if sess().role == 'owner'; }
     match /bankSt/{id} { allow read, write: if isRole('finance'); }
     // ---- expiry batches (warehouse and branches) and warehouse purchase requests (warehouse asks, finance decides) ----
-    function expOwn(p) { return (p == '@wh' && isRole('warehouse')) || brOwn(p); }
+    function expOwn(p) { return (p == '@wh' && isRole('warehouse')) || (p == '@ck' && isRole('central')) || brOwn(p); }
     match /exp/{id} {
       allow read: if isMgr() || expOwn(resource.data.place);
       allow create, update: if expOwn(request.resource.data.place);
-      match /photos/{p} { allow read: if isMgr() || isRole('warehouse') || isBranch(); allow create: if isRole('warehouse') || isBranch(); }
+      match /photos/{p} { allow read: if isMgr() || isRole('warehouse') || isRole('central') || isBranch(); allow create: if isRole('warehouse') || isRole('central') || isBranch(); }
     }
     // ---- attendance from the fingerprint device: HR writes, operations and the branch read ----
     match /att/{id} { allow read: if isRole('hr') || isMgr() || (isBranch() && resource.data.branch == myBranch()); allow write: if isRole('hr'); }

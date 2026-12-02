@@ -1393,6 +1393,7 @@ mc_hint:['جرد آخر الشهر لكل فرع بقيمته المتوقعة �
 mc_missing:['لم يُرفع جرد الشهر بعد','Month count not sent yet','Month count not sent yet','Month count not sent yet'],
 mc_match:['مطابق','Matched','Matched','Matched'],
 mc_ok:['تمت المطابقة','Matched','Matched','Matched'],
+kc_autoUsed:['تلقائي (نفدت الكمية)','Automatic (all used)','Automatic (all used)','Automatic (all used)'],
 r_central:['المطبخ المركزي','Central kitchen','Central kitchen','Central kitchen'],
 tab_ckOrders:['طلبات الفروع','Branch orders','Branch orders','Branch orders'],
 tab_ckProd:['الإنتاج','Production','Production','Production'],
