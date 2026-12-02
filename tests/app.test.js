@@ -284,7 +284,7 @@ test('finance department: expenses, supplier invoice paid by voucher, monthly su
   await d.signIn('6060');
   assert.equal(w.eval('S.role'), 'finance');
   const tabs = [...w.document.querySelectorAll('#tabsIn [data-act="tab"]')].map((b) => b.dataset.k);
-  assert.deepEqual(tabs, ['fsum', 'expenses', 'apps', 'payroll', 'vouchers', 'assets', 'cash', 'close', 'comply', 'custodyAll', 'ledger', 'supinv', 'suppliers', 'supst', 'costs', 'poMatch', 'mcounts', 'purReq', 'advances', 'pnl', 'be', 'kpi', 'salesAll', 'menuEng', 'warn', 'offers', 'reports', 'eosProv', 'ckCost', 'brProfit', 'guide', 'ws', 'itemsCost', 'archive', 'mail']);
+  assert.deepEqual(tabs, ['fsum', 'expenses', 'apps', 'payroll', 'vouchers', 'assets', 'cash', 'close', 'comply', 'custodyAll', 'ledger', 'audit', 'supinv', 'suppliers', 'supst', 'costs', 'poMatch', 'mcounts', 'purReq', 'advances', 'pnl', 'be', 'kpi', 'salesAll', 'menuEng', 'warn', 'offers', 'reports', 'eosProv', 'ckCost', 'brProfit', 'guide', 'ws', 'itemsCost', 'archive', 'mail']);
   // money, purchases and reports each sit in one group of the side menu, closed until opened
   assert.deepEqual([...w.document.querySelectorAll('#tabsIn [data-act="navGrp"]')].map((b) => b.dataset.g), ['money', 'buy', 'rep']);
   const sub = () => w.document.querySelector('#tabsIn [data-act="navGrp"][data-g="rep"]').nextElementSibling;
@@ -1958,4 +1958,24 @@ test('phone home with five buttons; suggested quantities from sales trend; kitch
   w.matchMedia = () => ({ matches: false }); w.eval('render()');
   assert.notEqual(w.eval('S.tab'), 'mhome', 'computer keeps the menu');
   d.setVal('ownerView', 'dash'); await sleep(200);
+});
+
+test('financial audit trail: every add, change and delete of financial data is recorded with who and the fields before and after; finance and the general manager read it', async () => {
+  const d = driver(w), today = w.eval('dayKey(Date.now())');
+  w.eval('MEMSET')('audit', []);
+  await d.signIn('9191'); d.setVal('ownerView', 'finance'); await sleep(250);
+  await w.eval('X.put')('expenses', 'EX-AU', { date: today, place: w.eval('S.branches')[0], cat: 'other', amount: 100, vat: 0, payee: 'محل', method: 'cash' }); await sleep(50);
+  await w.eval('X.upd')('expenses', 'EX-AU', { amount: 150 }); await sleep(50);
+  await w.eval('X.del')('expenses', 'EX-AU'); await sleep(50);
+  await w.eval('X.put')('meet', 'zz', { title: 'x' });   // not financial: no entry
+  const L = w.eval('MEM')('audit').filter((x) => x.doc === 'EX-AU');
+  assert.equal(JSON.stringify(L.map((x) => x.op).sort()), JSON.stringify(['add', 'del', 'upd']));
+  const up = L.find((x) => x.op === 'upd'); assert.equal(JSON.stringify(up.ch), JSON.stringify([{ f: 'amount', from: '100', to: '150' }]), 'field before and after');
+  assert.equal(L.find((x) => x.op === 'del').id, 'd~expenses~EX-AU');
+  assert.ok(L.every((x) => x.role === 'owner' && x.name), 'who: the real account');
+  assert.ok(!w.eval('MEM')('audit').some((x) => x.col === 'meet'));
+  w.eval('xLoadDemo()'); d.click('[data-act="tab"][data-k="audit"]');
+  assert.ok(w.document.body.textContent.includes(w.eval('t')('au_op_del')), 'trail shown to finance');
+  d.setVal('ownerView', 'dash'); await sleep(200);
+  assert.ok(w.eval('tabsFor()').some((x) => x.k === 'audit'), 'and to the general manager');
 });

@@ -30,7 +30,7 @@ async function fxImport(file){await ensureXlsx();const wb=XLSX.read(await file.a
     if(P.from===P.to&&typeof gpLocked==='function'&&gpLocked(P.from))throw Object.assign(new Error('locked'),{msgKey:'gp_locked'});
     if(P.from===P.to){const id=b+'_'+P.from,old=await fxOld(id);
       const data=old&&old.dsr?{foodics:r.f}:{branch:b,date:P.from,sales:r.f.netVat||r.f.gross||0,invoices:Math.round(r.f.orders||0),foodics:r.f,src:'foodics',at};
-      if(S.fb){if(old)await db.doc('sales/'+id).update(data);else await db.doc('sales/'+id).set(data)}
+      if(S.fb)await audWrite('sales',id,old?'update':'set',data)
       else MEMSET('sales',MEM('sales').filter(x=>x.id!==id).concat([Object.assign({},old||{},data,{id})]))}
     else{const id=(r.ref||b||r.name)+'_'+P.from+'_'+P.to,data={ref:r.ref,name:r.name,branch:b||'',from:P.from,to:P.to,f:r.f,at,by};
       if(S.fb)await db.doc('fsales/'+id).set(data);else MEMSET('fsales',MEM('fsales').filter(x=>x.id!==id).concat([Object.assign({id},data)]))}
@@ -70,7 +70,7 @@ Object.assign(A,{
       const keep=P.rows.filter((r,i)=>!sel[i]);for(const r of P.rows.filter((r,i)=>sel[i])){const b=map[r.ref||r.name];
         if(P.P.from===P.P.to&&typeof gpLocked==='function'&&gpLocked(P.P.from))throw Object.assign(new Error('locked'),{msgKey:'gp_locked'});
         if(P.P.from===P.P.to){const id=b+'_'+P.P.from,old=await fxOld(id),data=old&&old.dsr?{foodics:r.f}:{branch:b,date:P.P.from,sales:r.f.netVat||0,invoices:Math.round(r.f.orders||0),foodics:r.f,src:'foodics',at:nowIso()};
-          if(S.fb){if(old)await db.doc('sales/'+id).update(data);else await db.doc('sales/'+id).set(data)}else MEMSET('sales',MEM('sales').filter(x=>x.id!==id).concat([Object.assign({},old||{},data,{id})]))}
+          if(S.fb)await audWrite('sales',id,old?'update':'set',data);else MEMSET('sales',MEM('sales').filter(x=>x.id!==id).concat([Object.assign({},old||{},data,{id})]))}
         else{const id=(r.ref||b||r.name)+'_'+P.P.from+'_'+P.P.to,data={ref:r.ref,name:r.name,branch:b,from:P.P.from,to:P.P.to,f:r.f,at:nowIso(),by:S.userName||''};
           if(S.fb)await db.doc('fsales/'+id).set(data);else MEMSET('fsales',MEM('fsales').filter(x=>x.id!==id).concat([Object.assign({id},data)]))}}
       if(!S.fb)xLoadDemo();S.fxPending=keep.length?{P:P.P,rows:keep}:null;S.fxSel={}},()=>t('st_saved'))}

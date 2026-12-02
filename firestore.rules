@@ -127,11 +127,36 @@ service cloud.firestore {
     function posOwn(b) { return valid() && ((sess().role in ['cashier', 'kitchen', 'display', 'branch'] && sess().get('branch', '') == b) || sess().role == 'owner'); }
 
     // daily sales: a branch writes and reads its own days; operations reads and corrects all
+    // ---- month lock and audit trail (enforced here, not only in the app) ----
+    // a posted month (periods/{YYYY-MM} with status 'posted') refuses new, changed or deleted financial records dated in it;
+    // a change to a record of a posted month is allowed only when none of its financial fields move (a later payment).
+    // Every financial write must create its audit entry in the same batch (audit/{id}, named in the record's _aud;
+    // a delete's entry is audit/d~{collection}~{record}). Audit entries can never be changed or deleted.
+    function perPath(m) { return /databases/$(db)/documents/periods/$(m); }
+    function postedM(m) { return m is string && exists(perPath(m)) && get(perPath(m)).data.status == 'posted'; }
+    function postedD(d) { return d is string && d.matches('^[0-9]{4}-[0-9]{2}.*') && postedM(d.split('-')[0] + '-' + d.split('-')[1]); }
+    function lockC() { return !postedD(request.resource.data.get('date', '')); }
+    function lockU(keys) { return (!postedD(resource.data.get('date', '')) && !postedD(request.resource.data.get('date', '')))
+      || !request.resource.data.diff(resource.data).affectedKeys().hasAny(keys); }
+    function lockD() { return !postedD(resource.data.get('date', '')); }
+    function audPath(a) { return /databases/$(db)/documents/audit/$(a); }
+    function audOk() { return request.resource.data.get('_aud', '') is string && request.resource.data.get('_aud', '') != ''
+      && !exists(audPath(request.resource.data._aud)) && existsAfter(audPath(request.resource.data._aud)); }
+    function audDel(col, id) { return !exists(audPath('d~' + col + '~' + id)) && existsAfter(audPath('d~' + col + '~' + id)); }
+    match /audit/{a} {
+      allow read: if isRole('finance');
+      allow create: if valid() && request.resource.data.uid == request.auth.uid && request.resource.data.at == request.time
+        && (request.resource.data.op == 'del'
+          ? a == 'd~' + request.resource.data.col + '~' + request.resource.data.doc
+            && !existsAfter(/databases/$(db)/documents/$(request.resource.data.col)/$(request.resource.data.doc))
+          : getAfter(/databases/$(db)/documents/$(request.resource.data.col)/$(request.resource.data.doc)).data.get('_aud', '') == a);
+      allow update, delete: if false;
+    }
     match /sales/{id} {
       allow read: if isMgr() || (isBranch() && resource.data.branch == myBranch());
-      allow create: if isMgr() || (isBranch() && request.resource.data.branch == myBranch() && !('review' in request.resource.data));
-      allow update: if isMgr() || (isBranch() && resource.data.branch == myBranch() && request.resource.data.branch == myBranch() && !('review' in request.resource.data));
-      allow delete: if isMgr();
+      allow create: if (isMgr() || (isBranch() && request.resource.data.branch == myBranch() && !('review' in request.resource.data))) && lockC() && audOk();
+      allow update: if (isMgr() || (isBranch() && resource.data.branch == myBranch() && request.resource.data.branch == myBranch() && !('review' in request.resource.data))) && lockU(['sales', 'invoices', 'dsr', 'branch', 'date']) && audOk();
+      allow delete: if isMgr() && lockD() && audDel('sales', id);
     }
 
     // monthly targets per branch: set by operations
@@ -194,7 +219,8 @@ service cloud.firestore {
     // human resources: employee files and leave records, visible to HR only
     match /employees/{id} {
       allow read: if isRole('hr') || isRole('finance');   // finance reads salaries for payroll
-      allow write: if isRole('hr');
+      allow create, update: if isRole('hr') && audOk();
+      allow delete: if isRole('hr') && audDel('employees', id);
       // attachments: file details + the file itself split into pieces
       // operations sees and adds employee files from its archive; deleting stays with HR
       match /files/{f} {
@@ -215,7 +241,10 @@ service cloud.firestore {
       allow read, write: if isRole('hr');
     }
     match /advances/{id} {
-      allow read, write: if isRole('hr') || isRole('finance');
+      allow read: if isRole('hr') || isRole('finance');
+      allow create: if (isRole('hr') || isRole('finance')) && lockC() && audOk();
+      allow update: if (isRole('hr') || isRole('finance')) && lockU(['amount', 'date']) && audOk();
+      allow delete: if (isRole('hr') || isRole('finance')) && lockD() && audDel('advances', id);
     }
     // company licenses and contracts, with one attached photo each
     match /licenses/{id} {
@@ -243,7 +272,9 @@ service cloud.firestore {
 
     // monthly payroll sheets: HR only
     match /payroll/{id} {
-      allow read, write: if isRole('hr') || isRole('finance');
+      allow read: if isRole('hr') || isRole('finance');
+      allow create, update: if (isRole('hr') || isRole('finance')) && !postedM(id) && audOk();
+      allow delete: if (isRole('hr') || isRole('finance')) && !postedM(id) && audDel('payroll', id);
     }
     // warehouse stock: the warehouse keeps it, operations can look
     match /stock/{item} {
@@ -259,21 +290,30 @@ service cloud.firestore {
     // item costs: finance prices items; the warehouse updates them on supplier receipts; operations reads
     match /config/costs {
       allow read: if isRole('finance') || isRole('warehouse') || isMgr() || isRole('central');
-      allow write: if isRole('finance') || isRole('warehouse');
+      allow create, update: if (isRole('finance') || isRole('warehouse')) && audOk();
     }
     match /config/finance {
       allow read, write: if isRole('finance');
     }
     match /assets/{id} {
-      allow read, write: if isRole('finance');
+      allow read: if isRole('finance');
+      allow create: if isRole('finance') && lockC() && audOk();
+      allow update: if isRole('finance') && lockU(['cost', 'date', 'life', 'place']) && audOk();
+      allow delete: if isRole('finance') && lockD() && audDel('assets', id);
     }
     // finance: expenses and supplier invoices
     match /expenses/{id} {
-      allow read, write: if isRole('finance');
+      allow read: if isRole('finance');
+      allow create: if isRole('finance') && lockC() && audOk();
+      allow update: if isRole('finance') && lockU(['amount', 'vat', 'cat', 'place', 'method', 'date', 'kind', 'paid', 'paidDate', 'terms']) && audOk();
+      allow delete: if isRole('finance') && lockD() && audDel('expenses', id);
       match /files/{f} { allow read, write: if isRole('finance'); }
     }
     match /supInvoices/{id} {
-      allow read, write: if isRole('finance');
+      allow read: if isRole('finance');
+      allow create: if isRole('finance') && lockC() && audOk();
+      allow update: if isRole('finance') && lockU(['amount', 'vat', 'date', 'supplier']) && audOk();
+      allow delete: if isRole('finance') && lockD() && audDel('supInvoices', id);
       match /files/{f} { allow read, write: if isRole('finance'); }   // the invoice photo
     }
     // ---- photos attached to records: {collection}/{id}/photos/{p} {data, branch, at} — same people as the record ----
@@ -307,17 +347,25 @@ service cloud.firestore {
     }
     // transfers received from delivery apps
     match /appPays/{id} {
-      allow read, write: if isRole('finance');
+      allow read: if isRole('finance');
+      allow create: if isRole('finance') && lockC() && audOk();
+      allow update: if isRole('finance') && lockU(['amount', 'date', 'app']) && audOk();
+      allow delete: if isRole('finance') && lockD() && audDel('appPays', id);
     }
     // accounting: chart of accounts, manual journal entries, delivery-app invoices (with photos)
     match /config/coa { allow read, write: if isRole('finance'); }
-    match /journal/{id} { allow read, write: if isRole('finance'); }
+    match /journal/{id} {
+      allow read: if isRole('finance');
+      allow create: if isRole('finance') && lockC() && audOk();
+      allow update: if isRole('finance') && lockU(['date', 'lines', 'branch', 'memo']) && audOk();
+      allow delete: if isRole('finance') && lockD() && audDel('journal', id);
+    }
     // posting and month lock: finance posts; only the general manager reopens a posted month
     match /periods/{mk} {
       allow read: if valid();
       allow create, update: if isRole('finance') && (request.resource.data.status == 'posted' || sess().role == 'owner');
     }
-    match /glp/{id} { allow read, create, update: if isRole('finance'); allow delete: if sess().role == 'owner'; }
+    match /glp/{id} { allow read: if isRole('finance'); allow create, update: if isRole('finance') && !postedM(request.resource.data.get('mk', '')); allow delete: if sess().role == 'owner'; }
     match /yclose/{y} { allow read, create, update: if isRole('finance'); allow delete: if sess().role == 'owner'; }
     match /bankSt/{id} { allow read, write: if isRole('finance'); }
     // ---- expiry batches (warehouse and branches) and warehouse purchase requests (warehouse asks, finance decides) ----
@@ -457,9 +505,10 @@ service cloud.firestore {
     // a cashier's closed shift writes the day's sales (a branch closing keeps its figures), the month's item sales and the stock
     match /sales/{id} {
       allow read: if posOwn(resource.data.branch);
-      allow create: if posOwn(request.resource.data.branch);
+      allow create: if posOwn(request.resource.data.branch) && lockC() && audOk();
       allow update: if posOwn(resource.data.branch) && request.resource.data.branch == resource.data.branch
-                    && (!('dsr' in resource.data) || request.resource.data.diff(resource.data).affectedKeys().hasOnly(['pos']));
+                    && (!('dsr' in resource.data) || request.resource.data.diff(resource.data).affectedKeys().hasOnly(['pos', '_aud']))
+                    && lockU(['sales', 'invoices', 'dsr', 'branch', 'date']) && audOk();
     }
     match /psales/{id} {
       allow read: if posOwn(resource.data.branch);
@@ -599,15 +648,19 @@ service cloud.firestore {
     match /sales/{id} {
       allow read: if isRole('finance');
       // finance imports days from Foodics (a branch's own closing keeps its figures; Foodics ones sit beside them)
-      allow create: if isRole('finance');
+      allow create: if isRole('finance') && lockC() && audOk();
       // finance marks a day as checked against its closing report photo (only the review field)
-      allow update: if isRole('finance') && (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['review', 'foodics'])
-                    || (!('dsr' in resource.data) && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['review', 'foodics', 'sales', 'invoices', 'at', 'src'])));
+      allow update: if isRole('finance') && (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['review', 'foodics', '_aud'])
+                    || (!('dsr' in resource.data) && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['review', 'foodics', 'sales', 'invoices', 'at', 'src', '_aud'])))
+                    && lockU(['sales', 'invoices', 'dsr', 'branch', 'date']) && audOk();
     }
 
     // payment vouchers: HR and finance
     match /vouchers/{id} {
-      allow read, write: if isRole('hr') || isRole('finance');
+      allow read: if isRole('hr') || isRole('finance');
+      allow create: if (isRole('hr') || isRole('finance')) && lockC() && audOk();
+      allow update: if (isRole('hr') || isRole('finance')) && lockU(['amount', 'date', 'cat', 'method', 'payee']) && audOk();
+      allow delete: if (isRole('hr') || isRole('finance')) && lockD() && audDel('vouchers', id);
     }
     // deduction / warning / reward forms: a branch files for its staff, HR approves (or issues its own)
     match /forms/{id} {

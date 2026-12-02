@@ -146,7 +146,7 @@ function costsView(){
     <td><input class="field num pr-in" id="cost-${esc(it.id)}" data-in="costIn" data-id="${esc(it.id)}" inputmode="decimal" dir="ltr" value="${itemCost(it.id)||''}" placeholder="0"></td></tr>`).join('')}</tbody></table></div>`;
 }
 async function saveCosts(map){
-  if(S.fb)return queue('config/costs',()=>db.doc('config/costs').set({items:map,at:nowIso()},{merge:true}));
+  if(S.fb)return queue('config/costs',()=>audWrite('config','costs','set',{items:map,at:nowIso()},true));
   MEMSET('costs',Object.assign({},MEM('costs')&&!Array.isArray(MEM('costs'))?MEM('costs'):{},map));xLoadDemo();render();
 }
 /* ---------- fixed assets ---------- */
