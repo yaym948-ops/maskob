@@ -7,7 +7,7 @@
    sessions/{uid} gets {user, name} as well; firestore.rules accepts the session only while the
    account exists, is active, and still has that code and role.
    log/{id}:    {at, uid, user, name, role, branch, op, col, doc}  — read by the system admin only. */
-const USER_ROLES=typeof ALL_ROLES!=='undefined'?ALL_ROLES:['owner','manager','warehouse','branch','cashier','kitchen','display','hr','finance','admin'];
+const USER_ROLES=typeof ALL_ROLES!=='undefined'?ALL_ROLES.filter(r=>!(typeof POS_HIDDEN!=='undefined'&&POS_HIDDEN.includes(r))):['owner','manager','warehouse','branch','cashier','kitchen','display','hr','finance','admin'];
 const usersList=()=>[...(S.users||[])].sort((a,b)=>(+(b.active!==false)-+(a.active!==false))||String(a.name).localeCompare(String(b.name),'ar'));
 const userRoleL=u=>roleL(u.role)+(u.role==='branch'&&u.branch?': '+u.branch:'');
 
@@ -73,7 +73,7 @@ Object.assign(A,{
       h=await hashPin('u',pin);
     }
     const active=isNew?true:d.active!==false,tm=nowIso();
-    const data={name,role,branch:['branch','cashier','kitchen','display'].includes(role)?d.branch:'',h,active,createdAt:old.createdAt||tm,updatedAt:tm};data.pages=Array.isArray(d.pages)?d.pages:[];data.branches=['branch','cashier','kitchen','display'].includes(role)?[]:(Array.isArray(d.branches)?d.branches:[]);
+    const data={name,role,branch:['branch','cashier','kitchen','display'].includes(role)?d.branch:'',h,active,createdAt:old.createdAt||tm,updatedAt:tm};if(typeof DEPTS!=='undefined'&&DEPTS.includes(role)&&role!=='admin')data.lead=!!d.lead;data.pages=Array.isArray(d.pages)?d.pages:[];data.branches=['branch','cashier','kitchen','display'].includes(role)?[]:(Array.isArray(d.branches)?d.branches:[]);
     guard(async()=>{
       await X.put('users',id,data);
       if(S.fb){

@@ -706,7 +706,10 @@ span.sh-c{cursor:default}
 .sidenav .tab-grp .tab-car{flex:none;font-size:12px;color:var(--muted);transition:transform .2s}
 .sidenav .tab-grp[aria-expanded="true"] .tab-car{transform:rotate(180deg)}
 .sidenav .tab-grp.in{color:var(--navy);font-weight:700}
-.tab-sub{display:flex;flex-direction:column;gap:2px;margin-inline-start:14px;padding-inline-start:6px;border-inline-start:1px dashed var(--line)}
+.tab-sub{display:grid;grid-template-rows:0fr;transition:grid-template-rows .28s ease,opacity .28s ease;opacity:0;margin-inline-start:14px;padding-inline-start:6px;border-inline-start:1px dashed var(--line)}
+.tab-sub.open{grid-template-rows:1fr;opacity:1}
+.tab-sub-in{display:flex;flex-direction:column;gap:2px;overflow:hidden;min-height:0}
+.tab-grp .tab-car{transition:transform .28s ease}.tab-grp[aria-expanded="true"] .tab-car{transform:rotate(180deg)}
 .tab-sub[hidden]{display:none}
 .sidenav .tab-sub .tab{font-size:14px;padding:8px 10px}
 /* payment terms and VAT */

@@ -72,6 +72,6 @@ Object.assign(A,{
 });
 document.addEventListener('input',ev=>{const el=ev.target;if(el.dataset&&el.dataset.in==='bpD'&&S.bpDraft)S.bpDraft[el.dataset.f]=el.value});
 document.addEventListener('change',ev=>{const el=ev.target;if(el.dataset&&el.dataset.in==='bpD'&&el.dataset.f==='kind')render();if(el.id==='prnNetReceipt'){const c=prnCfg();c.netReceipt=el.value;prnSave(c)}});
-EXT.tabs.push({k:'bprinters',l:'tab_bprinters',roles:['cashier'],view:bprintersView,badge:()=>{const e=(S.printJobs||[]).filter(j=>j.status==='error').length;return e?{b:e,late:true}:0}});
+EXT.tabs.push({k:'bprinters',l:'tab_bprinters',roles:[],view:bprintersView,badge:()=>{const e=(S.printJobs||[]).filter(j=>j.status==='error').length;return e?{b:e,late:true}:0}});
 EXT.sheets.push(()=>S.openBp&&S.role==='cashier'?bprinterSheet():'');
 EXT.close.push(()=>{S.openBp=false});

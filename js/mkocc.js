@@ -169,7 +169,8 @@ document.addEventListener('change',ev=>{const el=ev.target;if(!el||!el.dataset)r
 
 /* ---------- data and pages ---------- */
 function ocLoadDemo(){if(S.role!=='marketing'){S.ads=[];return}const c=MEM('mkOcc');S.mkOcc=c&&!Array.isArray(c)?c:{};S.ads=MEM('ads')}
-function ocStart(u,onErr){if(S.role!=='marketing')return;u.push(db.doc('config/mkOcc').onSnapshot(s=>{S.mkOcc=s.exists?s.data():{};render()},onErr));
+function ocStart(u,onErr){if(S.role!=='marketing')return;const lst=(c,k)=>u.push(db.collection(c).onSnapshot(s=>{S[k]=s.docs.map(d=>Object.assign({},d.data(),{id:d.id}));render()},onErr));
+  lst('products','products');lst('recipes','recipes');u.push(db.doc('config/costs').onSnapshot(s=>{S.costs=s.exists&&s.data().items?s.data().items:{};render()},onErr));u.push(db.doc('config/mkOcc').onSnapshot(s=>{S.mkOcc=s.exists?s.data():{};render()},onErr));
   u.push(db.collection('ads').onSnapshot(s=>{S.ads=s.docs.map(d=>Object.assign({},d.data(),{id:d.id}));render()},onErr))}
 {const i=EXT.tabs.findIndex(x=>x.k==='content');EXT.tabs.splice(i<0?EXT.tabs.length:i+1,0,
   {k:'mkOcc',l:'tab_mkOcc',roles:['marketing'],view:mkOccView,badge:()=>{const L=occSoon();return L.length?{b:L.length,late:L.some(o=>occLeft(o)<=3)}:0}},
@@ -177,3 +178,5 @@ function ocStart(u,onErr){if(S.role!=='marketing')return;u.push(db.doc('config/m
 EXT.sheets.push(()=>S.ocOpen?ocSheet():'',()=>S.adOpen?adSheet():'');
 EXT.close.push(()=>{S.ocOpen=false;S.ocDraft=null;S.adOpen=null;S.adDraft=null});
 if(typeof NAV_ICON!=='undefined')Object.assign(NAV_ICON,{mkOcc:'cal',mkAds:'target'});
+/* the offers calculator sits with the marketing pages, after ads performance */
+{const i=EXT.tabs.findIndex(x=>x.k==='offers'&&x.roles.includes('marketing'));if(i>=0){const[o]=EXT.tabs.splice(i,1),j=EXT.tabs.findIndex(x=>x.k==='mkAds');EXT.tabs.splice(j<0?EXT.tabs.length:j+1,0,o)}}

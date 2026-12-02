@@ -69,8 +69,8 @@ service cloud.firestore {
       allow list: if false;
       allow create: if isAdmin()
         || (isMgr() && !adminSet() && request.resource.data.role == 'admin')
-        || (isRole('hr') && request.resource.data.role == 'emp');
-      allow update, delete: if isAdmin() || (isRole('hr') && resource.data.role == 'emp');
+        || (isRole('hr') && request.resource.data.role == 'emp') || deptLead(request.resource.data.role);
+      allow update, delete: if isAdmin() || (isRole('hr') && resource.data.role == 'emp') || deptLead(resource.data.role);
     }
 
     // WhatsApp notification settings (warehouse numbers): system admin only.
@@ -108,7 +108,13 @@ service cloud.firestore {
       allow create: if isRole('hr') && request.resource.data.role == 'emp';
       allow update: if isRole('hr') && resource.data.role == 'emp' && request.resource.data.role == 'emp';
       allow delete: if isRole('hr') && resource.data.role == 'emp';
+      // a department's lead (its shared code, or an account marked lead) keeps the department's other accounts
+      allow read, delete: if deptLead(resource.data.role) && resource.data.get('lead', false) == false;
+      allow create: if deptLead(request.resource.data.role) && request.resource.data.get('lead', false) == false;
+      allow update: if deptLead(resource.data.role) && resource.data.get('lead', false) == false && request.resource.data.role == resource.data.role && request.resource.data.get('lead', false) == false;
     }
+    function deptLead(r) { return valid() && r in ['manager', 'warehouse', 'hr', 'finance', 'marketing', 'purchasing', 'central']
+      && (sess().role == 'owner' || (sess().role == r && (!('user' in sess()) || get(userPath(sess().user)).data.get('lead', false) == true))); }
     function isEmp() { return valid() && sess().role == 'emp'; }
     function myEmp() { return get(userPath(sess().get('user', ''))).data.get('emp', '-'); }
     function empOwn(d) { return isEmp() && d.emp == myEmp(); }
@@ -289,7 +295,7 @@ service cloud.firestore {
 
     // item costs: finance prices items; the warehouse updates them on supplier receipts; operations reads
     match /config/costs {
-      allow read: if isRole('finance') || isRole('warehouse') || isMgr() || isRole('central');
+      allow read: if isRole('finance') || isRole('warehouse') || isMgr() || isRole('central') || isRole('marketing');
       allow create, update: if (isRole('finance') || isRole('warehouse')) && audOk();
     }
     match /config/finance {

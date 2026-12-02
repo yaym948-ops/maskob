@@ -46,7 +46,7 @@ const swBar=()=>S.newVersion?`<div class="note-bar sw-bar">${esc(t('sw_new'))} <
   const step=()=>{if(!dir){raf=0;return}if(Date.now()-since>250){if(box)box.scrollTop+=dir*14;else window.scrollBy(0,dir*14)}raf=requestAnimationFrame(step)};
   document.addEventListener('mousemove',ev=>{const sb=ev.target.closest&&ev.target.closest('.sh-body,.sn-in');let d=0,b=null;
     if(sb){const r=sb.getBoundingClientRect();if(sb.scrollHeight>sb.clientHeight+4){if(ev.clientY>r.bottom-36)d=1;else if(ev.clientY<r.top+36&&sb.scrollTop>0)d=-1;b=sb}}
-    else{const H=innerHeight,top=(document.querySelector('header')||{}).offsetHeight||0;if(ev.clientY>H-30&&scrollY+H<document.documentElement.scrollHeight-2)d=1;else if(ev.clientY<top+26&&ev.clientY>top&&scrollY>0)d=-1}
+    else{const H=innerHeight,hd=document.querySelector('header'),top=hd?Math.max(0,hd.getBoundingClientRect().bottom):0;if(ev.clientY>H-30&&scrollY+H<document.documentElement.scrollHeight-2)d=1;else if(ev.clientY<top+36&&scrollY>0)d=-1}
     if(d!==dir||b!==box){dir=d;box=b;since=Date.now();if(d&&!raf)raf=requestAnimationFrame(step)}});
   document.addEventListener('mouseleave',()=>{dir=0})})();
 

@@ -220,9 +220,11 @@ const roleL=r=>t('r_'+r);
    and the ones that do not load orders. A new department is added here (plus its sessions rule and its pages). */
 const DEPTS=['admin','manager','warehouse','hr','finance','marketing','purchasing','central'];
 const DEPT_LEAD={warehouse:'warehouse'};          // who may set the department code beside the admin (default: operations)
-const OWNER_VIEWS=['dash','manager','warehouse','purchasing','central','hr','finance','marketing','admin','cashier','kitchen','display'];
+const OWNER_VIEWS=['dash','manager','warehouse','purchasing','central','hr','finance','marketing','admin'];
 const NO_ORDER_ROLES=['hr','finance','cashier','kitchen','display','marketing','purchasing','central','emp'];
-const ALL_ROLES=['owner','manager','warehouse','purchasing','central','branch','cashier','kitchen','display','hr','finance','marketing','admin'];
+const ALL_ROLES=['owner','manager','warehouse','purchasing','central','branch','hr','finance','marketing','admin'];
+/* the cashier, kitchen screen and order screen are hidden (2026-12): their pages, codes and printers are not offered */
+const POS_HIDDEN=['cashier','kitchen','display'];
 const statusL=s=>T['s_'+s]?t('s_'+s):s;
 const kindL=k=>T['k_'+k]?t('k_'+k):'';
 const lineInfo=l=>{const it=ITEM[l.id];if(it)return{name:nameOf_(it),u:unitL(it.uk),cat:it.cat,par:it.par};return{name:l.ar||l.id,u:l.u||'',cat:l.cat||'other',par:null}};
@@ -560,9 +562,9 @@ function navHtml(tabs){
   const open=S.navOpen||(S.navOpen={}),done={};
   return tabs.map(x=>{const g=x.g&&GROUPS[x.g]?x.g:null,grp=g?tabs.filter(y=>y.g===g):[];
     if(!g||grp.length<2)return one(x);if(done[g])return'';done[g]=true;
-    const inside=grp.some(y=>y.k===S.tab),isOpen=inside||!!open[g],bsum=grp.reduce((s0,y)=>s0+(+y.b||0),0),[lk,ik]=GROUPS[g];
+    const inside=grp.some(y=>y.k===S.tab),isOpen=open[g]!==undefined?!!open[g]:inside,bsum=grp.reduce((s0,y)=>s0+(+y.b||0),0),[lk,ik]=GROUPS[g];
     return`<button class="tab tab-grp${inside?' in':''}" data-act="navGrp" data-g="${g}" aria-expanded="${isOpen}"><span class="tab-ico">${navIcon(ik)}</span><span class="tab-l">${esc(t(lk))}</span>${!isOpen&&bsum?`<span class="badge num${grp.some(y=>y.late)?' late':''}">${bsum}</span>`:''}<span class="tab-car" aria-hidden="true">${typeof ico==='function'?ico('chevron'):'▾'}</span></button>
-      <div class="tab-sub" role="group" aria-label="${esc(t(lk))}"${isOpen?'':' hidden'}>${grp.map(one).join('')}</div>`}).join('');
+      <div class="tab-sub${isOpen?' open':''}" role="group" aria-label="${esc(t(lk))}"><div class="tab-sub-in">${grp.map(one).join('')}</div></div>`}).join('');
 }
 /* ---------- render ---------- */
 function applyLang(){
@@ -961,10 +963,11 @@ function branchesView(){
     <div class="wide"><input class="field" type="${(S.genShown||{})[key]?'text':'password'}" inputmode="numeric" maxlength="${codeLenSet()||6}" id="${id}" placeholder="${esc(codePh())}" value="${esc(S.pinIn[key]||'')}" data-in="pinIn" data-k="${esc(key)}" autocomplete="new-password"${(S.genShown||{})[key]?' style="direction:ltr;text-align:center;letter-spacing:.3em;font-weight:700"':''}><button class="btn btn-ghost" data-act="genPin" data-k="${esc(key)}" title="${esc(t('gen_hint'))}">${t('gen_btn')}</button><button class="btn btn-navy" data-act="savePin" data-k="${esc(key)}">${set?t('change'):t('assign')}</button>${set&&(S.users||[]).length?`<button class="btn btn-ghost" data-act="delShared" data-k="${esc(key)}">${S.confirm==='delShared:'+key?t('us_delSharedConfirm'):t('us_delShared')}</button>`:''}${extra||''}</div></div>`};
   const codes=DEPTS.map(k=>row(k,DEPT_LEAD[k]||'manager',t('codeOf',{r:roleL(k)}),'pin-'+k)).join('');
   const brs=S.branches.map((b,i)=>{const r=row('branch:'+b,'branch',b,'pin-br-'+i,S.branches.length>1?`<button class="btn btn-bad" data-act="delBranch" data-i="${i}">${t('del')}</button>`:'');return r.slice(0,-6)+daysRow(b,i)+'</div>'}).join('');
-  return`<h2>${t('codesTitle')}</h2>${lenView()}
+  const st=S.setTab||'codes',bar=`<div class="filters set-tabs" style="margin-bottom:12px">${[['codes',t('set_codes')],['company',t('set_company')],['wa',t('set_wa')],...DEPTS.filter(k=>k!=='admin').map(k=>['d:'+k,roleL(k)]),['d:branch',t('set_brUsers')]].map(([k,l])=>`<button class="chip" aria-pressed="${st===k}" data-act="setTab" data-k="${k}">${esc(l)}</button>`).join('')}</div>`;
+  if(st==='company')return bar+companyView();if(st==='wa')return bar+waView();
+  if(st.startsWith('d:')){const k=st.slice(2);return bar+(k==='branch'?'':`<div class="codes">${row(k,DEPT_LEAD[k]||'manager',t('codeOf',{r:roleL(k)}),'pin-'+k)}</div>`)+(typeof deptUsersBlock==='function'?deptUsersBlock(k):'')}
+  return bar+`<h2>${t('codesTitle')}</h2>${lenView()}
   <div class="codes">${codes}</div>
-  ${companyView()}
-  ${waView()}
   <h2 style="margin-top:28px">${t('branchesTitle')}</h2>
   <div class="codes">${brs}
   <div class="row"><input class="field" style="flex:1" id="newBranch" placeholder="${esc(t('newBranchPh'))}" value="${esc(S.newBranch)}" data-in="newBranch"><button class="btn btn-navy" data-act="addBranch">${t('add')}</button></div></div>`;
@@ -1258,7 +1261,8 @@ const A={
   menuOpen(){S.menuOpen=true;render()},
   menuClose(){S.menuOpen=false;render()},
   /* open or close the Reports group of the side menu */
-  navGrp(el){if(el.classList.contains('in'))return;const g=el.dataset.g||'rep';(S.navOpen||(S.navOpen={}))[g]=el.getAttribute('aria-expanded')!=='true';render()},
+  navGrp(el){const g=el.dataset.g||'rep',open=el.getAttribute('aria-expanded')!=='true';(S.navOpen||(S.navOpen={}))[g]=open;el.setAttribute('aria-expanded',String(open));const sub=el.nextElementSibling;
+    if(sub&&sub.classList.contains('tab-sub'))sub.classList.toggle('open',open);clearTimeout(S._navT);S._navT=setTimeout(render,300)},
   tab(el){EXT.close.forEach(f=>{try{f()}catch(e){}});if(typeof phDropAll==='function')phDropAll();S.menuOpen=false;S.tab=el.dataset.k;LS.set('mk.tab',S.tab);S.bellOpen=false;S.openRc=null;S.openMi=null;S.openWaste=false;S.openPd=null;S.openMnCats=false;S.mnOff=null;S.openXfNew=false;S.openXf=null;S.openVsNew=false;S.openVs=null;S.idRead=null;S.openPm=null;S.pmDone=null;S.openVh=null;S.vhEntry=null;S.vsCancel='';S.open=null;S.openSup=null;S.openArc=null;S.openArcSecs=false;S.mlNewOpen=false;S.mlOpen=null;S.openEmp=S.openContract=S.openLeave=S.openCust=S.openAdv=S.openEos=S.openLic=S.openCat=S.openLr=S.openStaff=S.openVc=S.openForm=S.openTpl=S.openUser=S.openStockRecv=S.openStock=S.openExp=S.openSi=S.openAsset=null;S.hrDraft=null;S.review=false;render();window.scrollTo(0,0)},
   logout(){if(S.fb){Store.fbSignOut();return}S.userId=null;S.userName=null;S.role=null;S.realRole=null;LS.set('mk.role',null);setAuth(null);S.open=null;S.review=false;S.pad={val:'',step:'enter',first:'',err:''};render()},
   pinKey(el){const L=S.pad;if(L.val.length>=(codeLenSet()||6)||Date.now()<S.lockUntil||S.signingIn)return;L.val+=el.dataset.k;L.err='';

@@ -99,4 +99,4 @@ Object.assign(A,{
   prnTest(){prnPrint('receipt',{id:'test',branch:S.branch||'',no:0,at:nowIso(),type:'in',by:'',lines:[{name:t('prn_testItem'),qty:1,price:10,addons:[{name:'إضافة',price:0}]}],total:10,vat:vatOf(10),payments:[{name:'نقدي',kind:'cash',amount:10}],change:0})}
 });
 document.addEventListener('change',ev=>{const el=ev.target;if(el.dataset&&el.dataset.prn){const c=prnCfg();c[el.dataset.prn]=el.checked;prnSave(c)}});
-EXT.tabs.push({k:'printer',l:'tab_printer',roles:['cashier'],view:printerView});
+EXT.tabs.push({k:'printer',l:'tab_printer',roles:[],view:printerView});

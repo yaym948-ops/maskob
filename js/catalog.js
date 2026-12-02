@@ -36,7 +36,6 @@ function catSheet(){
   const isNew=S.openCat==='new';const d=S.hrDraft||{};
   const body=`<div class="sl-grid hr-grid">
     ${hrIn('ar',t('cat_ar'))}${hrIn('en',t('cat_en'),'text','dir="ltr"')}
-    ${hrIn('bn',t('cat_bn'))}${hrIn('ur',t('cat_ur'))}
     ${hrSel('cat',t('cat_cat'),CATS.map(c=>[c.k,catName(c)]))}${hrSel('uk',t('cat_unit'),[...new Set([...Object.keys(UNITS).filter(k=>k!=='BOX'),d.uk].filter(Boolean))].map(k=>[k,unitL(k)]))}
     ${hrIn('par',t('cat_par'),'number')}${hrIn('sku',t('cat_sku'),'text','dir="ltr"')}
     ${hrSel('cls',t('icl_title'),[['','—'],...itemCls()])}${hrSel('kind',t('cat_kind'),[['mat',t('cat_k_mat')],['prod',t('cat_k_prod')]])}${hrIn('rUnit',t('cat_rUnit'))}${hrIn('rPer',t('cat_rPer'),'number')}

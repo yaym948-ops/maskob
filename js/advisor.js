@@ -69,4 +69,4 @@ document.addEventListener('input',ev=>{const el=ev.target;if(!(el.dataset&&el.da
 
 EXT.tabs.push({k:'warn',l:'tab_warn',roles:['finance'],g:'rep',view:warnView,badge:()=>{const n=warnSignals().filter(x=>x.s==='bad').length;return n?{b:n,late:true}:0}},
   {k:'warn',l:'tab_warn',roles:['dash'],view:warnView,badge:()=>{const n=warnSignals().filter(x=>x.s==='bad').length;return n?{b:n,late:true}:0}},
-  {k:'offers',l:'tab_offers',roles:['manager'],g:'rep',view:offerView},{k:'offers',l:'tab_offers',roles:['finance'],g:'rep',view:offerView});
+  {k:'offers',l:'tab_offers',roles:['marketing'],view:offerView});

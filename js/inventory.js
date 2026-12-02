@@ -61,7 +61,7 @@ function invStockView(){
   ${moves.length?`<div class="rp-sec"><h3>${t('inv_moves')}</h3><div class="list">${moves.map(m=>`<div class="oc" style="cursor:default"><span style="min-width:0;flex:1"><span class="t">${esc(invItem(m.item).name)}</span><span class="s">${esc(t('mv_'+m.kind))}${m.ref?' · '+esc(m.ref):''} · ${esc(when(m.at))}</span></span><span class="side"><b class="num ${m.qty<0?'mis':''}" dir="ltr">${m.qty>0?'+':''}${esc(invFmt(m.qty))}</b></span></div>`).join('')}</div></div>`:''}`;
 }
 function invWasteSheet(){const d=S.hrDraft||{};const ids=invAllItems();
-  const body=`<div class="sl-grid hr-grid">${hrSel('item',t('inv_item'),[['',t('inv_pick')],...ids.map(id=>{const x=invItem(id);return[id,x.name+(x.unit?' ('+x.unit+')':'')]})])}${hrIn('qty',t('inv_qtyStock'),'number')}${hrIn('reason',t('inv_reason'))}</div>`;
+  const body=`<div class="sl-grid hr-grid">${hrSel('item',t('inv_item'),[['',t('inv_pick')],...ids.map(id=>{const x=invItem(id);return[id,x.name+(x.unit?' ('+x.unit+')':'')]})])}${hrIn('qty',t('inv_qtyStock'),'number')}${hrSel('why',t('wz_why'),WZ_WHY.map(k=>[k,t('wz_'+k)]))}${hrIn('reason',t('hr_note'))}</div>`;
   return hrSheetWrap(t('inv_waste'),body,`<span class="spacer"></span><button class="btn btn-sun" data-act="invWasteSave" ${S.busy?'disabled':''}>${t('waSave')}</button>`)}
 
 /* ---------- branch: production ---------- */
@@ -79,7 +79,7 @@ function invProdView(){
       ${need.map(x=>{const it=invItem(x.item),have=invQty(b,x.item);return`<tr><td>${esc(it.name)}</td><td class="n">${esc(invFmt(x.rqty))} ${esc(invRUnit(x.item))}</td><td class="n">${esc(invFmt(x.qty))} ${esc(it.unit)}</td><td class="n ${have<x.qty?'mis':''}">${esc(invFmt(have))}</td></tr>`}).join('')}</tbody></table>
       ${short.length?`<p class="hint" style="color:var(--late)">${esc(t('inv_short'))}</p>`:''}
       <div class="row" style="justify-content:flex-end;margin-top:10px"><button class="btn btn-sun" data-act="prodSave" ${S.busy?'disabled':''}>${t('inv_produce')}</button></div></div>`}
-  return`<h2>${t('tab_prod')}</h2><p class="hint">${esc(t('inv_prodHint'))}</p>
+  return`<div class="row" style="justify-content:space-between;flex-wrap:wrap;gap:8px"><h2>${t('tab_prod')}</h2><button class="btn btn-ghost rp-btn" data-act="invWaste">${t('wz_add')}</button></div><p class="hint">${esc(t('inv_prodHint'))}</p>${wzRecent()}
   <div class="arc-secs">${recs.length?recs.map(x=>`<button class="arc-sec" aria-pressed="${S.prodRec===x.id}" data-act="prodPick" data-k="${esc(x.id)}"><span class="arc-ic">${typeof ico==='function'?ico('inv'):''}</span><b>${esc(x.name)}</b></button>`).join(''):`<div class="empty">${esc(t('inv_noRecipes'))}</div>`}</div>
   ${plan}
   ${mine.length?`<div class="rp-sec"><h3>${t('inv_lastProd')}</h3><div class="list">${mine.map(p=>`<div class="oc" style="cursor:default"><span style="min-width:0;flex:1"><span class="t">${esc(invItem(p.out).name)} <span class="num">+${esc(invFmt(p.outQty))}</span></span><span class="s">${esc(when(p.at))}${p.by?' · '+esc(p.by):''}</span></span></div>`).join('')}</div></div>`:''}`;
@@ -162,9 +162,9 @@ function invOpsStockView(){
 }
 
 Object.assign(A,{
-  invWaste(){S.openWaste=true;S.hrDraft={item:'',qty:'',reason:''};render()},
+  invWaste(){S.openWaste=true;S.hrDraft={item:'',qty:'',why:'waste',reason:''};render()},
   invWasteSave(){const d=S.hrDraft||{},q=num(d.qty);if(!d.item||!(q>0)){toast(t('inv_needItemQty'));return}
-    guard(async()=>{await bstockApply(S.branch,[[d.item,-q]],'waste',String(d.reason||'').trim());S.openWaste=false;S.hrDraft=null},()=>t('st_saved'))},
+    const why=WZ_WHY.includes(d.why)?d.why:'waste',note=String(d.reason||'').trim();guard(async()=>{await bstockApply(S.branch,[[d.item,-q]],'waste',t('wz_'+why)+(note?' — '+note:''),{why});S.openWaste=false;S.hrDraft=null},()=>t('st_saved'))},
   prodPick(el){S.prodRec=el.dataset.k;S.prodN='1';render()},
   prodSave(){const r=(S.recipes||[]).find(x=>x.id===S.prodRec);const n=num(S.prodN);if(!r||!(n>0)){toast(t('inv_needBatches'));return}
     const need=invNeed(r,n),outQty=Math.round((+r.yield||1)*n*1000)/1000,at=nowIso(),by=S.userName||roleL(S.realRole||S.role),b=S.branch;
@@ -226,3 +226,10 @@ document.addEventListener('change',ev=>{const el=ev.target;
   if(el.id==='invBr'){S.invBr=el.value;render()}});
 
 document.addEventListener('change',ev=>{if(ev.target.id==='cntMonthly')S.cntMonthly=ev.target.checked});
+
+/* waste reasons: expired, waste, hospitality; the month's waste of the branch by reason on the production page */
+const WZ_WHY=['expired','waste','hosp'];
+function wzRecent(){const mk=monthKey(Date.now()),L=(S.bmoves||[]).filter(m=>m.branch===S.branch&&m.kind==='waste'&&String(m.at).startsWith(mk));if(!L.length)return'';
+  const by={};L.forEach(m=>{const k=m.why||'waste';by[k]=(by[k]||0)+Math.abs(+m.qty||0)*(typeof unitCostOf==='function'?unitCostOf(m.item):0)});
+  return`<div class="box" style="margin:8px 0"><b>${esc(t('wz_month'))}</b> ${WZ_WHY.filter(k=>by[k]!=null).map(k=>`<span class="tag">${esc(t('wz_'+k))}: ${esc(sar2(by[k]))} ${t('sar')}</span>`).join(' ')}
+    <div class="hint" style="margin-top:4px">${L.slice(-5).reverse().map(m=>esc(invItem(m.item).name)+' ('+esc(invFmt(Math.abs(m.qty)))+') — '+esc(m.ref||'')).join(' · ')}</div></div>`}
