@@ -1471,14 +1471,22 @@ test('batch 4: expiry batches with photo and alerts, warehouse quote to finance,
   const it = w.eval('ITEMS')[0].id;
   w.eval('MEMSET')('stock', { [it]: { qty: 1, min: 5 } });
   await d.signIn('9191'); d.setVal('ownerView', 'warehouse'); await sleep(250);
-  // expiry: photo required, then a batch expiring in 3 days shows in the bell
+  // expiry: no item-photo box, the expiry photo is optional; a batch expiring in 3 days shows in the bell
   d.click('[data-act="tab"][data-k="expiry"]'); d.click('[data-act="exNewB"]'); await sleep(20);
+  assert.ok(!w.document.querySelector('.ph-add'), 'no separate item photos in the expiry form');
+  assert.ok(w.document.getElementById('expScanIn'), 'the expiry photo button is there');
   d.setVal('hr-item', it); await sleep(20); d.setVal('hr-qty', '4'); d.setVal('hr-exp', w.eval('addDays')(today, 3));
-  d.click('[data-act="exSaveB"]'); await sleep(100);
-  assert.equal(w.eval('S.exps').length, 0, 'expiry photo required');
-  w.eval('phEnsure')('exp', null, {}).list.push({ pid: 'p0', data: 'data:image/jpeg;base64,/9j/Q', saved: false });
   d.click('[data-act="exSaveB"]'); await sleep(300);
+  assert.equal(w.eval('S.exps').length, 1, 'saved without a photo');
   assert.equal(w.eval('expAlerts("@wh")').length, 1, 'near expiry alert');
+  // a second batch with the expiry photo: shown small in the form, kept with the batch
+  d.click('[data-act="exNewB"]'); await sleep(20);
+  w.eval('phEnsure')('exp', null, {}).list = [{ pid: 'p0', data: 'data:image/jpeg;base64,/9j/Q', saved: false }]; w.eval('render()');
+  assert.ok(w.document.querySelector('.ph-img img'), 'the expiry photo is shown in the form');
+  d.setVal('hr-item', it); await sleep(20); d.setVal('hr-qty', '2'); d.setVal('hr-exp', w.eval('addDays')(today, 40));
+  d.click('[data-act="exSaveB"]'); await sleep(300);
+  assert.equal(w.eval('S.exps').filter((x) => x.photos === 1).length, 1, 'the expiry photo is kept with the batch');
+
   // a quote for the short items, with an earlier price from the same supplier
   w.eval('MEMSET')('purReq', [{ id: 'old', num: 1, supplier: 'مورد أ', supplierId: '', lines: [{ item: it, qty: 2, price: 10 }], status: 'received', at: '2026-01-01T00:00:00Z' }]); w.eval('xLoadDemo()');
   d.setVal('ownerView', 'purchasing'); await sleep(250);

@@ -30,7 +30,7 @@ function expiryView(){const pl=expPlace(),all=S.role==='manager',L=[...(S.exps||
 function expSheet(){const isNew=S.exOpenB==='new',x=isNew?null:(S.exps||[]).find(y=>y.id===S.exOpenB);if(!isNew&&!x)return'';
   if(isNew){const d=S.hrDraft||{},pl=expPlace();
     const body=`<div class="sl-grid hr-grid">${hrSel('item',t('ex_item'),[['',t('ex_other')],...ITEMS.map(it=>[it.id,nameOf_(it)+' ('+unitL(it.uk)+')'])])}${d.item?'':hrIn('name',t('ex_name'))}${hrIn('qty',t('st_qty'),'number')}${hrIn('exp',t('ex_date'),'date')}</div>
-      ${expScanBtn('expScanIn')}${typeof phBlock==='function'?phBlock('exp',null,{title:'ex_photo',required:'ex_photoNeed',branch:pl==='@wh'?'':pl}):''}`;
+      ${expScanBtn('expScanIn')}${expShot()}`;
     return hrSheetWrap(t('ex_new'),body,`<span class="spacer"></span><button class="btn btn-sun" data-act="exSaveB" ${S.busy?'disabled':''}>${t('waSave')}</button>`)}
   const mine=x.place===expPlace()&&x.status==='open';
   const body=`<div class="box"><b>${esc(expName(x))}</b> · ${esc(placeL(x.place))}<div class="hint">${esc(t('ex_date'))}: <b>${esc(dateLabel(x.exp))}</b>${x.qty?' · '+esc(t('st_qty'))+': '+esc(invFmt(x.qty)):''} · ${esc(x.by||'')} · ${esc(when(x.at))}</div>${x.status==='open'?`<div style="margin-top:6px">${expPill(x)}</div>`:`<div class="hint">${esc(t('ex_s_'+x.status))} · ${esc(x.doneBy||'')} ${esc(x.doneAt?when(x.doneAt):'')}</div>`}</div>
@@ -105,8 +105,8 @@ Object.assign(A,{
   exNewB(){S.exOpenB='new';S.hrDraft={item:'',name:'',qty:'',exp:''};render()},
   exOpenB(el){S.exOpenB=el.dataset.id;render()},
   exSaveB(){const d=S.hrDraft||{},pl=expPlace();if(!pl)return;if(!d.item&&!String(d.name||'').trim()){toast(t('ex_needItem'));return}if(!isDay(d.exp)){toast(t('ex_needDate'));return}
-    const ph=typeof phCount==='function'?phCount('exp',null):null;if(ph!=null&&!(ph>0)){toast(t('ex_photoNeed'));return}
-    const id=hrId('EX'),data={place:pl,item:d.item||'',name:d.item?'':String(d.name).trim(),qty:num(d.qty)||0,exp:d.exp,status:'open',at:nowIso(),by:S.userName||roleL(S.realRole||S.role),src:'manual'};if(ph!=null)data.photos=ph;
+    const ph=typeof phCount==='function'?phCount('exp',null):null;   // the expiry photo is optional (2026-12)
+    const id=hrId('EX'),data={place:pl,item:d.item||'',name:d.item?'':String(d.name).trim(),qty:num(d.qty)||0,exp:d.exp,status:'open',at:nowIso(),by:S.userName||roleL(S.realRole||S.role),src:'manual'};if(ph>0)data.photos=ph;
     guard(async()=>{await X.put('exp',id,data);if(typeof phCommit==='function')await phCommit('exp',null,id,pl==='@wh'?'':pl);S.exOpenB=null;S.hrDraft=null},()=>t('st_saved'))},
   exDone(el){const x=(S.exps||[]).find(y=>y.id===S.exOpenB);if(!x)return;guard(async()=>{await X.upd('exp',x.id,{status:el.dataset.k,doneAt:nowIso(),doneBy:S.userName||roleL(S.realRole||S.role)});S.exOpenB=null},()=>t('st_saved'))},
   prF(el){S.prF=el.dataset.k;render()},
@@ -182,11 +182,14 @@ async function readExpAI(dataUrl){if(typeof aiModel!=='function'||!S.fb||!window
       return /^(20[2-9]\d)-\d{2}-\d{2}$/.test(v)&&isDay(v)?v:null}
     catch(e){last=e;if(/404|not found/i.test(String(e&&e.message)))aiDead[name]=true}}
   if(last)throw last;return null}
-const expScanBtn=(id,i)=>`<label class="btn btn-ghost rp-btn${S.exBusy===id?' busy':''}" style="cursor:pointer" title="${esc(t('ex_scan'))}">${typeof ico==='function'?ico('camera','b-ic'):'📷'}${i==null?esc(t(S.exBusy===id?'id_reading':'ex_scan')):''}<input type="file" id="${id}" class="exp-scan" data-i="${i==null?'':i}" accept="image/*" capture="environment" hidden ${S.exBusy?'disabled':''}></label>`;
+/* the expiry label photo taken with the button above: shown small, kept with the batch when it is saved (no separate item photos) */
+const expShot=()=>{const p=typeof phGet==='function'?phGet('exp',null):null,x=p&&p.list[0];if(!x)return'';
+  return`<div class="ph-block"><div class="ph-h"><b>${esc(t('ex_shot'))}</b></div><div class="ph-grid"><div class="ph-th"><button class="ph-img" data-act="phView" data-k="${esc(p.key)}" data-i="0" aria-label="${esc(t('ph_view'))}"><img src="${x.data}" alt=""></button><button class="ph-x" data-act="phDel" data-k="${esc(p.key)}" data-i="0" aria-label="${esc(t('del'))}">×</button></div></div></div>`};
+const expScanBtn=(id,i)=>`<label class="btn btn-ghost rp-btn${S.exBusy===id?' busy':''}" style="cursor:pointer" title="${esc(t('ex_scan'))}">${typeof ico==='function'?ico('camera','b-ic'):'📷'}${i==null?esc(t(S.exBusy===id?'id_reading':'ex_scan2')):''}<input type="file" id="${id}" class="exp-scan" data-i="${i==null?'':i}" accept="image/*" capture="environment" hidden ${S.exBusy?'disabled':''}></label>`;
 document.addEventListener('change',async ev=>{const el=ev.target;if(!el||!el.classList||!el.classList.contains('exp-scan')||!el.files||!el.files[0])return;
   const file=el.files[0],id=el.id,i=el.dataset.i;S.exBusy=id;render();
   try{const url=typeof phShrink==='function'?await phShrink(file):null;if(!url)throw new Error('img');
-    if(id==='expScanIn'){if(typeof phEnsure==='function')phEnsure('exp',null,{}).list.push({pid:'p'+Date.now().toString(36),data:url,saved:false})}
+    if(id==='expScanIn'){if(typeof phEnsure==='function'){const pl=expPlace(),p=phEnsure('exp',null,{branch:pl==='@wh'?'':pl});p.list=[{pid:'p'+Date.now().toString(36),data:url,saved:false}]}}
     else(S.prRecvPh||(S.prRecvPh={}))[i]=url;
     let date=null,off=false;try{date=await readExpAI(url)}catch(e){off=String(e&&e.message)==='offline'}
     if(date){if(id==='expScanIn'){if(S.hrDraft)S.hrDraft.exp=date}else{const R=S.prRecv||(S.prRecv={});(R[i]||(R[i]={})).exp=date}toast(t('ex_scanDone'))}
