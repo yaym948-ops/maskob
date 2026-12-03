@@ -12,6 +12,9 @@
    HR, eight entries: Employees (employees, files, documents, reviews) · Attendance and leave (attendance, leave, excuses) ·
      Requests and approvals · Pay and dues (payroll, advances, vouchers, forms) · Custody, vehicles and licences, then after
      a line Operating guide · Archive · Mail.
+   Operations, ten entries: Indicators and reports · Orders · Field follow-up (visits, logs, maintenance, checklist items) ·
+     Team and schedule · Branch stock · Warehouse and central kitchen · Products and cost, then after a line Guide · Archive · Mail;
+     the two pages called Production become Branch production and Kitchen production, Stock becomes Warehouse stock (here only).
    Loaded after theme.js, so it wraps every earlier tabsFor/view/navHtml. */
 const BM_CFG={
   branch:{groups:[['home','bm_home',['mhome','kpi','opsCal']],['inv','nav_inv',['bstock','prod','count','xfer','expiry']],
@@ -32,7 +35,14 @@ const BM_CFG={
       ['pay','bm_hrPay',['payroll','advances','vouchers','forms']],['assets','bm_hrAst',['custody','vehicles','lic']]],
     order:['mhome','emps','empFiles','docs','reviewsAll','attend','leaves','excuses','selfReqs','approvals','payroll','advances','vouchers','forms','custody','vehicles','lic',
       '|','opsGuide','archive','mail'],
-    hide:['deptUsers']}};
+    hide:['deptUsers']},
+  manager:{groups:[['rep','bm_mRep',['mhome','kpi','report','salesAll','bestBr']],['ord','nav_orders',['pending','all','poAll']],
+      ['fol','bm_mFol',['visits','blogsAll','maintAll','ckItems']],['team','bm_mTeam',['work','opsCal','reviewsAll']],
+      ['brInv','bm_mBrInv',['bstockAll','prodAll','xferAll','expiry','stockVal']],['whck','bm_mWhCk',['stock','ckStock','ckProd']],
+      ['prod','bm_mProd',['products','recipes','ckProds','pcost','menuEng','ckCost']]],
+    order:['mhome','kpi','report','salesAll','bestBr','pending','all','poAll','visits','blogsAll','maintAll','ckItems','work','opsCal','reviewsAll',
+      'bstockAll','prodAll','xferAll','expiry','stockVal','stock','ckStock','ckProd','products','recipes','ckProds','pcost','menuEng','ckCost','|','opsGuide','archive','mail'],
+    hide:['deptUsers'],ren:{prodAll:'bm_prodBr',ckProd:'bm_prodCk',stock:'bm_whStock',mhome:'bm_today'}}};
 const bmCfg=()=>BM_CFG[S.role]||null;
 const bmOn=()=>!!bmCfg();
 const bmGroupOf=k=>{const c=bmCfg();return c?c.groups.find(g=>g[2].includes(k)):undefined};
@@ -42,7 +52,7 @@ const bmGroupOf=k=>{const c=bmCfg();return c?c.groups.find(g=>g[2].includes(k)):
   L=L.map((x,i)=>({x,i})).sort((a,b)=>pos(a.x.k)-pos(b.x.k)||a.i-b.i).map(o=>{const x=Object.assign({},o.x),g=bmGroupOf(x.k);
     if(g){x.bm=g[0];delete x.g}
     if(c.hide&&c.hide.includes(x.k))x.navHide=true;
-    if(x.k==='opsGuide')x.l=t('bm_guide');if(x.k==='mhome')x.l=t('bm_today');return x});
+    if(x.k==='opsGuide')x.l=t('bm_guide');if(x.k==='mhome')x.l=t('bm_today');if(c.ren&&c.ren[x.k])x.l=t(c.ren[x.k]);return x});
   if(div>=0){const first=L.find(x=>pos(x.k)>div);if(first)first.bmDiv=true}return L}}
 const bmLast=()=>{const m=S.bmLast||(S.bmLast={});return m[S.role]||(m[S.role]={})};
 /* the side menu: one entry per group (badges summed), a thin line before the occasional pages */

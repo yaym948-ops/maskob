@@ -584,7 +584,7 @@ test('daily sales log: operations and finance see each day with its photo and ma
   d.click('[data-act="slLogSt"][data-k=""]');
   // operations sees the same log
   await d.signIn('9191'); d.setVal('ownerView', 'manager'); await sleep(200);
-  assert.ok(w.document.querySelector('#tabsIn [data-act="tab"][data-k="salesAll"]'), 'operations menu entry');
+  assert.ok(w.eval('tabsFor()').some((x) => x.k === 'salesAll' && x.bm === 'rep'), 'operations menu entry (indicators and reports)');
   d.click('[data-act="tab"][data-k="salesAll"]'); d.click('[data-act="slView"][data-k="days"]');
   d.click(`[data-act="slLogOpen"][data-id="${rows[1].id}"]`); d.click('[data-act="slRev"][data-k="ok"]'); await sleep(300);
   assert.equal(w.eval('S.sales').find((r) => r.id === rows[1].id).review.st, 'ok');
@@ -799,7 +799,7 @@ test('stock: operations sets units, a made item and a recipe; the branch receive
   w.eval('MEMSET')('invUnits', {});
   await d.signIn('9191');
   d.setVal('ownerView', 'manager'); await sleep(200);
-  assert.ok(w.document.querySelector('[data-act="navGrp"][data-g="inv"]'), 'operations has a stock group');
+  assert.ok(w.eval('tabsFor()').filter((x) => x.bm === 'brInv').length >= 3, 'operations has a branch stock entry');
   const milk = w.eval('ITEMS[0].id');
   // made item + conversion: one stock unit of the raw item = 1000 ml
   d.click('[data-act="tab"][data-k="recipes"]'); d.click('[data-act="rcTab"][data-k="items"]'); d.click('[data-act="miNew"]'); await sleep(20);
@@ -1088,7 +1088,7 @@ test('product cost sheet: stock and typed components, VAT columns; item sales ta
   w.eval('MEMSET')('psales', []); w.eval('MEMSET')('bstock', { [b]: { [milk]: 10 } }); w.eval('MEMSET')('bmoves', []);
   await d.signIn('9191');
   d.setVal('ownerView', 'manager'); await sleep(200);
-  assert.ok(w.document.querySelector('[data-act="navGrp"][data-g="ord"]'), 'orders group in the menu');
+  assert.ok(w.eval('tabsFor()').filter((x) => x.bm === 'ord').length === 3, 'orders entry in the menu');
   d.setVal('ownerView', 'finance'); await sleep(200);
   d.click('[data-act="tab"][data-k="itemsCost"]'); d.click('[data-act="icTab"][data-k="menu"]'); d.click('[data-act="pcOpen"][data-id="P1"]'); await sleep(20);
   Object.assign(S.pcLines[0], { item: milk, qty: '200' }); S.pcLines.push({ item: '', name: 'كوب ورقي 8 أونز', unit: 'حبة', qty: '1', price: '0.35' });
@@ -1334,7 +1334,7 @@ test('morning board, device alerts baseline, menu hiding, guide and trial checkl
   assert.ok(!w.eval('tabsFor()').some((x) => x.k === 'guide'));
   // operations grouping
   d.setVal('ownerView', 'manager'); await sleep(200);
-  assert.ok(w.document.querySelector('#tabsIn [data-act="navGrp"][data-g="fol"]'), 'follow-up group');
+  assert.ok(w.eval('tabsFor()').filter((x) => x.bm === 'fol').length >= 3, 'field follow-up entry');
   S.gdTab = 'pages'; d.setVal('ownerView', 'dash'); await sleep(200);
 });
 
@@ -1866,6 +1866,7 @@ test('expense type set by finance for branch custody invoices; no payment method
   d.click('[data-act="tab"][data-k="mkKpi"]'); assert.ok(w.document.body.textContent.includes(w.eval('t')('mk_sales')));
   // quick bar: pages opened twice show on top, and a page can be pinned
   d.setVal('ownerView', 'manager'); await sleep(200);
+  w.eval('LS.set(qbKey(), { c: {}, p: [] })');   // earlier tests opened many pages
   for (let i = 0; i < 2; i++) { d.click('[data-act="tab"][data-k="all"]'); d.click('[data-act="tab"][data-k="archive"]'); }
   assert.ok(w.document.querySelector('.qb [data-k="archive"]'), 'most used on top');
   d.click('[data-act="qbPin"]'); assert.ok(w.eval('qbGet()').p.includes('archive'), 'pinned');
