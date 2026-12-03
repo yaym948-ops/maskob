@@ -285,17 +285,15 @@ test('finance department: expenses, supplier invoice paid by voucher, monthly su
   await d.signIn('6060');
   assert.equal(w.eval('S.role'), 'finance');
   const tabs = [...w.document.querySelectorAll('#tabsIn [data-act="tab"]')].map((b) => b.dataset.k);
-  assert.deepEqual(tabs, ['fsum', 'expenses', 'apps', 'payroll', 'vouchers', 'assets', 'cash', 'close', 'comply', 'custodyAll', 'ledger', 'audit', 'deptUsers', 'supinv', 'suppliers', 'costs', 'poMatch', 'mcounts', 'purReq', 'advances', 'pnl', 'supst', 'salesAll', 'menuEng', 'warn', 'ckCost', 'brProfit', 'budget', 'itemsCost', 'approvals', 'archive', 'mail']);
-  // money, purchases and reports each sit in one group of the side menu, closed until opened
-  assert.deepEqual([...w.document.querySelectorAll('#tabsIn [data-act="navGrp"]')].map((b) => b.dataset.g), ['money', 'buy', 'rep']);
-  const sub = () => w.document.querySelector('#tabsIn [data-act="navGrp"][data-g="rep"]').nextElementSibling;
-  assert.deepEqual([...sub().querySelectorAll('[data-act="tab"]')].map((b) => b.dataset.k), ['advances', 'pnl', 'supst', 'salesAll', 'menuEng', 'warn', 'ckCost', 'brProfit', 'budget']);
+  // eleven entries: pages of one entry switch with chips at the top; the department users only as the icon on top
+  assert.equal(tabs.length, 11, 'eleven entries: ' + tabs.join());
+  assert.deepEqual(tabs.slice(0, 2), ['fsum', 'approvals']); assert.ok(!tabs.includes('deptUsers'));
+  assert.ok(w.document.querySelector('#tabsIn .bm-div'), 'a line before the archive and mail');
+  assert.deepEqual([...w.eval('tabsFor()').filter((x) => x.bm === 'pay').map((x) => x.k)], ['expenses', 'vouchers', 'advances', 'custodyAll']);
+  assert.deepEqual([...w.eval('tabsFor()').filter((x) => x.bm === 'profit').map((x) => x.k)], ['pnl', 'brProfit', 'budget', 'cash']);
   assert.equal(w.eval('S.tab'), 'fsum', 'finance opens on the summary, with the indicators under it');
   assert.ok(w.document.querySelector('.kp-tbl, #kpMonth') || w.document.body.textContent.includes(w.eval('t')('tab_kpi')), 'indicators on the summary');
-  const money = () => w.document.querySelector('#tabsIn [data-act="navGrp"][data-g="money"]').nextElementSibling;
-  assert.ok(!money().classList.contains('open'), 'group closed');
-  d.click('[data-act="navGrp"][data-g="money"]'); assert.ok(money().classList.contains('open'), 'group opens'); d.click('[data-act="navGrp"][data-g="rep"]'); assert.ok(sub().classList.contains('open'), 'reports open'); d.click('[data-act="navGrp"][data-g="rep"]'); assert.ok(!sub().classList.contains('open'), 'and close again');
-  d.click('[data-act="navGrp"][data-g="money"]');
+  d.click('[data-act="tab"][data-k="vouchers"]'); assert.ok(w.document.querySelector('.bm-chips [data-k="advances"]'), 'advances beside the vouchers');
   const mk = w.eval('monthKey(Date.now())');
   // an expense: VAT included by default, worked out as the amount is typed
   d.click('[data-act="tab"][data-k="expenses"]');
@@ -385,7 +383,7 @@ test('suppliers, credit terms and VAT: supplier card fills the invoice, cash inv
   assert.equal(w.eval('supBalance')(w.eval('S.suppliers')[0]), 750);
   d.click('[data-act="tab"][data-k="supst"]');
   assert.ok(w.document.querySelector('.ss-tbl'), 'statement table shown');
-  assert.ok(!w.document.querySelector('#tabsIn [data-k="supst"]').closest('.tab-sub').hidden, 'its group stays open while shown');
+  assert.ok(w.document.querySelector('.bm-chips [data-k="supst"][aria-pressed="true"]'), 'statements shown as a chip of suppliers and purchasing');
   // a supplier with invoices cannot be deleted
   w.eval('A.supOpen')({ dataset: { id: sup.id } }); w.eval('render()');
   d.click('[data-act="supDel"]'); await sleep(50);
@@ -2164,7 +2162,7 @@ test('budget: filled from last year ± %, an annual figure spread over the month
   w.eval('MEMSET')('expenses', exp0.concat([{ id: 'bdt3', date: today, place: b, cat: 'electricity', amount: 3450, vat: 450, method: 'bank', terms: 'cash' }]));
   w.eval('MEMSET')('fincfg', { salesVat: true });
   await d.signIn('9191'); d.setVal('ownerView', 'finance'); await sleep(250);
-  assert.ok(w.eval('tabsFor()').some((x) => x.k === 'budget' && x.g === 'rep'), 'budget under reports');
+  assert.ok(w.eval('tabsFor()').some((x) => x.k === 'budget' && x.bm === 'profit'), 'budget under profit and budget');
   d.click('[data-act="tab"][data-k="budget"]');
   assert.ok(w.document.body.textContent.includes(w.eval('t')('bd_noneFin', { y })));
   d.click('[data-act="bdSub"][data-k="set"]');

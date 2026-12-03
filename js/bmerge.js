@@ -7,6 +7,8 @@
      Reviews and employee permissions are for the branch manager (the branch code itself), not its sub-users.
    The warehouse, five entries: Incoming orders (to prepare, central kitchen, schedule, returns) · Stock (stock, expiry) ·
      Purchase orders · Mail; the department's users stay as the icon on top (no menu entry).
+   Finance, eleven entries: Financial summary (summary, early warning) · Approvals · Expenses and payments · Suppliers and
+     purchasing · Sales · Payroll · Items and cost · Profit and budget · Accounting, then after a line Archive · Mail.
    Loaded after theme.js, so it wraps every earlier tabsFor/view/navHtml. */
 const BM_CFG={
   branch:{groups:[['home','bm_home',['mhome','kpi','opsCal']],['inv','nav_inv',['bstock','prod','count','xfer','expiry']],
@@ -16,6 +18,12 @@ const BM_CFG={
     mgr:['reviews','empPerm']},
   warehouse:{groups:[['in','bm_whIn',['prep','ckSupply','sched','incoming']],['inv','nav_inv',['stock','expiry']]],
     order:['mhome','prep','ckSupply','sched','incoming','stock','expiry','purReq','mail'],
+    hide:['deptUsers']},
+  finance:{groups:[['fhome','bm_fHome',['mhome','fsum','warn']],['pay','bm_pay',['expenses','vouchers','advances','custodyAll']],
+      ['sup','bm_sup',['purReq','poMatch','supinv','suppliers','supst']],['sales','bm_sales',['salesAll','apps','menuEng']],['payroll','bm_payroll',['payroll']],
+      ['cost','bm_cost',['itemsCost','costs','mcounts','ckCost']],['profit','bm_profit',['pnl','brProfit','budget','cash']],['acc','bm_acc',['ledger','close','assets','comply','audit']]],
+    order:['mhome','fsum','warn','approvals','expenses','vouchers','advances','custodyAll','purReq','poMatch','supinv','suppliers','supst','salesAll','apps','menuEng',
+      'payroll','itemsCost','costs','mcounts','ckCost','pnl','brProfit','budget','cash','ledger','close','assets','comply','audit','|','archive','mail'],
     hide:['deptUsers']}};
 const bmCfg=()=>BM_CFG[S.role]||null;
 const bmOn=()=>!!bmCfg();
@@ -24,7 +32,7 @@ const bmGroupOf=k=>{const c=bmCfg();return c?c.groups.find(g=>g[2].includes(k)):
   if(c.mgr&&S.userId&&S.realRole!=='owner')L=L.filter(x=>!c.mgr.includes(x.k));
   const O=c.order,div=O.indexOf('|'),end=div<0?O.length:div,pos=k=>{const i=O.indexOf(k);return i<0?end-.5:i};
   L=L.map((x,i)=>({x,i})).sort((a,b)=>pos(a.x.k)-pos(b.x.k)||a.i-b.i).map(o=>{const x=Object.assign({},o.x),g=bmGroupOf(x.k);
-    if(g){x.bm=g[0];if(x.g==='inv'||x.g==='fol')delete x.g}
+    if(g){x.bm=g[0];delete x.g}
     if(c.hide&&c.hide.includes(x.k))x.navHide=true;
     if(x.k==='opsGuide')x.l=t('bm_guide');if(x.k==='mhome')x.l=t('bm_today');return x});
   if(div>=0){const first=L.find(x=>pos(x.k)>div);if(first)first.bmDiv=true}return L}}
