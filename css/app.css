@@ -1280,3 +1280,32 @@ html.signin,html.signin body{background:#06203f !important}
 .ic-cost{display:flex;flex-direction:column;justify-content:center;gap:2px;width:118px;flex:none}.ic-cost .field{padding:8px 10px}
 .ic-row.st-low .ic-cost .field{border-color:var(--sun)}
 @media (max-width:560px){.ic-cost{width:92px}}
+/* charts, second pass: headline figure, lighter grid, soft area, one-time entry animation */
+.chx{padding:14px 16px 12px;box-shadow:0 1px 2px rgba(11,37,69,.04)}
+.chx-h{margin-bottom:2px}.chx-t{font-weight:600;color:var(--muted);font-size:13px}
+.chx-k{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 8px;margin:2px 0 8px}
+.chx-kv{font-size:24px;font-weight:700;color:var(--fg);letter-spacing:-.01em;line-height:1.2}
+.chx-kd{font-size:12.5px;font-weight:700;padding:1px 7px;border-radius:999px;white-space:nowrap}
+.chx-kd span{font-size:10px}
+.chx-kd.up{color:var(--ok);background:var(--ok-soft)}.chx-kd.dn{color:var(--bad);background:var(--bad-soft)}.chx-kd.eq{color:var(--muted);background:var(--soft)}
+.chx-kc{font-size:12px;color:var(--muted)}
+.chx-kp{flex-basis:100%;font-size:12px;color:var(--muted);margin-top:-2px}
+.chx .ch-grid{stroke:var(--line);stroke-width:1;stroke-dasharray:2 4}.chx .ch-grid.ch-base{stroke-dasharray:none}
+.chx .ch-ax{font-size:11.5px}
+.ch-dot{pointer-events:none}
+.chb{gap:8px}.chb-track{height:14px;background:var(--soft);border-radius:4px}
+@keyframes chGrow{from{transform:scaleY(0)}to{transform:none}}
+@keyframes chGrowX{from{transform:scaleX(0)}to{transform:none}}
+@keyframes chDraw{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}
+@keyframes chFade{from{opacity:0}to{opacity:1}}
+.chx-anim .ch-col{transform-box:fill-box;transform-origin:50% 100%;animation:chGrow .5s cubic-bezier(.2,.75,.25,1) both;animation-delay:calc(var(--d,0)*18ms)}
+.chx-anim .ch-col.ch-neg{transform-origin:50% 0}
+.chx-anim .ch-ln{stroke-dasharray:1 1;animation:chDraw .7s cubic-bezier(.4,0,.2,1) both}
+.chx-anim .ch-area{animation:chFade .6s .2s ease-out both}
+.chx-anim .ch-lnp{animation:chFade .25s .6s ease-out both}
+.chx-anim .ch-pt{animation:chFade .25s .6s ease-out both}
+.chx-anim .chb-bar{transform-origin:0 50%;animation:chGrowX .5s cubic-bezier(.2,.75,.25,1) both;animation-delay:calc(var(--d,0)*35ms)}
+[dir="rtl"] .chx-anim .chb-bar{transform-origin:100% 50%}
+.chx-anim .chb-bar.neg{transform-origin:100% 50%}[dir="rtl"] .chx-anim .chb-bar.neg{transform-origin:0 50%}
+@media (prefers-reduced-motion:reduce){.chx-anim *{animation:none!important}}
+@media (max-width:520px){.chx .ch-ax{font-size:15px}.chx-kv{font-size:22px}}
