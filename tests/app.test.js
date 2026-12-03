@@ -2253,3 +2253,16 @@ test('the branch menu in nine entries: pages together under one entry with chips
   assert.ok(!w.eval('tabsFor()').some((x) => x.k === 'reviews' || x.k === 'empPerm'), 'a branch sub-user does not');
   w.eval("S.realRole='owner';S.userId=null");
 });
+
+test('the warehouse menu in five entries: incoming orders (to prepare, kitchen, schedule, returns) and stock with expiry under one entry each, users only as the icon on top', async () => {
+  const d = driver(w);
+  await d.signIn('9191'); d.setVal('ownerView', 'warehouse'); await sleep(250);
+  const nav = () => [...w.document.querySelectorAll('#tabsIn [data-act="tab"]')].map((x) => x.dataset.k);
+  assert.ok(nav().length <= 5, 'five entries at most: ' + nav().join());
+  assert.ok(!nav().includes('deptUsers') && w.document.querySelector('.us-ic'), 'users as the icon on top only');
+  assert.equal(w.eval('tabsFor()').filter((x) => !x.navHide && x.k !== 'mhome')[0].k, 'prep', 'opens on to prepare');
+  d.click('[data-act="tab"][data-k="sched"]');
+  assert.deepEqual([...w.document.querySelectorAll('.bm-chips [data-act="tab"]')].map((x) => x.dataset.k).filter((k) => ['prep', 'ckSupply', 'sched', 'incoming'].includes(k)), ['prep', 'ckSupply', 'sched', 'incoming'], 'chips in order');
+  d.click('[data-act="tab"][data-k="expiry"]');
+  assert.ok(w.document.querySelector('.bm-chips [data-k="stock"]'), 'stock and expiry together');
+});
