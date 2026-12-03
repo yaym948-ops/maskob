@@ -8,13 +8,18 @@ const BK_COLS=['orders','sales','targets','maintenance','checks','stock','stockM
   'expenses','supInvoices','suppliers','appPays','assets','products','recipes','invItems','bstock','bmoves','prods','bcounts','transfers','visits','pm','vehicles','pos','psales','fsales','posOrders','posShifts','journal','appInv','ads','slips','selfReq','reviews','ckItems','ckstock','ckBatches','ckSupply','ckOrders','exp','purReq','att','meet','content','ws','periods','glp','yclose','bankSt',
   'obligations','closes','menuOff','bprinters','archive','archiveSecs','mail'];
 const BK_CONFIG=['catalog','company','costs','finance','hr','checklist','menuCats','invUnits','payMethods','posCfg','supList','foodicsMap','contact'];
+/* the archive's rules let each department read only its own documents, so a whole-collection read is refused even
+   for the general manager: the archive is read one department at a time, its section names one document at a time */
+const BK_ARC=['hr','ops','fin'];
 const bkOwner=()=>S.realRole==='owner';
 const bkAuto=()=>LS.get('mk.bkAuto',true)!==false;
 const bkLast=()=>((S.backup||{}).at)||LS.get('mk.bkAt','')||'';
 const bkDue=()=>{const a=bkLast();return!a||Date.now()-new Date(a)>=BK_DAYS*864e5};
 async function bkCollect(){const out={app:'maskob',at:nowIso(),by:S.userName||'',collections:{},config:{},failed:[]};let n=0;
   for(const c of BK_COLS){try{
-      if(S.fb){const s=await db.collection(c).get();out.collections[c]=s.docs.map(d=>Object.assign({id:d.id},d.data()))}
+      if(S.fb&&c==='archive'){const ss=await Promise.all(BK_ARC.map(d=>db.collection('archive').where('dept','==',d).get()));out.collections[c]=[].concat(...ss.map(s=>s.docs.map(d=>Object.assign({id:d.id},d.data()))))}
+      else if(S.fb&&c==='archiveSecs'){const ss=await Promise.all(BK_ARC.map(d=>db.doc('archiveSecs/'+d).get()));out.collections[c]=ss.filter(s=>s.exists).map(s=>Object.assign({id:s.id},s.data()))}
+      else if(S.fb){const s=await db.collection(c).get();out.collections[c]=s.docs.map(d=>Object.assign({id:d.id},d.data()))}
       else out.collections[c]=MEM(c);
       n+=(out.collections[c]||[]).length||0}catch(e){out.failed.push(c)}}
   if(S.fb)for(const k of BK_CONFIG){try{const s=await db.doc('config/'+k).get();if(s.exists)out.config[k]=s.data()}catch(e){out.failed.push('config/'+k)}}
