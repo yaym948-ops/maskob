@@ -17,6 +17,9 @@
      the two pages called Production become Branch production and Kitchen production, Stock becomes Warehouse stock (here only).
    Central kitchen, four entries: Branch orders · Production and recipes · Stock (kitchen stock, materials from the
      warehouse, expiry) · Mail.
+   Marketing, four entries: Indicators and analytics · Content and occasions · Ads and offers · Mail. Purchasing: purchase
+     orders and mail. General manager: Indicators (with the weekly report) · Approvals · Profit and budget · Oversight
+     (early warning, audit trail) · Mail.
    Loaded after theme.js, so it wraps every earlier tabsFor/view/navHtml. */
 const BM_CFG={
   branch:{groups:[['home','bm_home',['mhome','kpi','opsCal']],['inv','nav_inv',['bstock','prod','count','xfer','expiry']],
@@ -46,7 +49,12 @@ const BM_CFG={
       'bstockAll','prodAll','xferAll','expiry','stockVal','stock','ckStock','ckProd','products','recipes','ckProds','pcost','menuEng','ckCost','|','opsGuide','archive','mail'],
     hide:['deptUsers'],ren:{prodAll:'bm_prodBr',ckProd:'bm_prodCk',stock:'bm_whStock',mhome:'bm_today'}},
   central:{groups:[['prod','bm_ckProd',['ckProd','ckProds']],['inv','nav_inv',['ckStock','ckSupply','expiry']]],
-    order:['mhome','ckOrders','ckProd','ckProds','ckStock','ckSupply','expiry','mail'],hide:['deptUsers']}};
+    order:['mhome','ckOrders','ckProd','ckProds','ckStock','ckSupply','expiry','mail'],hide:['deptUsers']},
+  marketing:{groups:[['kpi','bm_mkKpi',['mkKpi','mktStats']],['cont','bm_mkCont',['content','mkOcc']],['ads','bm_mkAds',['mkAds','offers']]],
+    order:['mhome','mkKpi','mktStats','content','mkOcc','mkAds','offers','mail'],hide:['deptUsers']},
+  purchasing:{groups:[],order:['mhome','purReq','mail'],hide:['deptUsers']},
+  dash:{groups:[['dash','tab_dash',['dash','weekRep']],['profit','bm_profit',['brProfit','budget']],['ctl','bm_ctl',['warn','audit']]],
+    order:['mhome','dash','weekRep','approvals','brProfit','budget','warn','audit','mail']}};
 const bmCfg=()=>BM_CFG[S.role]||null;
 const bmOn=()=>!!bmCfg();
 const bmGroupOf=k=>{const c=bmCfg();return c?c.groups.find(g=>g[2].includes(k)):undefined};
@@ -76,4 +84,4 @@ const bmLast=()=>{const m=S.bmLast||(S.bmLast={});return m[S.role]||(m[S.role]={
   bmLast()[g[0]]=S.tab;
   const bar=`<div class="filters bm-chips" style="margin-bottom:10px">${mem.map(x=>`<button class="chip" aria-pressed="${x.k===S.tab}" data-act="tab" data-k="${esc(x.k)}">${esc(x.l)}${+x.b?` <span class="badge num${x.late?' late':''}">${+x.b}</span>`:''}</button>`).join('')}</div>`;
   return bar+_v()}}
-if(typeof MH_KEYS!=='undefined'){MH_KEYS.branch=['new','orders','sales','checks','count'];MH_KEYS.warehouse=['prep','sched','stock','expiry','purReq'];MH_KEYS.hr=['emps','leaves','selfReqs','attend','payroll']}
+if(typeof MH_KEYS!=='undefined'){MH_KEYS.branch=['new','orders','sales','checks','count'];MH_KEYS.warehouse=['prep','sched','stock','expiry','purReq'];MH_KEYS.hr=['emps','leaves','selfReqs','attend','payroll'];MH_KEYS.dash=['dash','approvals','weekRep','brProfit','warn']}
