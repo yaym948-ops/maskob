@@ -2123,7 +2123,7 @@ at_saved:['حُفظ {n} يوم حضور','{n} attendance days saved','{n} attend
 at_noRows:['لم أجد أعمدة الرقم والوقت في الملف','No number and time columns found in the file','No number and time columns found in the file','No number and time columns found in the file'],
 tab_expiry:['تاريخ الصلاحية','Expiry dates','Expiry dates','Expiry dates'],
 tab_purReq:['طلبات الشراء','Purchase requests','Purchase requests','Purchase requests'],
-ex_hint:['سجّل كل دفعة مع صورة الصنف وتاريخ الصلاحية. يظهر في الجرس ما ينتهي خلال {n} أيام وما انتهى.','Record each batch with a photo of the item and its expiry date. The bell shows what expires within {n} days and what has expired.','Record each batch with a photo of the item and its expiry date. The bell shows what expires within {n} days and what has expired.','Record each batch with a photo of the item and its expiry date. The bell shows what expires within {n} days and what has expired.'],
+ex_hint:['سجّل كل دفعة، وصوّر ملصق الصلاحية ليُقرأ التاريخ ويُحفظ معها. يظهر في الجرس ما ينتهي خلال {n} أيام وما انتهى.','Record each batch; photograph the expiry label to read the date and keep it with the batch. The bell shows what expires within {n} days and what has expired.','Record each batch; photograph the expiry label to read the date and keep it with the batch. The bell shows what expires within {n} days and what has expired.','Record each batch; photograph the expiry label to read the date and keep it with the batch. The bell shows what expires within {n} days and what has expired.'],
 ex_new:['تسجيل صلاحية','Record expiry','Record expiry','Record expiry'],
 ex_item:['الصنف','Item','Item','Item'],
 ex_other:['صنف آخر (اكتب اسمه)','Other item (type its name)','Other item (type its name)','Other item (type its name)'],
