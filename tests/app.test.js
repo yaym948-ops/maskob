@@ -2264,3 +2264,17 @@ test('the warehouse menu in five entries: incoming orders (to prepare, kitchen, 
   d.click('[data-act="tab"][data-k="expiry"]');
   assert.ok(w.document.querySelector('.bm-chips [data-k="stock"]'), 'stock and expiry together');
 });
+
+test('the HR menu in eight entries: employees, attendance and leave, requests and approvals, pay and dues, custody vehicles and licences, then a line before the guide, archive and mail', async () => {
+  const d = driver(w);
+  await d.signIn('9191'); d.setVal('ownerView', 'hr'); await sleep(250);
+  const nav = () => [...w.document.querySelectorAll('#tabsIn [data-act="tab"]')].map((x) => x.dataset.k);
+  assert.equal(nav().filter((k) => k !== 'mhome').length, 8, 'eight entries: ' + nav().join());
+  assert.ok(!nav().includes('deptUsers') && w.document.querySelector('#tabsIn .bm-div'));
+  assert.equal(nav().filter((k) => k !== 'mhome')[0], 'emps', 'opens on employees');
+  d.click('[data-act="tab"][data-k="advances"]');
+  for (const k of ['payroll', 'vouchers', 'forms']) assert.ok(w.document.querySelector('.bm-chips [data-k="' + k + '"]'), 'pay chip ' + k);
+  d.click('[data-act="tab"][data-k="excuses"]');
+  assert.ok(w.document.querySelector('.bm-chips [data-k="attend"]') && w.document.querySelector('.bm-chips [data-k="leaves"]'), 'attendance and leave together');
+  assert.deepEqual([...w.eval('MH_KEYS').hr], ['emps', 'leaves', 'selfReqs', 'attend', 'payroll']);
+});

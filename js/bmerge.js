@@ -9,6 +9,9 @@
      Purchase orders · Mail; the department's users stay as the icon on top (no menu entry).
    Finance, eleven entries: Financial summary (summary, early warning) · Approvals · Expenses and payments · Suppliers and
      purchasing · Sales · Payroll · Items and cost · Profit and budget · Accounting, then after a line Archive · Mail.
+   HR, eight entries: Employees (employees, files, documents, reviews) · Attendance and leave (attendance, leave, excuses) ·
+     Requests and approvals · Pay and dues (payroll, advances, vouchers, forms) · Custody, vehicles and licences, then after
+     a line Operating guide · Archive · Mail.
    Loaded after theme.js, so it wraps every earlier tabsFor/view/navHtml. */
 const BM_CFG={
   branch:{groups:[['home','bm_home',['mhome','kpi','opsCal']],['inv','nav_inv',['bstock','prod','count','xfer','expiry']],
@@ -24,6 +27,11 @@ const BM_CFG={
       ['cost','bm_cost',['itemsCost','costs','mcounts','ckCost']],['profit','bm_profit',['pnl','brProfit','budget','cash']],['acc','bm_acc',['ledger','close','assets','comply','audit']]],
     order:['mhome','fsum','warn','approvals','expenses','vouchers','advances','custodyAll','purReq','poMatch','supinv','suppliers','supst','salesAll','apps','menuEng',
       'payroll','itemsCost','costs','mcounts','ckCost','pnl','brProfit','budget','cash','ledger','close','assets','comply','audit','|','archive','mail'],
+    hide:['deptUsers']},
+  hr:{groups:[['emps','tab_emps',['emps','empFiles','docs','reviewsAll']],['att','bm_att',['attend','leaves','excuses']],['req','bm_req',['selfReqs','approvals']],
+      ['pay','bm_hrPay',['payroll','advances','vouchers','forms']],['assets','bm_hrAst',['custody','vehicles','lic']]],
+    order:['mhome','emps','empFiles','docs','reviewsAll','attend','leaves','excuses','selfReqs','approvals','payroll','advances','vouchers','forms','custody','vehicles','lic',
+      '|','opsGuide','archive','mail'],
     hide:['deptUsers']}};
 const bmCfg=()=>BM_CFG[S.role]||null;
 const bmOn=()=>!!bmCfg();
@@ -54,4 +62,4 @@ const bmLast=()=>{const m=S.bmLast||(S.bmLast={});return m[S.role]||(m[S.role]={
   bmLast()[g[0]]=S.tab;
   const bar=`<div class="filters bm-chips" style="margin-bottom:10px">${mem.map(x=>`<button class="chip" aria-pressed="${x.k===S.tab}" data-act="tab" data-k="${esc(x.k)}">${esc(x.l)}${+x.b?` <span class="badge num${x.late?' late':''}">${+x.b}</span>`:''}</button>`).join('')}</div>`;
   return bar+_v()}}
-if(typeof MH_KEYS!=='undefined'){MH_KEYS.branch=['new','orders','sales','checks','count'];MH_KEYS.warehouse=['prep','sched','stock','expiry','purReq']}
+if(typeof MH_KEYS!=='undefined'){MH_KEYS.branch=['new','orders','sales','checks','count'];MH_KEYS.warehouse=['prep','sched','stock','expiry','purReq'];MH_KEYS.hr=['emps','leaves','selfReqs','attend','payroll']}
