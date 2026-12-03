@@ -1201,20 +1201,12 @@ canvas.sig-pad{cursor:crosshair}
   .sidenav>#tabsIn{margin-block:auto}
 }
 
-/* ---------- the pointer: an orange dot with a blue ring that follows it softly (mouse only) ---------- */
-html.cur-on,html.cur-on *{cursor:none !important}
-html.cur-on input:not([type=checkbox]):not([type=radio]):not([type=date]):not([type=month]):not([type=file]),html.cur-on textarea,html.cur-on [contenteditable]{cursor:text !important}
-html.cur-on canvas.sig-pad{cursor:crosshair !important}
-.cur-dot,.cur-ring{position:fixed;left:0;top:0;pointer-events:none;z-index:2147483647;border-radius:50%;opacity:0;transition:opacity .2s ease}
-html.cur-on .cur-dot.on,html.cur-on .cur-ring.on{opacity:1}
-.cur-dot{width:8px;height:8px;margin:-4px 0 0 -4px;background:var(--sun,#ef8a22);box-shadow:0 0 0 2px rgba(255,255,255,.9)}
-.cur-ring{width:34px;height:34px;margin:-17px 0 0 -17px;border:1.5px solid color-mix(in srgb,var(--navy,#0758a7) 55%,transparent);
-  transition:opacity .2s ease,width .35s cubic-bezier(.34,1.56,.64,1),height .35s cubic-bezier(.34,1.56,.64,1),margin .35s cubic-bezier(.34,1.56,.64,1),background .25s ease,border-color .25s ease}
-.cur-ring.hov{width:54px;height:54px;margin:-27px 0 0 -27px;background:color-mix(in srgb,var(--sun,#ef8a22) 12%,transparent);border-color:var(--sun,#ef8a22)}
-.cur-ring.down{width:24px;height:24px;margin:-12px 0 0 -12px;background:color-mix(in srgb,var(--sun,#ef8a22) 25%,transparent)}
-.cur-dot.txt,.cur-ring.txt{opacity:0 !important}
-html.signin .cur-ring{border-color:rgba(255,255,255,.6)}
-:root[data-theme="dark"] .cur-ring{border-color:rgba(255,255,255,.5)}
+/* ---------- the pointer: the usual shapes (arrow, hand on what can be pressed, text cursor in fields) in the brand blue ---------- */
+html,body{cursor:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24'><path d='M4 2.5v16.2l4.3-4 2.8 6.3 2.7-1.2-2.8-6.2h5.9z' fill='%230758a7' stroke='white' stroke-width='1.6' stroke-linejoin='round'/></svg>") 4 3,default}
+a,button,[data-act],select,label,summary,.chip,.oc,.tab,[role="button"],input[type=checkbox],input[type=radio],input[type=date],input[type=month],input[type=file]{cursor:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='26' height='26' viewBox='0 0 24 24'><path d='M9 2.5c.9 0 1.6.7 1.6 1.6V10l.4-.1V8.6c0-.9.7-1.6 1.6-1.6s1.6.7 1.6 1.6v1.6l.3-.1c.1-.8.8-1.4 1.6-1.4.9 0 1.6.7 1.6 1.6v1.2c.2-.6.8-1 1.4-1 .9 0 1.5.7 1.5 1.5v4.4c0 3.2-2.6 5.7-5.7 5.7h-1.8c-1.7 0-3.3-.8-4.3-2.2L4 15.1c-.5-.7-.3-1.7.4-2.2.7-.5 1.6-.4 2.2.2l.8.9V4.1c0-.9.7-1.6 1.6-1.6z' fill='%230758a7' stroke='white' stroke-width='1.4' stroke-linejoin='round'/></svg>") 9 3,pointer}
+input:not([type=checkbox]):not([type=radio]):not([type=date]):not([type=month]):not([type=file]),textarea,[contenteditable="true"]{cursor:text}
+button:disabled,[disabled]{cursor:not-allowed}
+canvas.sig-pad{cursor:crosshair}
 
 /* ---------- sign-in: quiet and premium ---------- */
 html.signin,html.signin body{background:#06203f !important}

@@ -284,7 +284,7 @@ test('finance department: expenses, supplier invoice paid by voucher, monthly su
   await d.signIn('6060');
   assert.equal(w.eval('S.role'), 'finance');
   const tabs = [...w.document.querySelectorAll('#tabsIn [data-act="tab"]')].map((b) => b.dataset.k);
-  assert.deepEqual(tabs, ['fsum', 'expenses', 'apps', 'payroll', 'vouchers', 'assets', 'cash', 'close', 'comply', 'custodyAll', 'ledger', 'audit', 'deptUsers', 'supinv', 'suppliers', 'costs', 'poMatch', 'mcounts', 'purReq', 'advances', 'pnl', 'supst', 'salesAll', 'menuEng', 'warn', 'ckCost', 'brProfit', 'budget', 'ws', 'itemsCost', 'archive', 'mail']);
+  assert.deepEqual(tabs, ['fsum', 'expenses', 'apps', 'payroll', 'vouchers', 'assets', 'cash', 'close', 'comply', 'custodyAll', 'ledger', 'audit', 'deptUsers', 'supinv', 'suppliers', 'costs', 'poMatch', 'mcounts', 'purReq', 'advances', 'pnl', 'supst', 'salesAll', 'menuEng', 'warn', 'ckCost', 'brProfit', 'budget', 'itemsCost', 'archive', 'mail']);
   // money, purchases and reports each sit in one group of the side menu, closed until opened
   assert.deepEqual([...w.document.querySelectorAll('#tabsIn [data-act="navGrp"]')].map((b) => b.dataset.g), ['money', 'buy', 'rep']);
   const sub = () => w.document.querySelector('#tabsIn [data-act="navGrp"][data-g="rep"]').nextElementSibling;
@@ -1590,13 +1590,9 @@ test('batch 7: content plan on the calendar, campaign effect, shared workspace t
   assert.equal(c.cpr, 25, '500 for 20,000 reach'); assert.equal(c.cpo, 10);
   d.click('[data-act="tab"][data-k="mktStats"]');
   assert.ok(w.document.querySelector('#main').textContent.includes('إطلاق مشروب الشتاء'));
-  // the shared workspace is back, with a branch sending a task to finance
+  // the shared workspace was removed from every department
   d.setVal('ownerBranch', 'branch:' + b); await sleep(250);
-  assert.ok(w.eval('tabsFor()').some((x) => x.k === 'ws'));
-  d.click('[data-act="tab"][data-k="ws"]'); d.click('[data-act="wsNew"][data-k="task"]'); await sleep(20);
-  d.setVal('hr-title', 'فاتورة الكهرباء'); d.setVal('hr-to', 'finance'); d.click('[data-act="wsSave"]'); await sleep(300);
-  d.setVal('ownerView', 'finance'); await sleep(250);
-  assert.equal(w.eval('wsBadge()').b, 1, 'finance sees the task in the bell');
+  assert.ok(!w.eval('tabsFor()').some((x) => x.k === 'ws'));
   d.setVal('ownerView', 'dash'); await sleep(200);
 });
 
@@ -2098,7 +2094,7 @@ test('correspondence and the shared workspace in every department, the offers ca
   for (const r of ['warehouse', 'purchasing', 'central', 'marketing', 'admin', 'finance', 'hr', 'manager']) {
     d.setVal('ownerView', r); await sleep(150);
     const ks = w.eval('tabsFor()').map((x) => x.k);
-    assert.ok(ks.includes('mail') && ks.includes('ws'), r + ' has mail and the workspace');
+    assert.ok(ks.includes('mail') && !ks.includes('ws'), r + ' has mail, no workspace');
   }
   d.setVal('ownerView', 'warehouse'); await sleep(150);
   assert.equal(w.eval('mailBox()'), 'wh');
