@@ -31,7 +31,7 @@ function occList(fromDay,toDay){const cfg=S.mkOcc||{},hid=new Set(cfg.hidden||[]
   const seen=new Set();return out.filter(o=>{const k=o.key+o.date;if(seen.has(k))return false;seen.add(k);return true}).sort((a,c)=>a.date.localeCompare(c.date))}
 /* content planned for an occasion: in the 14 days up to it, with its name in the title */
 const occContent=o=>(typeof ctList==='function'?ctList():[]).filter(c=>isDay(c.date)&&c.date<=o.date&&c.date>=addDays(o.date,-14)&&String(c.title||'').includes(o.name));
-const occSoon=()=>{const today=dayKey(Date.now());return occList(today,addDays(today,14)).filter(o=>!occContent(o).length)};
+let occSoon=()=>{const today=dayKey(Date.now());return occList(today,addDays(today,14)).filter(o=>!occContent(o).length)};
 const occLeft=o=>dayDiff(dayKey(Date.now()),o.date);
 function mkOccView(){const today=dayKey(Date.now()),f=S.ocF||'',L=occList(today,addDays(today,365)).filter(o=>!f||o.kind===f),soon=occSoon(),mgr=S.role==='marketing';
   const byM={};L.forEach(o=>(byM[o.date.slice(0,7)]||(byM[o.date.slice(0,7)]=[])).push(o));
@@ -180,3 +180,6 @@ EXT.close.push(()=>{S.ocOpen=false;S.ocDraft=null;S.adOpen=null;S.adDraft=null})
 if(typeof NAV_ICON!=='undefined')Object.assign(NAV_ICON,{mkOcc:'cal',mkAds:'target'});
 /* the offers calculator sits with the marketing pages, after ads performance */
 {const i=EXT.tabs.findIndex(x=>x.k==='offers'&&x.roles.includes('marketing'));if(i>=0){const[o]=EXT.tabs.splice(i,1),j=EXT.tabs.findIndex(x=>x.k==='mkAds');EXT.tabs.splice(j<0?EXT.tabs.length:j+1,0,o)}}
+/* the menu badge asks on every screen: keep the answer for the day until the settings or the content change */
+{const _s=occSoon;let key='',val=null;occSoon=()=>{const k=dayKey(Date.now())+'|'+JSON.stringify(S.mkOcc||{})+'|'+JSON.stringify(ctList().map(c=>[c.date,c.title]));
+  if(k!==key||!val){key=k;val=_s()}return val}}

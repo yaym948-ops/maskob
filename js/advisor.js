@@ -55,15 +55,13 @@ function offerCalc(d){const price=num(d.price),cost=num(d.cost),disc=num(d.disc)
   const net=price/(1+VAT_RATE/100),m0=net-cost,m1=net*(1-disc/100)-cost,need=m1>0&&qty>0?m0*qty/m1:null;
   return{net,m0,m1,need,up:need!=null&&qty>0?(need/qty-1)*100:null,extra:need!=null?(need-qty)*days:null}}
 function hoursCalc(d){const cost=num(d.hours)*num(d.staff)*num(d.wage)+num(d.other),m=num(d.margin)/100;return{cost,sales:m>0?cost/m*(1+VAT_RATE/100):null}}
-function offerView(){const d=ofD(),P=(S.products||[]),r=offerCalc(d),h=hoursCalc(d),r2=v=>v==null?'—':sar2(v);
+function offerView(){const d=ofD(),P=(S.products||[]),r=offerCalc(d),r2=v=>v==null?'—':sar2(v);
   const inp=(k,l,extra)=>`<label><span class="hint">${esc(t(l))}</span><input class="field num" id="of-${k}" data-in="of" data-f="${k}" inputmode="decimal" dir="ltr" value="${esc(d[k]??'')}" ${extra||''}></label>`;
   return`<h2>${t('tab_offers')}</h2><p class="hint">${esc(t('of_hint'))}</p>
   <div class="box"><b>${t('of_disc')}</b><div class="sl-grid hr-grid" style="margin-top:8px"><label><span class="hint">${t('of_pick')}</span><select class="field" id="of-pid" data-in="of" data-f="pid"><option value="">${esc(t('inv_pick'))}</option>${P.map(p=>`<option value="${esc(p.id)}" ${d.pid===p.id?'selected':''}>${esc(p.name)}</option>`).join('')}</select></label>
     ${inp('price','of_price')}${inp('cost','of_cost')}${inp('disc','of_pct')}${inp('qty','of_qty')}${inp('days','of_days')}</div>
     <div class="stats" style="margin-top:10px">${kpi(t('of_m0'),r2(r.m0))}${kpi(t('of_m1'),r2(r.m1),r.m1<=0?'bad':'')}${kpi(t('of_need'),r.need==null?'—':sar2(Math.ceil(r.need)))}${kpi(t('of_up'),r.up==null?'—':sar2(r.up)+'%')}</div>
-    <p class="hint">${esc(r.m1<=0&&num(d.price)>0?t('of_loss'):r.need!=null?t('of_result',{n:sar2(Math.ceil(r.need)),u:sar2(r.up),e:sar2(Math.ceil(r.extra||0))}):t('of_fill'))}</p></div>
-  <div class="box"><b>${t('of_hours')}</b><div class="sl-grid hr-grid" style="margin-top:8px">${inp('hours','of_h')}${inp('staff','of_staff')}${inp('wage','of_wage')}${inp('other','of_other')}${inp('margin','of_margin')}</div>
-    <div class="stats" style="margin-top:10px">${kpi(t('of_costDay'),r2(h.cost)+' '+t('sar'))}${kpi(t('of_salesNeed'),h.sales==null?'—':sar2(h.sales)+' '+t('sar'))}</div><p class="hint">${esc(t('of_hoursHint'))}</p></div>`}
+    <p class="hint">${esc(r.m1<=0&&num(d.price)>0?t('of_loss'):r.need!=null?t('of_result',{n:sar2(Math.ceil(r.need)),u:sar2(r.up),e:sar2(Math.ceil(r.extra||0))}):t('of_fill'))}</p></div>`}
 function ofPick(pid){const d=ofD(),p=(S.products||[]).find(x=>x.id===pid);if(!p)return;d.price=String(p.price??'');if(typeof prodCost==='function')d.cost=String(Math.round(prodCost(p)*100)/100)}
 document.addEventListener('input',ev=>{const el=ev.target;if(!(el.dataset&&el.dataset.in==='of'))return;ofD()[el.dataset.f]=el.value;if(el.dataset.f==='pid')ofPick(el.value);clearTimeout(S._ofT);S._ofT=setTimeout(render,el.dataset.f==='pid'?0:350)});
 

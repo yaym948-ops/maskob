@@ -6,9 +6,10 @@
    mail/{id}:          {from, to:[box], parties:[box], subject, by, at, last, lastFrom, n, readBy:{box:iso}}
    mail/{id}/msgs/{m}: {from, by, body, at, att:[{fid,name,type,size,parts}]}
    mail/{id}/parts/{fid}_pN: {data}
-   Boxes: hr, ops, fin, gm, br:<branch>. Only the parties of a thread can read or answer it (firestore.rules). */
-const MAIL_DEPTS=['hr','ops','fin','gm'];
-const mailBox=()=>S.role==='hr'?'hr':S.role==='manager'?'ops':S.role==='finance'?'fin':S.role==='dash'?'gm':S.role==='branch'&&S.branch?'br:'+S.branch:null;
+   Boxes: hr, ops, fin, gm, wh, pur, ck, mkt, adm, br:<branch>. Only the parties of a thread can read or answer it (firestore.rules). */
+const MAIL_DEPTS=['hr','ops','fin','gm','wh','pur','ck','mkt','adm'];
+const MAIL_ROLE={hr:'hr',manager:'ops',finance:'fin',dash:'gm',warehouse:'wh',purchasing:'pur',central:'ck',marketing:'mkt',admin:'adm'};
+const mailBox=()=>MAIL_ROLE[S.role]||(S.role==='branch'&&S.branch?'br:'+S.branch:null);
 const mailBoxName=b=>b&&b.startsWith('br:')?t('ml_branch')+' '+b.slice(3):t('ml_box_'+b);
 const mailBoxes=()=>[...MAIL_DEPTS,...S.branches.map(b=>'br:'+b)];
 const mailUnread=m=>{const me=mailBox();return!!me&&m.lastFrom!==me&&String(m.last||'')>String((m.readBy||{})[me]||'')};

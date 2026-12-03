@@ -81,3 +81,28 @@ const usKey=()=>S.role==='admin'?'users':'deptUsers';
 if(typeof renderWho==='function'){const _rw2=renderWho;renderWho=function(authed){_rw2(authed);const bb=document.getElementById('bellBox');if(!authed||!bb)return;
   let has=false;try{has=tabsFor().some(x=>x.k===usKey())}catch(e){}if(!has)return;
   bb.insertAdjacentHTML('afterbegin',`<button class="hd-ic us-ic${S.tab===usKey()?' on':''}" data-act="tab" data-k="${usKey()}" title="${esc(t(S.role==='admin'?'tab_users':'du_title'))}" aria-label="${esc(t(S.role==='admin'?'tab_users':'du_title'))}">${typeof ico==='function'?ico('users'):''}</button>`)}}
+
+/* the pointer: an orange dot, and a ring that follows it with a soft lag; the ring grows over what can be pressed and
+   tightens on a press. Mouse only (phones and pens keep theirs); one animation frame loop that stops when the ring settles. */
+(function(){try{if(!window.matchMedia||!matchMedia('(hover: hover) and (pointer: fine)').matches||typeof document==='undefined')return}catch(e){return}
+  const still=(()=>{try{return matchMedia('(prefers-reduced-motion: reduce)').matches}catch(e){return false}})();
+  const dot=document.createElement('div'),ring=document.createElement('div');dot.className='cur-dot';ring.className='cur-ring';dot.setAttribute('aria-hidden','true');ring.setAttribute('aria-hidden','true');
+  const add=()=>{document.body.appendChild(ring);document.body.appendChild(dot);document.documentElement.classList.add('cur-on')};
+  if(document.body)add();else document.addEventListener('DOMContentLoaded',add);
+  let mx=-100,my=-100,rx=-100,ry=-100,raf=0;
+  const HOT='a,button,select,label,summary,[data-act],.chip,.oc,.tab,[role="button"],input[type=checkbox],input[type=radio],input[type=date],input[type=month]';
+  const TXT='input:not([type=checkbox]):not([type=radio]):not([type=date]):not([type=month]):not([type=file]):not([type=button]):not([type=submit]),textarea,[contenteditable="true"]';
+  const step=()=>{rx+=(mx-rx)*.2;ry+=(my-ry)*.2;if(Math.abs(mx-rx)<.3&&Math.abs(my-ry)<.3){rx=mx;ry=my;raf=0}else raf=requestAnimationFrame(step);
+    ring.style.transform='translate3d('+rx+'px,'+ry+'px,0)'};
+  document.addEventListener('mousemove',ev=>{mx=ev.clientX;my=ev.clientY;dot.style.transform='translate3d('+mx+'px,'+my+'px,0)';
+    if(!dot.classList.contains('on')){dot.classList.add('on');ring.classList.add('on');if(rx<0){rx=mx;ry=my}}
+    if(still){rx=mx;ry=my;ring.style.transform=dot.style.transform}else if(!raf)raf=requestAnimationFrame(step)},{passive:true});
+  document.addEventListener('mouseover',ev=>{const el=ev.target&&ev.target.closest?ev.target:null;if(!el)return;const txt=!!el.closest(TXT);
+    dot.classList.toggle('txt',txt);ring.classList.toggle('txt',txt);ring.classList.toggle('hov',!txt&&!!el.closest(HOT))},{passive:true});
+  document.addEventListener('mousedown',()=>ring.classList.add('down'),{passive:true});
+  document.addEventListener('mouseup',()=>ring.classList.remove('down'),{passive:true});
+  document.documentElement.addEventListener('mouseleave',()=>{dot.classList.remove('on');ring.classList.remove('on')});
+})();
+
+/* every department has the correspondence (the warehouse, purchasing, the central kitchen, marketing and system admin too), last in their menus */
+if(typeof mailView==='function')EXT.tabs.push({k:'mail',l:'tab_mail',roles:['warehouse','purchasing','central','marketing','admin'],view:mailView,badge:()=>mailUnreadN()});

@@ -587,6 +587,7 @@ function render(){
   document.getElementById('layout').classList.toggle('no-nav',!authed);
   const mb=document.getElementById('menuBtn');mb.hidden=!authed;mb.setAttribute('aria-label',t('nav_menu'));
   document.getElementById('app').classList.toggle('menu-open',!!(authed&&S.menuOpen));
+  document.getElementById('app').classList.toggle('signin',!authed);document.documentElement.classList.toggle('signin',!authed);
   document.getElementById('tabsIn').innerHTML=navHtml(tabs);
   document.getElementById('main').innerHTML=banner()+(!S.pinsLoaded?`<p class="hint">${t('checking')}</p>`:authed?view():pinPad());
   document.getElementById('cart').innerHTML=(authed&&S.role==='branch'&&S.tab==='new')?cartBar():'';

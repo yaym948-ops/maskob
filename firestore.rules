@@ -635,6 +635,8 @@ service cloud.firestore {
     }
     // ---- correspondence: only the parties of a thread (hr, ops, fin, gm, br:<branch>) ----
     function mailParty(p) { return (p.hasAny(['hr']) && isRole('hr')) || (p.hasAny(['ops']) && isRole('manager')) || (p.hasAny(['fin']) && isRole('finance'))
+                              || (p.hasAny(['wh']) && isRole('warehouse')) || (p.hasAny(['pur']) && isRole('purchasing')) || (p.hasAny(['ck']) && isRole('central'))
+                              || (p.hasAny(['mkt']) && isRole('marketing')) || (p.hasAny(['adm']) && isRole('admin'))
                               || isRole('owner') || (isBranch() && p.hasAny(['br:' + myBranch()])); }
     function mailOf(id) { return get(/databases/$(db)/documents/mail/$(id)).data; }
     match /mail/{id} {
