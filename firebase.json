@@ -33,7 +33,8 @@
       "**/.*/**",
       "**/node_modules/**",
       "tests/**",
-      "*.ps1"
+      "*.ps1",
+      "promo/**"
     ],
     "headers": [
       {

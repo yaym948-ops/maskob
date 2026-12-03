@@ -1,0 +1,13 @@
+{
+  "name": "maskob-promo",
+  "private": true,
+  "description": "Maskob promo video: capture the demo screens, then record index.html to MP4. Needs the demo served on http://localhost:5177 and Google Chrome.",
+  "scripts": {
+    "shots": "node capture.js",
+    "render": "node render.js out/maskob-promo.mp4"
+  },
+  "dependencies": {
+    "mp4-muxer": "^5.2.1",
+    "playwright-core": "^1.49.0"
+  }
+}

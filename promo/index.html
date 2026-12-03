@@ -1,0 +1,172 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<title>مسكوب — فيديو تعريفي</title>
+<!-- Maskob promo video (2026-12): a 1920×1080 motion-graphics composition, about 95 seconds, Arabic on-screen text, no sound.
+     Every animation is a CSS animation timed from the start of the page, so render.js can stop the clock at any frame
+     (document.getAnimations → currentTime) and record it frame by frame. Screens in shots/ come from the demo version. -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=block" rel="stylesheet">
+<style>
+:root{--navy:#0758a7;--deep:#031a36;--sun:#ef8a22;--ink:#dbe8f7;--mut:#8fb0d6}
+*{box-sizing:border-box}
+html,body{margin:0;width:1920px;height:1080px;overflow:hidden;background:var(--deep)}
+body{font-family:"IBM Plex Sans Arabic",Tahoma,sans-serif;color:#fff;position:relative}
+/* the background, the same through the whole film */
+#bg{position:absolute;inset:0;background:radial-gradient(1200px 800px at 85% 10%,#0b4c93 0%,transparent 60%),radial-gradient(900px 700px at 10% 95%,#0a3d78 0%,transparent 60%),linear-gradient(160deg,#04254b,#021428)}
+#grid{position:absolute;inset:-100px;background-image:linear-gradient(rgba(255,255,255,.035) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.035) 1px,transparent 1px);background-size:80px 80px;animation:drift 100s linear both}
+.orb{position:absolute;border-radius:50%;filter:blur(90px);opacity:.55}
+.orb.o1{width:560px;height:560px;background:#ef8a22;opacity:.16;left:-160px;top:-120px;animation:orb1 100s ease-in-out both}
+.orb.o2{width:700px;height:700px;background:#1673d1;opacity:.28;right:-200px;bottom:-260px;animation:orb2 100s ease-in-out both}
+@keyframes drift{from{transform:translate(0,0)}to{transform:translate(-80px,-80px)}}
+@keyframes orb1{0%{transform:translate(0,0)}50%{transform:translate(700px,300px)}100%{transform:translate(1200px,100px)}}
+@keyframes orb2{0%{transform:translate(0,0)}50%{transform:translate(-600px,-200px)}100%{transform:translate(-200px,-500px)}}
+
+/* scenes: --s start, --e end (seconds); children use --d, their delay inside the scene */
+.sc{position:absolute;inset:0;opacity:0;animation:scIn .7s ease calc(var(--s)*1s) both,scOut .5s ease calc((var(--e) - .5)*1s) forwards}
+.sc.last{animation:scIn .7s ease calc(var(--s)*1s) both}
+@keyframes scIn{from{opacity:0}to{opacity:1}}
+@keyframes scOut{from{opacity:1}to{opacity:0}}
+.a{animation-duration:.9s;animation-timing-function:cubic-bezier(.16,.84,.24,1);animation-fill-mode:both;animation-delay:calc((var(--s) + var(--d,0))*1s)}
+.up{animation-name:up}@keyframes up{from{opacity:0;transform:translateY(46px)}to{opacity:1;transform:none}}
+.fade{animation-name:fade}@keyframes fade{from{opacity:0}to{opacity:1}}
+.zoom{animation-name:zoom}@keyframes zoom{from{opacity:0;transform:scale(.82)}to{opacity:1;transform:none}}
+.fromR{animation-name:fromR}@keyframes fromR{from{opacity:0;transform:translateX(70px)}to{opacity:1;transform:none}}
+.fromL{animation-name:fromL}@keyframes fromL{from{opacity:0;transform:translateX(-120px) rotateY(18deg)}to{opacity:1;transform:none}}
+.pop{animation-name:pop;animation-timing-function:cubic-bezier(.34,1.56,.64,1)}@keyframes pop{from{opacity:0;transform:scale(.4)}to{opacity:1;transform:none}}
+.kb{animation:kb calc((var(--e) - var(--s))*1s) linear calc(var(--s)*1s) both;transform-origin:100% 0}
+@keyframes kb{from{transform:scale(1)}to{transform:scale(1.07)}}
+.float{animation:float 6s ease-in-out calc(var(--s)*1s) infinite alternate}
+@keyframes float{from{transform:translateY(0)}to{transform:translateY(-14px)}}
+
+/* the small wordmark in the corner during the feature scenes */
+#corner{position:absolute;left:70px;top:52px;height:46px;opacity:0;animation:fade .6s ease 13s both,scOut .5s ease 87.5s forwards}
+#bar{position:absolute;left:0;right:0;bottom:0;height:6px;background:rgba(255,255,255,.06)}
+#bar i{position:absolute;right:0;top:0;bottom:0;width:100%;background:linear-gradient(90deg,#ffb25b,var(--sun));transform-origin:100% 50%;animation:barG 95s linear both}
+@keyframes barG{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+
+/* intro and outro */
+.center{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center}
+.logo{width:620px;filter:drop-shadow(0 20px 60px rgba(0,0,0,.35))}
+.tag{font-size:52px;font-weight:600;margin-top:46px;color:#fff}
+.tag b{color:var(--sun);font-weight:700}
+.sub{font-size:30px;color:var(--mut);margin-top:18px;font-weight:500}
+.line{width:240px;height:5px;border-radius:5px;background:var(--sun);margin-top:34px;transform-origin:50% 50%}
+.grow{animation-name:grow}@keyframes grow{from{transform:scaleX(0)}to{transform:none}}
+.url{font-size:40px;font-weight:600;direction:ltr;margin-top:40px;padding:16px 38px;border-radius:999px;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.18)}
+
+/* departments */
+.h1{font-size:76px;font-weight:700;line-height:1.15;margin:0}
+.h1 em{font-style:normal;color:var(--sun)}
+.tiles{display:grid;grid-template-columns:repeat(9,170px);gap:22px;margin-top:70px}
+.tile{height:200px;border-radius:26px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.12);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;font-size:25px;font-weight:600}
+.tile svg{width:62px;height:62px}
+.pills{display:flex;gap:22px;margin-top:60px}
+.pill{font-size:28px;font-weight:600;padding:14px 32px;border-radius:999px;background:rgba(239,138,34,.14);border:1px solid rgba(239,138,34,.45);color:#ffd2a1}
+svg.ic{fill:none;stroke:var(--sun);stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+
+/* feature scenes: text on the right, screens on the left */
+.txt{position:absolute;right:120px;top:0;bottom:0;width:660px;display:flex;flex-direction:column;justify-content:center}
+.kick{display:flex;align-items:center;gap:16px;color:var(--sun);font-weight:600;font-size:28px}
+.kick svg{width:46px;height:46px}
+.txt h2{font-size:88px;font-weight:700;margin:12px 0 30px;line-height:1.1}
+.txt ul{list-style:none;margin:0;padding:0}
+.txt li{font-size:31px;line-height:1.35;margin:15px 0;display:flex;gap:20px;align-items:center;color:var(--ink);font-weight:500}
+.txt li::before{content:"";flex:none;width:14px;height:14px;border-radius:50%;background:var(--sun);box-shadow:0 0 0 6px rgba(239,138,34,.2)}
+.vis{position:absolute;left:70px;top:0;bottom:0;width:1060px;perspective:2200px}
+.win{position:absolute;border-radius:18px;overflow:hidden;background:#fff;box-shadow:0 50px 120px rgba(0,0,0,.5),0 0 0 1px rgba(255,255,255,.1)}
+.win .tb{height:34px;background:#e9eff7;display:flex;align-items:center;gap:8px;padding:0 16px;direction:ltr}
+.win .tb i{width:12px;height:12px;border-radius:50%;background:#c6d3e3}.win .tb i:first-child{background:#ef8a22}
+.win .im{overflow:hidden;position:relative;animation:kb calc((var(--e) - var(--s))*1s) linear calc(var(--s)*1s) both;transform-origin:60% 55%}.win img{width:100%;display:block}.win img+img{position:absolute;inset:0}
+.xf{animation-name:xf;animation-duration:.8s}@keyframes xf{from{opacity:0;transform:scale(1.03)}to{opacity:1;transform:none}}
+.w1{left:30px;top:215px;width:1010px}
+.w2{left:-10px;top:600px;width:560px}
+.w3{left:470px;top:640px;width:560px}
+.phone{position:absolute;width:300px;height:650px;border-radius:46px;background:#0a1322;padding:11px;box-shadow:0 50px 110px rgba(0,0,0,.55),0 0 0 2px rgba(255,255,255,.08)}
+.phone .scr{width:100%;height:100%;border-radius:36px;overflow:hidden;background:#fff}
+.phone img{width:100%;display:block}
+.notch{position:absolute;top:20px;left:50%;width:90px;height:24px;margin-left:-45px;border-radius:20px;background:#0a1322;z-index:2}
+
+/* the order flow */
+.flow{display:flex;align-items:flex-start;gap:0;margin-top:90px;position:relative}
+.node{width:330px;display:flex;flex-direction:column;align-items:center;gap:26px;position:relative;z-index:1}
+.circ{width:170px;height:170px;border-radius:50%;background:linear-gradient(160deg,#0d63bd,#063f80);border:3px solid rgba(255,255,255,.2);display:flex;align-items:center;justify-content:center;box-shadow:0 30px 70px rgba(0,0,0,.4)}
+.circ svg{width:76px;height:76px}
+.circ.done{background:linear-gradient(160deg,#f39a45,#d8721a)}.circ.done svg.ic{stroke:#fff}
+.node b{font-size:34px;font-weight:700}.node span{font-size:24px;color:var(--mut);font-weight:500;text-align:center;line-height:1.35}
+.track{position:absolute;top:85px;right:165px;left:165px;height:6px;border-radius:6px;background:rgba(255,255,255,.12)}
+.track i{position:absolute;inset:0;border-radius:6px;background:linear-gradient(270deg,#3d8fe0,var(--sun));transform-origin:100% 50%;animation:barG 3.2s cubic-bezier(.5,0,.3,1) calc((var(--s) + 1.2)*1s) both}
+.step{position:absolute;top:-58px;right:50%;transform:translateX(50%);font-size:22px;color:var(--sun);font-weight:700;letter-spacing:.05em}
+
+/* extras */
+.grid4{display:grid;grid-template-columns:repeat(4,380px);gap:26px;margin-top:64px}
+.card{height:190px;border-radius:28px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.12);padding:28px 32px;display:flex;flex-direction:column;justify-content:center;gap:14px;text-align:right}
+.card svg.ic{width:56px;height:56px;flex:none}
+.card b{font-size:30px;font-weight:700}.card span{font-size:22px;color:var(--mut);font-weight:500}
+</style>
+</head>
+<body>
+<div id="bg"><div id="grid"></div><div class="orb o1"></div><div class="orb o2"></div></div>
+<div id="stage"></div>
+<img id="corner" src="wordmark.png" alt="">
+<div id="bar"><i></i></div>
+<script>
+const IC={
+  store:'<path d="M3 9l1.5-5h15L21 9"/><path d="M3 9h18v2a3 3 0 0 1-6 0 3 3 0 0 1-6 0 3 3 0 0 1-6 0z"/><path d="M5 13v8h14v-8"/><path d="M10 21v-5h4v5"/>',
+  box:'<path d="M3 7.5 12 3l9 4.5v9L12 21l-9-4.5z"/><path d="M3 7.5 12 12l9-4.5"/><path d="M12 12v9"/>',
+  chef:'<path d="M4 11h16v2.5A6.5 6.5 0 0 1 13.5 20h-3A6.5 6.5 0 0 1 4 13.5z"/><path d="M8 3.5c0 1.5 1 1.5 1 3M12 3.5c0 1.5 1 1.5 1 3M16 3.5c0 1.5 1 1.5 1 3"/>',
+  ops:'<path d="M3 3v18h18"/><path d="m7 15 4-4 3 3 6-7"/>',
+  money:'<rect x="2.5" y="6" width="19" height="12" rx="2"/><circle cx="12" cy="12" r="2.8"/><path d="M6 9.5v5M18 9.5v5"/>',
+  users:'<circle cx="9" cy="8" r="3.6"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><path d="M16 4.6a3.6 3.6 0 0 1 0 6.8M18 14a6.5 6.5 0 0 1 3.5 6"/>',
+  mega:'<path d="M3 10v4a1 1 0 0 0 1 1h3l7 4.5V5.5L7 10H4a1 1 0 0 0-1 1z"/><path d="M18 8.5a5 5 0 0 1 0 7"/>',
+  cart:'<circle cx="9" cy="20" r="1.3"/><circle cx="18" cy="20" r="1.3"/><path d="M2.5 3h3l2.6 12.2h11l2-8.7H6.3"/>',
+  crown:'<path d="M3.5 18h17"/><path d="M4 7.5l4.2 4.2L12 5l3.8 6.7L20 7.5 18.4 15H5.6z"/>',
+  globe:'<circle cx="12" cy="12" r="9.5"/><path d="M2.5 12h19M12 2.5a14.5 14.5 0 0 1 0 19M12 2.5a14.5 14.5 0 0 0 0 19"/>',
+  moon:'<path d="M20.5 13A8.5 8.5 0 1 1 11 3.5a6.6 6.6 0 0 0 9.5 9.5z"/>',
+  sheet:'<rect x="4" y="3" width="16" height="18" rx="2"/><path d="M4 9h16M4 15h16M10 3v18"/>',
+  mail:'<rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/>',
+  archive:'<rect x="3" y="4" width="18" height="4.5" rx="1"/><path d="M5 8.5V20h14V8.5M10 12.5h4"/>',
+  bell:'<path d="M6 9a6 6 0 0 1 12 0c0 6.5 2.8 8.5 2.8 8.5H3.2S6 15.5 6 9"/><path d="M10 20.5a2 2 0 0 0 4 0"/>',
+  lock:'<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7.5a4 4 0 0 1 8 0V11"/>',
+  shield:'<path d="M12 21.5s8-3.8 8-10V5.2L12 2.5 4 5.2v6.3c0 6.2 8 10 8 10z"/><path d="m8.8 12 2.2 2.2 4.2-4.4"/>',
+  phone:'<rect x="7" y="2.5" width="10" height="19" rx="2.2"/><path d="M11 18h2"/>',
+  check:'<rect x="3" y="3" width="18" height="18" rx="3"/><path d="m8 12 3 3 5-6"/>',
+  truck:'<path d="M2.5 6h11v10h-11zM13.5 9.5h4l3 3.2V16h-7"/><circle cx="6.5" cy="17.5" r="1.8"/><circle cx="17" cy="17.5" r="1.8"/>',
+  send:'<path d="M21 3 10.5 13.5M21 3l-6.5 18-4-7.5L3 9.5z"/>'};
+const ic=(k,cls='ic')=>`<svg class="${cls}" viewBox="0 0 24 24">${IC[k]}</svg>`;
+/* one browser window; later screens cross-fade in at their own time: win(['a',['b',3],['c',5.5]],'w1',.6) */
+const win=(L,cls,d,anim='fromL')=>{L=[].concat(L).map(x=>Array.isArray(x)?x:[x,0]);return`<div class="win ${cls} a ${anim}" style="--d:${d}"><div class="tb"><i></i><i></i><i></i></div><div class="im">${L.map(([src,at],i)=>`<img class="${i?'a xf':''}" style="--d:${at}" src="shots/${src}.png">`).join('')}</div></div>`};
+const phone=(src,x,y,d,sc=1)=>`<div class="a up" style="--d:${d};position:absolute;left:${x}px;top:${y}px"><div class="phone float" style="position:relative;transform:scale(${sc})"><div class="notch"></div><div class="scr"><img src="shots/${src}.png"></div></div></div>`;
+const feat=(num,icon,kick,title,items,vis,dl=1.3)=>`<div class="txt"><div class="kick a fromR" style="--d:.3">${ic(icon)}<span>${num} · ${kick}</span></div><h2 class="a fromR" style="--d:.5">${title}</h2><ul>${items.map((x,i)=>`<li class="a fromR" style="--d:${(dl+i*.55).toFixed(2)}">${x}</li>`).join('')}</ul></div><div class="vis">${vis}</div>`;
+
+const SC=[
+ [6,'last0',`<div class="center"><img class="logo a zoom" style="--d:.2;animation-duration:1.4s" src="wordmark.png"><div class="tag a up" style="--d:1.3">نظام واحد يدير <b>مسكوب</b> كاملاً</div><div class="sub a up" style="--d:1.9">من الفرع إلى المدير العام</div><div class="line a grow" style="--d:2.3"></div></div>`],
+ [7,'',`<div class="center"><h2 class="h1 a up" style="--d:.2"><em>9 أقسام</em> في نظام واحد</h2><div class="tiles">${[['store','الفروع'],['box','المستودع'],['chef','المطبخ المركزي'],['ops','التشغيل'],['money','المالية'],['users','الموارد البشرية'],['mega','التسويق'],['cart','المشتريات'],['crown','المدير العام']].map((x,i)=>`<div class="tile a pop" style="--d:${(.8+i*.18).toFixed(2)}">${ic(x[0])}<span>${x[1]}</span></div>`).join('')}</div><div class="pills"><span class="pill a up" style="--d:3">4 لغات</span><span class="pill a up" style="--d:3.25">على الجوال والكمبيوتر</span><span class="pill a up" style="--d:3.5">بيانات لحظية</span><span class="pill a up" style="--d:3.75">رمز دخول لكل قسم</span></div></div>`],
+ [10,'',feat('01','store','الفروع','الفرع في جيبك',['طلب التوريد من الجوال مع توقّع الطلب القادم','استلام الطلب وتسجيل الفروقات تلقائياً','الجرد والإنتاج والتحويل بين الفروع','تتبّع الصلاحية بتصوير الملصق','الإغلاق اليومي للمبيعات والعهدة','قائمة المهام والسجلات والصيانة'],
+   phone('phone-branch-new',40,215,.6)+phone('phone-branch-mhome',370,175,.9)+phone('phone-branch-expiry',700,215,1.2),1.4)],
+ [8,'',`<div class="center"><h2 class="h1 a up" style="--d:.2">رحلة الطلب <em>بلا ورق</em></h2><div class="flow"><div class="track"><i></i></div>${[['send','الفرع يطلب','يختار الأصناف والكميات'],['check','الإدارة تعتمد','تراجع وتعتمد بضغطة'],['box','المستودع يجهّز','قائمة تحقّق لكل صنف'],['truck','الفرع يستلم','والفروقات تظهر تلقائياً']].map((x,i)=>`<div class="node a pop" style="--d:${(1+i*.8).toFixed(1)}"><div class="circ${i===3?' done':''}">${i===3?ic(x[0]):ic(x[0])}</div><b>${x[1]}</b><span>${x[2]}</span></div>`).join('')}</div><div class="pills" style="margin-top:80px"><span class="pill a up" style="--d:4.6">تقرير يومي</span><span class="pill a up" style="--d:4.85">تنبيهات فورية</span><span class="pill a up" style="--d:5.1">تصدير Excel</span></div></div>`],
+ [8,'',feat('02','box','المستودع والمطبخ المركزي','تجهيز أسرع، هدر أقل',['طلبات الفروع جاهزة للتجهيز بجدول واضح','المخزون وتواريخ الصلاحية والمرتجعات','طلبات الشراء من الموردين','المطبخ المركزي: الإنتاج والوصفات','تكلفة المطبخ على كل فرع'],
+   win(['desk-warehouse-prep',['desk-warehouse-stock',2.8],['desk-central-ckProd',5.2]],'w1',.6))],
+ [10,'',feat('03','money','المالية','الأرقام كلها أمامك',['الملخص المالي والإنذار المبكر','قائمة الدخل وربحية كل فرع والموازنة','المصروفات والسندات والسلف والعهد','الموردون وفواتيرهم وكشوف حساباتهم','الرواتب والأصناف والتكلفة','القيود والإقفال الشهري والضريبة'],
+   win(['desk-finance-fsum',['desk-finance-pnl',2.6],['desk-finance-expenses',4.8],['desk-finance-brProfit',7]],'w1',.6))],
+ [8,'',feat('04','users','الموارد البشرية','فريقك منظّم',['ملفات الموظفين ووثائقهم وتقييماتهم','الحضور والانصراف والإجازات والأعذار','طلبات الموظفين واعتمادها','الرواتب والسلف والنماذج','العهد والمركبات والتراخيص والعقود'],
+   win(['desk-hr-emps',['desk-hr-attend',2.8],['desk-hr-payroll',5.2]],'w1',.6))],
+ [8,'',feat('05','ops','التشغيل','كل الفروع تحت عينك',['لوحة مؤشرات وتقرير يومي','مقارنة أداء الفروع','اعتماد الطلبات وأوامر الشراء','الزيارات والسجلات والصيانة','الوصفات والتكلفة وهندسة المنيو'],
+   win(['desk-manager-kpi',['desk-manager-bestBr',2.6],['desk-manager-menuEng',5]],'w1',.6))],
+ [7,'',feat('06','mega','التسويق','قرارات تسويق مبنيّة على الأرقام',['مؤشرات المبيعات والتحليلات','جدولة المحتوى وتقويم المناسبات','أداء الإعلانات وحاسبة العروض'],
+   win(['desk-marketing-mkKpi',['desk-marketing-content',3.4]],'w1',.6))],
+ [9,'',feat('07','crown','المدير العام','الصورة الكاملة',['لوحة مؤشرات بالرسوم البيانية','تقرير أسبوعي جاهز','كل الاعتمادات في مكان واحد','ربحية الفروع والموازنة','الإنذار المبكر وسجل التدقيق'],
+   win(['desk-dash-dash',['desk-dark-dash',3.4],['desk-dash-warn',6]],'w1',.6)+phone('phone-dash-dash',-40,380,2.2,.8))],
+ [7,'',`<div class="center"><h2 class="h1 a up" style="--d:.2">وأكثر من ذلك</h2><div class="grid4">${[['globe','4 لغات','العربية · English · বাংলা · اردو'],['moon','الوضع الداكن','مريح للعين ليلاً'],['sheet','Excel','تصدير واستيراد بضغطة'],['mail','المراسلات','بين الأقسام داخل النظام'],['bell','التنبيهات','على الجوال فور حدوثها'],['archive','الأرشيف','كل المستندات محفوظة'],['lock','صلاحيات','رمز دخول لكل قسم وموظف'],['shield','سجل التدقيق','كل عملية مالية موثّقة']].map((x,i)=>`<div class="card a pop" style="--d:${(.7+i*.2).toFixed(1)}">${ic(x[0])}<b>${x[1]}</b><span>${x[2]}</span></div>`).join('')}</div></div>`],
+ [8,'last',`<div class="center"><img class="logo a zoom" style="--d:.3;animation-duration:1.3s" src="wordmark.png"><div class="tag a up" style="--d:1.2">كل عمليات مسكوب <b>في مكان واحد</b></div><div class="line a grow" style="--d:1.8"></div><div class="url a up" style="--d:2.2">fllow-maskob.web.app</div></div>`]];
+let t0=0,html='';for(const [dur,cls,body] of SC){const s=t0,e=t0+dur;html+=`<section class="sc ${cls==='last'?'last':''}" style="--s:${s};--e:${e}">${body}</section>`;t0=e}
+document.getElementById('stage').innerHTML=html;
+window.DURATION=t0;
+document.querySelector('#bar i').style.animationDuration=t0+'s';
+/* the recorder: stop every animation at time t (seconds) */
+window.seek=t=>{for(const a of document.getAnimations()){a.pause();a.currentTime=t*1000}};
+</script>
+</body>
+</html>
