@@ -362,6 +362,12 @@ service cloud.firestore {
     match /config/coa { allow read, write: if isRole('finance'); }
     // export to an outside accounting system: the account map and the log of exports
     match /config/glexp { allow read, write: if isRole('finance'); }
+    // the budget per year: finance fills it (through the audit trail), the general manager (owner) reads it
+    match /budgets/{y} {
+      allow read: if isRole('finance');
+      allow create, update: if isRole('finance') && audOk();
+      allow delete: if false;
+    }
     match /journal/{id} {
       allow read: if isRole('finance');
       allow create: if isRole('finance') && lockC() && audOk();

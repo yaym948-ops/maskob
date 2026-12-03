@@ -284,11 +284,11 @@ test('finance department: expenses, supplier invoice paid by voucher, monthly su
   await d.signIn('6060');
   assert.equal(w.eval('S.role'), 'finance');
   const tabs = [...w.document.querySelectorAll('#tabsIn [data-act="tab"]')].map((b) => b.dataset.k);
-  assert.deepEqual(tabs, ['fsum', 'expenses', 'apps', 'payroll', 'vouchers', 'assets', 'cash', 'close', 'comply', 'custodyAll', 'ledger', 'audit', 'deptUsers', 'supinv', 'suppliers', 'costs', 'poMatch', 'mcounts', 'purReq', 'advances', 'pnl', 'supst', 'salesAll', 'menuEng', 'warn', 'ckCost', 'brProfit', 'ws', 'itemsCost', 'archive', 'mail']);
+  assert.deepEqual(tabs, ['fsum', 'expenses', 'apps', 'payroll', 'vouchers', 'assets', 'cash', 'close', 'comply', 'custodyAll', 'ledger', 'audit', 'deptUsers', 'supinv', 'suppliers', 'costs', 'poMatch', 'mcounts', 'purReq', 'advances', 'pnl', 'supst', 'salesAll', 'menuEng', 'warn', 'ckCost', 'brProfit', 'budget', 'ws', 'itemsCost', 'archive', 'mail']);
   // money, purchases and reports each sit in one group of the side menu, closed until opened
   assert.deepEqual([...w.document.querySelectorAll('#tabsIn [data-act="navGrp"]')].map((b) => b.dataset.g), ['money', 'buy', 'rep']);
   const sub = () => w.document.querySelector('#tabsIn [data-act="navGrp"][data-g="rep"]').nextElementSibling;
-  assert.deepEqual([...sub().querySelectorAll('[data-act="tab"]')].map((b) => b.dataset.k), ['advances', 'pnl', 'supst', 'salesAll', 'menuEng', 'warn', 'ckCost', 'brProfit']);
+  assert.deepEqual([...sub().querySelectorAll('[data-act="tab"]')].map((b) => b.dataset.k), ['advances', 'pnl', 'supst', 'salesAll', 'menuEng', 'warn', 'ckCost', 'brProfit', 'budget']);
   assert.equal(w.eval('S.tab'), 'fsum', 'finance opens on the summary, with the indicators under it');
   assert.ok(w.document.querySelector('.kp-tbl, #kpMonth') || w.document.body.textContent.includes(w.eval('t')('tab_kpi')), 'indicators on the summary');
   const money = () => w.document.querySelector('#tabsIn [data-act="navGrp"][data-g="money"]').nextElementSibling;
@@ -2145,5 +2145,40 @@ test('journal export to an outside system: account map, standard columns, the lo
   assert.equal(w.eval('gxLog()').length, 1, 'first press only asks');
   assert.equal(w.eval('S.gxConfirm'), true);
   d.click('[data-act="close"]'); w.eval('MEMSET')('journal', []); w.eval('MEMSET')('glexp', {});
+  d.setVal('ownerView', 'dash'); await sleep(200);
+});
+
+test('budget: filled from last year ± %, an annual figure spread over the months, saved with the audit trail, compared with the actual and alerts beyond the limit', async () => {
+  const d = driver(w), b = w.eval('S.branches')[0], today = w.eval('dayKey(Date.now())'), y = +today.slice(0, 4), mk = today.slice(0, 7);
+  const lastY = (y - 1) + mk.slice(4);
+  for (const k of ['budgets', 'audit']) w.eval('MEMSET')(k, k === 'audit' ? [] : []);
+  const sales0 = w.eval('MEM')('sales').filter((r) => !String(r.id).startsWith('bdt'));
+  w.eval('MEMSET')('sales', sales0.concat([{ id: 'bdt1', branch: b, date: lastY + '-10', sales: 11500, invoices: 50, dsr: { a: {}, f: {} } },
+    { id: 'bdt2', branch: b, date: today, sales: 115, invoices: 1, dsr: { a: {}, f: {} } }]));
+  const exp0 = w.eval('MEM')('expenses').filter((r) => !String(r.id).startsWith('bdt'));
+  w.eval('MEMSET')('expenses', exp0.concat([{ id: 'bdt3', date: today, place: b, cat: 'electricity', amount: 3450, vat: 450, method: 'bank', terms: 'cash' }]));
+  w.eval('MEMSET')('fincfg', { salesVat: true });
+  await d.signIn('9191'); d.setVal('ownerView', 'finance'); await sleep(250);
+  assert.ok(w.eval('tabsFor()').some((x) => x.k === 'budget' && x.g === 'rep'), 'budget under reports');
+  d.click('[data-act="tab"][data-k="budget"]');
+  assert.ok(w.document.body.textContent.includes(w.eval('t')('bd_noneFin', { y })));
+  d.click('[data-act="bdSub"][data-k="set"]');
+  w.eval('S').bdCenter = b; w.eval('S').bdFillPct = '10'; d.click('[data-act="bdFill"][data-k="one"]'); await sleep(50);
+  const m = +mk.slice(5, 7);
+  assert.equal(w.eval('bdDraft(' + y + ')').c[b].sales[m - 1], 11000, 'last year 10,000 net + 10%');
+  // an annual figure for electricity: 1,200 → 100 a month
+  const ann = w.document.querySelector('[data-bda="g_energy"]'); ann.value = '1200'; ann.dispatchEvent(new w.Event('change', { bubbles: true })); await sleep(20);
+  assert.equal(w.eval('bdDraft(' + y + ')').c[b].g_energy[0], 100);
+  d.click('[data-act="bdSave"]'); await sleep(300);
+  const doc = w.eval('MEM')('budgets')[0];
+  assert.equal(doc.id, String(y)); assert.equal(doc.pct, 10);
+  assert.ok(w.eval('MEM')('audit').some((a) => JSON.stringify(a).includes('budgets')), 'saved through the audit trail');
+  // compared: electricity 3,000 against 100 → alert; sales 100 against the budget for the days gone
+  w.eval('S').bdSub = 'cmp'; w.eval('S').bdCenter = '@all'; w.eval('render()');
+  const A = JSON.parse(JSON.stringify(w.eval('bdAlerts')(mk)));
+  assert.ok(A.some((a) => a.c === b && a.line === 'g_energy' && a.act === 3000), 'cost over budget');
+  assert.ok(+w.eval('bdBadge()').b >= 1, 'in the bell');
+  assert.ok(w.document.querySelector('#main .pl-tbl'), 'comparison table');
+  w.eval('MEMSET')('sales', sales0); w.eval('MEMSET')('expenses', exp0); w.eval('MEMSET')('budgets', []);
   d.setVal('ownerView', 'dash'); await sleep(200);
 });

@@ -1247,3 +1247,8 @@ html.signin,html.signin body{background:#06203f !important}
 @keyframes siIn{from{opacity:0;transform:translateY(24px) scale(.98)}to{opacity:1;transform:none}}
 @media (max-width:420px){#app.signin .pad{grid-template-columns:repeat(3,68px);gap:12px 18px}#app.signin .pad button{width:68px;height:68px}}
 @media (prefers-reduced-motion:reduce){#app.signin main{animation:none}}
+
+/* the budget table: line names in one readable column that stays in view while scrolling the months */
+.bd-tbl td:first-child{min-width:190px;font-weight:500;position:sticky;inset-inline-start:0;background:var(--card);z-index:1}
+.bd-tbl th:first-child{position:sticky;inset-inline-start:0;background:var(--card);z-index:1}
+.bd-tbl .field{padding:6px 8px}
