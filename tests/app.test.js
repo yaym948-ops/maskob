@@ -281,10 +281,11 @@ test('finance department: expenses, supplier invoice paid by voucher, monthly su
   const d = driver(w);
   await d.signIn('2468');
   d.setVal('pin-finance', '6060'); w.document.getElementById('pin-finance').parentElement.querySelector('[data-act="savePin"]').click(); await sleep(500);
+  w.eval('MEMSET')('apcfg', { t1: 1e9, t2: 2e9 });   // approval limits have a test of their own
   await d.signIn('6060');
   assert.equal(w.eval('S.role'), 'finance');
   const tabs = [...w.document.querySelectorAll('#tabsIn [data-act="tab"]')].map((b) => b.dataset.k);
-  assert.deepEqual(tabs, ['fsum', 'expenses', 'apps', 'payroll', 'vouchers', 'assets', 'cash', 'close', 'comply', 'custodyAll', 'ledger', 'audit', 'deptUsers', 'supinv', 'suppliers', 'costs', 'poMatch', 'mcounts', 'purReq', 'advances', 'pnl', 'supst', 'salesAll', 'menuEng', 'warn', 'ckCost', 'brProfit', 'budget', 'itemsCost', 'archive', 'mail']);
+  assert.deepEqual(tabs, ['fsum', 'expenses', 'apps', 'payroll', 'vouchers', 'assets', 'cash', 'close', 'comply', 'custodyAll', 'ledger', 'audit', 'deptUsers', 'supinv', 'suppliers', 'costs', 'poMatch', 'mcounts', 'purReq', 'advances', 'pnl', 'supst', 'salesAll', 'menuEng', 'warn', 'ckCost', 'brProfit', 'budget', 'itemsCost', 'approvals', 'archive', 'mail']);
   // money, purchases and reports each sit in one group of the side menu, closed until opened
   assert.deepEqual([...w.document.querySelectorAll('#tabsIn [data-act="navGrp"]')].map((b) => b.dataset.g), ['money', 'buy', 'rep']);
   const sub = () => w.document.querySelector('#tabsIn [data-act="navGrp"][data-g="rep"]').nextElementSibling;
@@ -2177,4 +2178,51 @@ test('budget: filled from last year ± %, an annual figure spread over the month
   assert.ok(w.document.querySelector('#main .pl-tbl'), 'comparison table');
   w.eval('MEMSET')('sales', sales0); w.eval('MEMSET')('expenses', exp0); w.eval('MEMSET')('budgets', []);
   d.setVal('ownerView', 'dash'); await sleep(200);
+});
+
+test('approval limits: above 2,000 waits for approval and stays out of the books; the lead never approves its own; a rejected supplier payment leaves its invoice; two days rises to the general manager', async () => {
+  const d = driver(w), b = w.eval('S.branches')[0], today = w.eval('dayKey(Date.now())');
+  w.eval('MEMSET')('apcfg', {});
+  for (const k of ['expenses', 'vouchers', 'supInvoices']) w.eval('MEMSET')(k, w.eval('MEM')(k).filter((x) => !String(x.id).startsWith('apt')));
+  await d.signIn('6060'); await sleep(200);
+  assert.equal(w.eval('S.role'), 'finance');
+  assert.ok(w.eval('tabsFor()').some((x) => x.k === 'approvals'));
+  const put = async (col, id, data) => { await w.eval('X').put(col, id, data); await sleep(60); };
+  // small: approved as recorded
+  await put('expenses', 'apt1', { date: today, place: b, cat: 'electricity', amount: 1500, vat: 0, method: 'bank', terms: 'cash' });
+  assert.ok(!w.eval('MEM')('expenses').find((x) => x.id === 'apt1').ap);
+  // the lead records 5,000: it goes to the general manager (level 2) and the lead cannot approve it
+  await put('expenses', 'apt2', { date: today, place: b, cat: 'electricity', amount: 5000, vat: 0, method: 'bank', terms: 'cash' });
+  let x = w.eval('MEM')('expenses').find((y) => y.id === 'apt2');
+  assert.equal(x.ap.st, 'pending'); assert.equal(x.ap.lvl, 2);
+  w.eval('render()');
+  assert.ok(!w.eval('S.expenses').some((y) => y.id === 'apt2'), 'out of the expenses');
+  assert.ok(!w.eval('glAuto()').some((e) => e.ref === 'apt2'), 'out of the journal');
+  assert.equal(w.eval('apCanDo')(x), false, 'not on its own entry');
+  // a sub-user records 5,000: level 1, the lead approves it
+  Object.assign(w.eval('S'), { userId: 'U-sub', myLead: false });
+  await put('expenses', 'apt3', { date: today, place: b, cat: 'water', amount: 5000, vat: 0, method: 'bank', terms: 'cash' });
+  assert.equal(w.eval('MEM')('expenses').find((y) => y.id === 'apt3').ap.lvl, 1);
+  assert.equal(w.eval('apCanDo')(w.eval('MEM')('expenses').find((y) => y.id === 'apt3')), false, 'a sub-user does not approve');
+  // supplier payment of 8,000 by the sub-user: waits on its voucher
+  await put('supInvoices', 'apt-si', { supplier: 'مورد', number: 'F1', date: today, amount: 8000, vat: 0, payments: [{ date: today, amount: 8000, method: 'bank', voucher: 'apt-v' }], status: 'paid' });
+  await put('vouchers', 'apt-v', { no: 99, date: today, payee: 'مورد', amount: 8000, cat: 'supplier', method: 'bank' });
+  w.eval('render()');
+  assert.equal(w.eval('S.supInv').find((i) => i.id === 'apt-si').payments.length, 0, 'the payment waits');
+  assert.equal(w.eval('S.supInv').find((i) => i.id === 'apt-si').status, 'open');
+  Object.assign(w.eval('S'), { userId: null, myLead: false });
+  w.eval('render()');
+  assert.ok(+w.eval('apBadge()').b >= 2, 'in the lead\'s bell');
+  d.click('[data-act="tab"][data-k="approvals"]');
+  d.click('[data-act="apOk"][data-col="expenses"][data-id="apt3"]'); await sleep(300);
+  assert.equal(w.eval('MEM')('expenses').find((y) => y.id === 'apt3').ap.st, 'ok');
+  assert.ok(w.eval('S.expenses').some((y) => y.id === 'apt3'), 'in the books after approval');
+  w.prompt = () => 'مكرر';
+  d.click('[data-act="apRej"][data-col="vouchers"][data-id="apt-v"]'); await sleep(300);
+  assert.equal(w.eval('MEM')('vouchers').find((y) => y.id === 'apt-v').ap.st, 'rej');
+  assert.equal(w.eval('MEM')('supInvoices').find((y) => y.id === 'apt-si').payments.length, 0, 'rejected payment taken off the invoice');
+  // two days waiting: raised to the general manager
+  const old = Object.assign({}, x, { ap: Object.assign({}, x.ap, { lvl: 1, at: new Date(Date.now() - 3 * 864e5).toISOString() }) });
+  assert.equal(w.eval('apEscalated')(old), true);
+  for (const k of ['expenses', 'vouchers', 'supInvoices']) w.eval('MEMSET')(k, w.eval('MEM')(k).filter((y) => !String(y.id).startsWith('apt')));
 });

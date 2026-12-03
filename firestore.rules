@@ -246,10 +246,33 @@ service cloud.firestore {
     match /custody/{id} {
       allow read, write: if isRole('hr');
     }
+    // ---- approval limits on money going out (vouchers, expenses, advances): see js/approvals.js ----
+    function apC() { return exists(/databases/$(db)/documents/config/approvals) ? get(/databases/$(db)/documents/config/approvals).data : {'t1': 2000, 't2': 20000}; }
+    function apUid() { return sess().get('user', '@' + sess().role); }
+    function apSt(d) { return d.get('ap', {}).get('st', 'ok'); }
+    function apGated(col) { return col == 'expenses' ? request.resource.data.get('kind', '') != 'income'
+                                 : col == 'vouchers' ? request.resource.data.get('cat', '') != 'advance' : true; }
+    function apAmt() { return request.resource.data.get('amount', 0); }
+    function apNewPending() { return apSt(request.resource.data) == 'pending' && request.resource.data.ap.by == apUid()
+      && (apAmt() <= apC().get('t2', 20000) || request.resource.data.ap.lvl == 2)
+      && (!(sess().role == 'finance' && deptLead('finance')) || request.resource.data.ap.lvl == 2); }
+    function apCreateOk(col) { return sess().role == 'owner' || !apGated(col) || apAmt() <= apC().get('t1', 2000) || apNewPending(); }
+    function apUpdOk(col) {
+      return sess().role == 'owner'
+        || (request.resource.data.get('ap', null) == resource.data.get('ap', null)
+            && !(apAmt() > resource.data.get('amount', 0) && apAmt() > apC().get('t1', 2000) && apGated(col)))
+        || apNewPending()
+        || (apSt(resource.data) == 'pending' && apSt(request.resource.data) in ['ok', 'rej'] && resource.data.ap.lvl == 1
+            && deptLead('finance') && resource.data.ap.by != apUid() && apAmt() == resource.data.get('amount', 0));
+    }
+    match /config/approvals {
+      allow read: if valid();
+      allow write: if valid() && sess().role == 'owner';
+    }
     match /advances/{id} {
       allow read: if isRole('hr') || isRole('finance');
-      allow create: if (isRole('hr') || isRole('finance')) && lockC() && audOk();
-      allow update: if (isRole('hr') || isRole('finance')) && lockU(['amount', 'date']) && audOk();
+      allow create: if (isRole('hr') || isRole('finance')) && lockC() && audOk() && apCreateOk('advances');
+      allow update: if (isRole('hr') || isRole('finance')) && lockU(['amount', 'date']) && audOk() && apUpdOk('advances');
       allow delete: if (isRole('hr') || isRole('finance')) && lockD() && audDel('advances', id);
     }
     // company licenses and contracts, with one attached photo each
@@ -310,8 +333,8 @@ service cloud.firestore {
     // finance: expenses and supplier invoices
     match /expenses/{id} {
       allow read: if isRole('finance');
-      allow create: if isRole('finance') && lockC() && audOk();
-      allow update: if isRole('finance') && lockU(['amount', 'vat', 'cat', 'place', 'method', 'date', 'kind', 'paid', 'paidDate', 'terms']) && audOk();
+      allow create: if isRole('finance') && lockC() && audOk() && apCreateOk('expenses');
+      allow update: if isRole('finance') && lockU(['amount', 'vat', 'cat', 'place', 'method', 'date', 'kind', 'paid', 'paidDate', 'terms']) && audOk() && apUpdOk('expenses');
       allow delete: if isRole('finance') && lockD() && audDel('expenses', id);
       match /files/{f} { allow read, write: if isRole('finance'); }
     }
@@ -691,8 +714,8 @@ service cloud.firestore {
     // payment vouchers: HR and finance
     match /vouchers/{id} {
       allow read: if isRole('hr') || isRole('finance');
-      allow create: if (isRole('hr') || isRole('finance')) && lockC() && audOk();
-      allow update: if (isRole('hr') || isRole('finance')) && lockU(['amount', 'date', 'cat', 'method', 'payee']) && audOk();
+      allow create: if (isRole('hr') || isRole('finance')) && lockC() && audOk() && apCreateOk('vouchers');
+      allow update: if (isRole('hr') || isRole('finance')) && lockU(['amount', 'date', 'cat', 'method', 'payee']) && audOk() && apUpdOk('vouchers');
       allow delete: if (isRole('hr') || isRole('finance')) && lockD() && audDel('vouchers', id);
     }
     // deduction / warning / reward forms: a branch files for its staff, HR approves (or issues its own)

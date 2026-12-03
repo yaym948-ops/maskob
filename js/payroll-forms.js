@@ -153,7 +153,7 @@ function tafqeet(x){
   const v=Math.round((+x||0)*100),ri=Math.floor(v/100),ha=v%100;
   return'فقط '+words(ri)+' ريال'+(ha?' و'+words(ha)+' هللة':'')+' لا غير';
 }
-const nextVoucherNo=()=>Math.max(0,...(S.vouchers||[]).map(v=>+v.no||0))+1;
+const nextVoucherNo=()=>Math.max(0,...(S.vouchers||[]).concat((S.apHold||{}).vouchers||[]).map(v=>+v.no||0))+1;
 /* ---------- vouchers (HR) ---------- */
 function vouchersView(){
   const mk=S.vcMonth||monthKey(Date.now());
