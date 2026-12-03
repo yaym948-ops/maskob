@@ -2304,3 +2304,29 @@ test('marketing in four entries, purchasing in two, the general manager in five 
   d.click('[data-act="tab"][data-k="audit"]'); assert.ok(w.document.querySelector('.bm-chips [data-k="warn"]'), 'oversight: early warning and audit trail');
   assert.deepEqual([...w.eval('MH_KEYS').dash], ['dash', 'approvals', 'weekRep', 'brProfit', 'warn']);
 });
+
+test('charts: sales over 12 months and by branch for the general manager, revenue and profit in finance, employees by branch in HR, exact figures on hover; no chart without numbers', async () => {
+  const d = driver(w), b = w.eval('S.branches')[0], today = w.eval('dayKey(Date.now())');
+  w.eval('MEMSET')('sales', []); w.eval('xLoadDemo()');
+  await d.signIn('9191'); d.setVal('ownerView', 'dash'); await sleep(250);
+  assert.equal(w.document.querySelectorAll('#main .chx').length, 0, 'no chart while there are no sales');
+  const rows = []; for (let i = 0; i < 70; i++) rows.push({ id: b + '_' + w.eval('addDays')(today, -i), branch: b, date: w.eval('addDays')(today, -i), sales: 1000 + i, invoices: 10 });
+  w.eval('MEMSET')('sales', rows); w.eval('xLoadDemo()'); await sleep(50); w.eval('render()');
+  assert.equal(w.document.querySelectorAll('#main .chx').length, 2, 'sales by month and by branch');
+  const hit = [...w.document.querySelectorAll('#main .ch-hit')];
+  assert.equal(hit.length, 12, 'twelve months');
+  const last = JSON.parse(hit[11].getAttribute('data-tip'));
+  const mk = w.eval('monthKey(Date.now())'), want = rows.filter((r) => r.date.startsWith(mk)).reduce((s, r) => s + r.sales, 0);
+  assert.ok(last[0][1].replace(/[^\d]/g, '').startsWith(String(want)), 'the current month figure on hover: ' + last[0][1]);
+  d.setVal('ownerView', 'finance'); await sleep(250);
+  d.click('[data-act="tab"][data-k="salesAll"]');
+  w.eval("S.slSub=''; render()");   // the sales page, not its reports chip
+  assert.equal(w.document.querySelectorAll('#main .ch-hit').length, 30, 'daily sales: last 30 days (' + w.eval('S.tab') + ')');
+  d.click('[data-act="tab"][data-k="fsum"]');
+  assert.ok(w.document.querySelector('#main .chx .chx-lg'), 'revenue and net profit with a legend');
+  d.setVal('ownerView', 'hr'); await sleep(250);
+  w.eval("S.emps=[{id:'E1',name:'a',branch:'" + b + "',nat:'x',status:'active'},{id:'E2',name:'b',branch:'" + b + "',nat:'y',status:'active'}];render()");
+  d.click('[data-act="tab"][data-k="emps"]');
+  assert.ok(w.document.querySelectorAll('#main .chb-row').length >= 2, 'employees by branch and nationality');
+  w.eval('MEMSET')('sales', []); w.eval('xLoadDemo()');
+});

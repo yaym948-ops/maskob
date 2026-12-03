@@ -79,9 +79,9 @@ const bmLast=()=>{const m=S.bmLast||(S.bmLast={});return m[S.role]||(m[S.role]={
     out.push(`<button class="tab" role="tab" aria-selected="${!!cur}" data-act="tab" data-k="${esc(go.k)}"><span class="tab-ico">${navIcon(mem[0].k==='mhome'&&mem[1]?mem[1].k:mem[0].k)}</span><span class="tab-l">${esc(t(g[1]))}</span>${b?`<span class="badge num${mem.some(y=>y.late)?' late':''}">${b}</span>`:''}</button>`)}
   flush();return out.join('')}}
 /* chips at the top of a merged page */
-{const _v=view;view=function(){if(!bmOn())return _v();const g=bmGroupOf(S.tab);if(!g)return _v();
-  let L=[];try{L=tabsFor()}catch(e){}const mem=L.filter(x=>x.bm===g[0]);if(mem.length<2)return _v();
+{const _v=view;view=function(){if(!bmOn())return _v();const h=_v();const g=bmGroupOf(S.tab);if(!g)return h;   // the page first: the phone home may switch the page
+  let L=[];try{L=tabsFor()}catch(e){}const mem=L.filter(x=>x.bm===g[0]);if(mem.length<2)return h;
   bmLast()[g[0]]=S.tab;
   const bar=`<div class="filters bm-chips" style="margin-bottom:10px">${mem.map(x=>`<button class="chip" aria-pressed="${x.k===S.tab}" data-act="tab" data-k="${esc(x.k)}">${esc(x.l)}${+x.b?` <span class="badge num${x.late?' late':''}">${+x.b}</span>`:''}</button>`).join('')}</div>`;
-  return bar+_v()}}
+  return bar+h}}
 if(typeof MH_KEYS!=='undefined'){MH_KEYS.branch=['new','orders','sales','checks','count'];MH_KEYS.warehouse=['prep','sched','stock','expiry','purReq'];MH_KEYS.hr=['emps','leaves','selfReqs','attend','payroll'];MH_KEYS.dash=['dash','approvals','weekRep','brProfit','warn']}
