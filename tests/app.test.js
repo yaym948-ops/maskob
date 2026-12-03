@@ -2330,3 +2330,16 @@ test('charts: sales over 12 months and by branch for the general manager, revenu
   assert.ok(w.document.querySelectorAll('#main .chb-row').length >= 2, 'employees by branch and nationality');
   w.eval('MEMSET')('sales', []); w.eval('xLoadDemo()');
 });
+
+test('item cost: no separate page; the unit cost is typed beside each material in Items and cost, saved, and the income statement link goes there', async () => {
+  const d = driver(w);
+  await d.signIn('9191'); d.setVal('ownerView', 'finance'); await sleep(250);
+  assert.ok(!w.eval('tabsFor()').some((x) => x.k === 'costs'), 'no Item cost page');
+  d.click('[data-act="tab"][data-k="itemsCost"]'); w.eval("S.icTab='mat';render()");
+  const it = w.eval('ITEMS')[0].id, inp = w.document.getElementById('cost-' + it);
+  assert.ok(inp && inp.closest('.ic-row'), 'cost beside the material');
+  assert.ok(w.document.querySelector('.ic-costs [data-act="ioExport"][data-k="costs"]'), 'costs Excel kept');
+  inp.value = '12.5'; inp.dispatchEvent(new w.Event('input', { bubbles: true })); inp.dispatchEvent(new w.Event('change', { bubbles: true })); await sleep(1500);
+  assert.equal(w.eval('itemCost')(it), 12.5, 'saved');
+  w.eval('A.icCosts()'); assert.equal(w.eval('S.tab'), 'itemsCost');
+});

@@ -120,7 +120,7 @@ function pnlView(){
   <div class="row" style="gap:14px;flex-wrap:wrap;margin:6px 0 10px">
     <label class="eos-chk"><input type="checkbox" id="plAlloc" ${S.plAlloc?'checked':''}> ${esc(t('pl_alloc'))}</label>
     <label class="eos-chk"><input type="checkbox" id="plVat" ${R.cfg.salesVat?'checked':''}> ${esc(t('pl_salesVat'))}</label></div>
-  ${missingCost?`<div class="note-bar" style="margin-bottom:10px">${esc(t('pl_missingCost',{n:missingCost}))} <button class="btn btn-ghost rp-btn" data-act="tab" data-k="costs">${t('tab_costs')}</button></div>`:''}
+  ${missingCost?`<div class="note-bar" style="margin-bottom:10px">${esc(t('pl_missingCost',{n:missingCost}))} <button class="btn btn-ghost rp-btn" data-act="icCosts">${t('tab_costs')}</button></div>`:''}
   <div class="scroll"><table class="tbl pl-tbl"><thead><tr><th></th>${cols.map(p=>`<th>${esc(p==='@total'?t('pl_company'):placeL(p))}</th>`).join('')}</tr></thead><tbody>
   ${pnlLines(R).map(([label,fn,st])=>st==='h'?`<tr class="pl-h"><td colspan="${cols.length+1}">${esc(label)}</td></tr>`
     :`<tr class="pl-${st||'row'}"><td>${esc(label)}</td>${cols.map(p=>{const v=fn(val(p));return`<td class="n ${st!=='pct'&&v<0?'mis':''}">${cell(v,st)}</td>`}).join('')}</tr>`).join('')}

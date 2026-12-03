@@ -26,7 +26,16 @@ const clsName=k=>ICL_DEF.includes(k)?t('icl_'+k):k;
 function itemsCostView(){const tb=S.icTab||'mat';
   return`<h2>${t('tab_itemsCost')}</h2><p class="hint">${esc(t('ic_hint'))}</p>
   <div class="filters">${['mat','menu'].map(k=>`<button class="chip" aria-pressed="${tb===k}" data-act="icTab" data-k="${k}">${esc(t('ic_t_'+k))}</button>`).join('')}</div>
-  ${tb==='mat'?`<div class="row" style="gap:6px;margin:6px 0 10px;flex-wrap:wrap"><input class="field" id="clsNew" data-in="clsNew" dir="auto" placeholder="${esc(t('icl_new'))}" value="${esc(S.clsNew||'')}" style="max-width:220px"><button class="btn btn-ghost rp-btn" data-act="clsAdd">+ ${t('icl_new')}</button></div>`+catalogView():pcostView()}`}
+  ${tb==='mat'?`<div class="row" style="gap:6px;margin:6px 0 10px;flex-wrap:wrap"><input class="field" id="clsNew" data-in="clsNew" dir="auto" placeholder="${esc(t('icl_new'))}" value="${esc(S.clsNew||'')}" style="max-width:220px"><button class="btn btn-ghost rp-btn" data-act="clsAdd">+ ${t('icl_new')}</button></div>`+icCostCols(catalogView()):pcostView()}`}
+/* the unit cost of each material (used for the cost of goods in the income statement) sits beside it here; the separate
+   "Item cost" page was removed (2026-12). Costs still update by themselves at the weighted average when purchases arrive. */
+function icCostCols(h){const missing=ITEMS.filter(it=>!(itemCost(it.id)>0)).length;
+  const io=typeof ioBtns==='function'?ioBtns('costs').replace(t('io_menu'),t('co_io')):'';
+  const head=`<div class="box ic-costs"><div class="row" style="justify-content:space-between;flex-wrap:wrap;gap:8px"><span class="hint">${esc(t('co_hint2'))}</span>${io}</div>
+    <div class="stats" style="margin-top:8px">${kpi(t('co_priced'),sar(ITEMS.length-missing))}${kpi(t('co_missing'),sar(missing),missing?'hot':'')}</div></div>`;
+  const si=h.indexOf('<div class="stats">');h=si<0?head+h:h.slice(0,si)+head+h.slice(si);
+  return h.replace(/<button class="oc[^"]*" data-act="catOpen" data-id="([^"]+)">[\s\S]*?<\/button>/g,(m,id)=>{const c=itemCost(id);
+    return`<div class="ic-row${c>0?'':' st-low'}">${m}<label class="ic-cost"><span class="hint">${esc(t('co_cost'))}</span><input class="field num pr-in" id="cost-${esc(id)}" data-in="costIn" data-id="${esc(id)}" inputmode="decimal" dir="ltr" value="${c||''}" placeholder="0"></label></div>`})}
 EXT.tabs.push({k:'itemsCost',l:'tab_itemsCost',roles:['finance'],view:itemsCostView});
 Object.assign(A,{
   icTab(el){S.icTab=el.dataset.k;render()},
@@ -70,3 +79,5 @@ EXT.sheets.unshift(()=>S.arcEmpOpen&&S.role==='manager'&&typeof empFilesSection=
 EXT.close.push(()=>{if(S.arcEmpOpen){S.arcEmpOpen=null;S.openEmp=null}});
 document.addEventListener('input',ev=>{const el=ev.target;if(el&&el.id==='arcEmpQ'){S.arcEmpQ=el.value;clearTimeout(S._aeT);S._aeT=setTimeout(()=>{render();const f=document.getElementById('arcEmpQ');if(f){f.focus();f.setSelectionRange(f.value.length,f.value.length)}},250)}});
 A.whSub=el=>{S.whSub=el.dataset.k;render()};
+
+A.icCosts=function(){S.icTab='mat';A.tab({dataset:{k:'itemsCost'}})};
