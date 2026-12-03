@@ -2279,3 +2279,14 @@ test('the HR menu in eight entries: employees, attendance and leave, requests an
   assert.ok(w.document.querySelector('.bm-chips [data-k="attend"]') && w.document.querySelector('.bm-chips [data-k="leaves"]'), 'attendance and leave together');
   assert.deepEqual([...w.eval('MH_KEYS').hr], ['emps', 'leaves', 'selfReqs', 'attend', 'payroll']);
 });
+
+test('the central kitchen menu in four entries: branch orders, production and recipes, stock (kitchen stock, materials from the warehouse, expiry), mail', async () => {
+  const d = driver(w);
+  await d.signIn('9191'); d.setVal('ownerView', 'central'); await sleep(250);
+  const nav = [...w.document.querySelectorAll('#tabsIn [data-act="tab"]')].map((x) => x.dataset.k).filter((k) => k !== 'mhome');
+  assert.equal(nav.length, 4, 'four entries: ' + nav.join()); assert.equal(nav[0], 'ckOrders');
+  d.click('[data-act="tab"][data-k="ckSupply"]');
+  assert.ok(w.document.querySelector('.bm-chips [data-k="ckStock"]') && w.document.querySelector('.bm-chips [data-k="expiry"]'), 'stock chips');
+  d.click('[data-act="tab"][data-k="ckProds"]');
+  assert.ok(w.document.querySelector('.bm-chips [data-k="ckProd"]'), 'production with recipes');
+});

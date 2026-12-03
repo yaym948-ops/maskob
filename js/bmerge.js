@@ -15,6 +15,8 @@
    Operations, ten entries: Indicators and reports · Orders · Field follow-up (visits, logs, maintenance, checklist items) ·
      Team and schedule · Branch stock · Warehouse and central kitchen · Products and cost, then after a line Guide · Archive · Mail;
      the two pages called Production become Branch production and Kitchen production, Stock becomes Warehouse stock (here only).
+   Central kitchen, four entries: Branch orders · Production and recipes · Stock (kitchen stock, materials from the
+     warehouse, expiry) · Mail.
    Loaded after theme.js, so it wraps every earlier tabsFor/view/navHtml. */
 const BM_CFG={
   branch:{groups:[['home','bm_home',['mhome','kpi','opsCal']],['inv','nav_inv',['bstock','prod','count','xfer','expiry']],
@@ -42,7 +44,9 @@ const BM_CFG={
       ['prod','bm_mProd',['products','recipes','ckProds','pcost','menuEng','ckCost']]],
     order:['mhome','kpi','report','salesAll','bestBr','pending','all','poAll','visits','blogsAll','maintAll','ckItems','work','opsCal','reviewsAll',
       'bstockAll','prodAll','xferAll','expiry','stockVal','stock','ckStock','ckProd','products','recipes','ckProds','pcost','menuEng','ckCost','|','opsGuide','archive','mail'],
-    hide:['deptUsers'],ren:{prodAll:'bm_prodBr',ckProd:'bm_prodCk',stock:'bm_whStock',mhome:'bm_today'}}};
+    hide:['deptUsers'],ren:{prodAll:'bm_prodBr',ckProd:'bm_prodCk',stock:'bm_whStock',mhome:'bm_today'}},
+  central:{groups:[['prod','bm_ckProd',['ckProd','ckProds']],['inv','nav_inv',['ckStock','ckSupply','expiry']]],
+    order:['mhome','ckOrders','ckProd','ckProds','ckStock','ckSupply','expiry','mail'],hide:['deptUsers']}};
 const bmCfg=()=>BM_CFG[S.role]||null;
 const bmOn=()=>!!bmCfg();
 const bmGroupOf=k=>{const c=bmCfg();return c?c.groups.find(g=>g[2].includes(k)):undefined};

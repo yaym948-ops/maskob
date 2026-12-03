@@ -3087,6 +3087,7 @@ bm_mProd:["المنتجات والتكلفة","Products and cost","পণ্য 
 bm_prodBr:["إنتاج الفروع","Branch production","শাখা উৎপাদন","برانچ پیداوار"],
 bm_prodCk:["إنتاج المطبخ","Kitchen production","রান্নাঘর উৎপাদন","کچن پیداوار"],
 bm_whStock:["مخزون المستودع","Warehouse stock","গুদাম স্টক","گودام اسٹاک"],
+bm_ckProd:["الإنتاج والوصفات","Production and recipes","উৎপাদন ও রেসিপি","پیداوار اور ترکیبیں"],
 ml_box_gm:['المدير العام','General manager','মহাব্যবস্থাপক','جنرل منیجر'],
 ml_box_wh:['المستودع','Warehouse','গুদাম','گودام'],
 ml_box_pur:['المشتريات','Purchasing','ক্রয়','خریداری'],
