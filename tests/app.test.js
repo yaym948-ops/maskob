@@ -2108,3 +2108,42 @@ test('correspondence and the shared workspace in every department, the offers ca
   assert.ok(!w.document.getElementById('of-hours') && w.document.getElementById('of-price'), 'no longer-hours part');
   d.setVal('ownerView', 'dash'); await sleep(200);
 });
+
+test('journal export to an outside system: account map, standard columns, the log and the warning on a second export', async () => {
+  const d = driver(w), today = w.eval('dayKey(Date.now())'), from = today.slice(0, 8) + '01';
+  w.eval('MEMSET')('glexp', {});
+  w.eval('MEMSET')('journal', [{ id: 'JX1', date: today, no: 7, memo: 'رأس مال', branch: '', lines: [{ a: '1101', dr: 2500, cr: 0 }, { a: '3101', dr: 0, cr: 2500 }] }]);
+  await d.signIn('9191'); d.setVal('ownerView', 'finance'); await sleep(250);
+  d.click('[data-act="tab"][data-k="ledger"]');
+  assert.ok(w.document.querySelector('[data-act="gxOpen"]'), 'export button on the journal page');
+  d.click('[data-act="gxOpen"]'); await sleep(20);
+  Object.assign(w.eval('gxD()'), { from, to: today, branch: '' });
+  let C = w.eval('gxCheck(gxD())');
+  assert.ok(C.unmapped.includes('1101') && C.unmapped.includes('3101'), 'unmapped accounts pointed out');
+  // the map: 1101 is 110-01 "Cash" there
+  const inp = w.document.querySelector('[data-gxm="1101"][data-f="c"]'); inp.value = '110-01'; inp.dispatchEvent(new w.Event('input', { bubbles: true }));
+  const nm = w.document.querySelector('[data-gxm="1101"][data-f="n"]'); nm.value = 'Cash'; nm.dispatchEvent(new w.Event('input', { bubbles: true }));
+  d.click('[data-act="gxMapSave"]'); await sleep(200);
+  assert.equal(w.eval('gxMap()')['1101'].c, '110-01');
+  C = w.eval('gxCheck(gxD())');
+  const rows = JSON.parse(JSON.stringify(w.eval('gxRows')(C.E)));
+  const cap = rows.filter((r) => r[0] === 'M-7');
+  assert.equal(cap.length, 2, 'one line per side of the entry');
+  const cash = cap.find((r) => r[10] === '1101');
+  assert.equal(cash[4], '110-01'); assert.equal(cash[5], 'Cash'); assert.equal(cash[6], '2500.00'); assert.equal(cash[1], today);
+  assert.equal(cap.find((r) => r[10] === '3101')[4], '3101', 'an unmapped account keeps our code');
+  assert.ok(Math.abs(C.dr - C.cr) < 0.005, 'the export balances');
+  // csv: quoting and BOM
+  const csv = w.eval('gxCsv')([['a,b', 'x"y', 1]]);
+  assert.equal(csv, '\ufeff"a,b","x""y",1\r\n');
+  // run: recorded; a second export of the same period needs a second press
+  w.URL.createObjectURL = () => 'blob:x'; w.URL.revokeObjectURL = () => {};
+  d.click('[data-act="gxRun"]'); await sleep(300);
+  assert.equal(w.eval('gxLog()').length, 1, 'export recorded');
+  C = w.eval('gxCheck(gxD())'); assert.equal(C.over.length, 1, 'overlap found');
+  d.click('[data-act="gxRun"]'); await sleep(100);
+  assert.equal(w.eval('gxLog()').length, 1, 'first press only asks');
+  assert.equal(w.eval('S.gxConfirm'), true);
+  d.click('[data-act="close"]'); w.eval('MEMSET')('journal', []); w.eval('MEMSET')('glexp', {});
+  d.setVal('ownerView', 'dash'); await sleep(200);
+});

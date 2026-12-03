@@ -360,6 +360,8 @@ service cloud.firestore {
     }
     // accounting: chart of accounts, manual journal entries, delivery-app invoices (with photos)
     match /config/coa { allow read, write: if isRole('finance'); }
+    // export to an outside accounting system: the account map and the log of exports
+    match /config/glexp { allow read, write: if isRole('finance'); }
     match /journal/{id} {
       allow read: if isRole('finance');
       allow create: if isRole('finance') && lockC() && audOk();
