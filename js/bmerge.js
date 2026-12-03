@@ -20,6 +20,9 @@
    Marketing, four entries: Indicators and analytics · Content and occasions · Ads and offers · Mail. Purchasing: purchase
      orders and mail. General manager: Indicators (with the weekly report) · Approvals · Profit and budget · Oversight
      (early warning, audit trail) · Mail.
+   System admin: Settings (general, branches) · Operating guide · Mail; Users and activity (accounts, activity log) opens
+     from the users icon on top, like the departments' users.
+   Employee self-service, three entries: My file (file, reviews) · My pay (payslips, advances) · Attendance and leave.
    Loaded after theme.js, so it wraps every earlier tabsFor/view/navHtml. */
 const BM_CFG={
   branch:{groups:[['home','bm_home',['mhome','kpi','opsCal']],['ord','nav_orders',['new','orders','tasks','ckOrd']],['inv','nav_inv',['bstock','prod','count','xfer','expiry']],
@@ -54,7 +57,11 @@ const BM_CFG={
     order:['mhome','mkKpi','mktStats','content','mkOcc','mkAds','offers','mail'],hide:['deptUsers']},
   purchasing:{groups:[],order:['mhome','purReq','mail'],hide:['deptUsers']},
   dash:{groups:[['dash','tab_dash',['dash','weekRep']],['profit','bm_profit',['brProfit','budget']],['ctl','bm_ctl',['warn','audit']]],
-    order:['mhome','dash','weekRep','approvals','brProfit','budget','warn','audit','mail']}};
+    order:['mhome','dash','weekRep','approvals','brProfit','budget','warn','audit','mail']},
+  admin:{groups:[['set','bm_admSet',['branches','branchCfg']],['users','bm_admUsers',['users','actlog']]],
+    order:['mhome','branches','branchCfg','users','actlog','opsGuide','mail'],ren:{branches:'bm_admGen'},hide:['users','actlog']},
+  emp:{groups:[['me','bm_empMe',['me','myRev']],['pay','bm_empPay',['mySlips','myAdv']],['att','bm_empAtt',['myAtt','myLeave']]],
+    order:['mhome','me','myRev','mySlips','myAdv','myAtt','myLeave']}};
 const bmCfg=()=>BM_CFG[S.role]||null;
 const bmOn=()=>!!bmCfg();
 const bmGroupOf=k=>{const c=bmCfg();return c?c.groups.find(g=>g[2].includes(k)):undefined};
