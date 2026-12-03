@@ -1244,3 +1244,6 @@ html.signin,html.signin body{background:#06203f !important}
 .bd-tbl td:first-child{min-width:190px;font-weight:500;position:sticky;inset-inline-start:0;background:var(--card);z-index:1}
 .bd-tbl th:first-child{position:sticky;inset-inline-start:0;background:var(--card);z-index:1}
 .bd-tbl .field{padding:6px 8px}
+
+/* the branch menu: a thin line between the daily pages and the occasional ones */
+.sidenav .bm-div{height:1px;background:var(--line,rgba(0,0,0,.1));margin:8px 12px}

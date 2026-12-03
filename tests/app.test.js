@@ -1624,7 +1624,7 @@ test('menus: indicators first, new order under orders, expiry under stock, excus
   const L = w.eval('tabsFor()');
   assert.equal(L[0].k, 'kpi', 'indicators first for the branch');
   assert.equal(L.find((x) => x.k === 'new').g, 'ord'); assert.equal(L.find((x) => x.k === 'orders').g, 'ord');
-  assert.equal(L.find((x) => x.k === 'expiry').g, 'inv');
+  assert.equal(L.find((x) => x.k === 'expiry').bm, 'inv');
   assert.ok(!L.some((x) => x.k === 'excuses'), 'excuses moved into the work schedule');
   assert.ok(w.eval('kpiCalc')(w.eval('monthKey(Date.now())')).every((r) => r.b === b), 'a branch sees its own indicators');
   d.setVal('ownerView', 'manager'); await sleep(250);
@@ -2010,7 +2010,7 @@ test('daily closing name in branches, production on the phone home, kitchen cost
   const d = driver(w), b = w.eval('S.branches')[0];
   await d.signIn('9191'); d.setVal('ownerBranch', 'branch:' + b); await sleep(250);
   assert.equal(w.eval('tabsFor()').find((x) => x.k === 'sales').l, w.eval('t')('tab_dclose'));
-  assert.ok(w.eval('MH_KEYS').branch.includes('prod') && !w.eval('MH_KEYS').branch.includes('lr'));
+  assert.ok(w.eval('MH_KEYS').branch.includes('count') && !w.eval('MH_KEYS').branch.includes('lr'));
   d.setVal('ownerView', 'central'); await sleep(250);
   assert.ok(!w.eval('tabsFor()').some((x) => x.k === 'ckCost'), 'no kitchen cost page in the kitchen');
   d.setVal('ownerView', 'finance'); await sleep(250);
@@ -2225,4 +2225,23 @@ test('approval limits: above 2,000 waits for approval and stays out of the books
   const old = Object.assign({}, x, { ap: Object.assign({}, x.ap, { lvl: 1, at: new Date(Date.now() - 3 * 864e5).toISOString() }) });
   assert.equal(w.eval('apEscalated')(old), true);
   for (const k of ['expenses', 'vouchers', 'supInvoices']) w.eval('MEMSET')(k, w.eval('MEM')(k).filter((y) => !String(y.id).startsWith('apt')));
+});
+
+test('the branch menu in nine entries: pages together under one entry with chips, the occasional ones after a line, reviews and permissions for the branch manager only', async () => {
+  const d = driver(w), b = w.eval('S.branches')[0];
+  await d.signIn('9191'); d.setVal('ownerBranch', 'branch:' + b); await sleep(250);
+  const nav = () => [...w.document.querySelectorAll('#tabsIn [data-act="tab"]')].map((x) => x.dataset.k);
+  assert.ok(nav().length <= 11, 'about nine entries in the side menu (was 22): ' + nav().join());
+  assert.ok(w.document.querySelector('#tabsIn .bm-div'), 'a line before the occasional pages');
+  d.click('[data-act="tab"][data-k="count"]');
+  const chips = [...w.document.querySelectorAll('.bm-chips [data-act="tab"]')].map((x) => x.dataset.k);
+  for (const k of ['bstock', 'prod', 'count', 'xfer', 'expiry']) assert.ok(chips.includes(k), 'stock chip ' + k);
+  d.click('[data-act="tab"][data-k="sales"]');
+  assert.ok(w.document.querySelector('.bm-chips [data-k="custody2"]'), 'custody inside the daily closing');
+  d.click('[data-act="tab"][data-k="checks"]');
+  assert.ok(w.document.querySelector('.bm-chips [data-k="blogs"]') && w.document.querySelector('.bm-chips [data-k="visits"]'), 'logs and visits inside tasks and quality');
+  assert.ok(w.eval('tabsFor()').some((x) => x.k === 'reviews') && w.eval('tabsFor()').some((x) => x.k === 'empPerm'), 'the branch code sees reviews and permissions');
+  w.eval("S.realRole=null;S.userId='U-sub'");
+  assert.ok(!w.eval('tabsFor()').some((x) => x.k === 'reviews' || x.k === 'empPerm'), 'a branch sub-user does not');
+  w.eval("S.realRole='owner';S.userId=null");
 });

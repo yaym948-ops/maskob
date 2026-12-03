@@ -53,7 +53,10 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 /** Small helpers that drive the page like a user. */
 function driver(w) {
   const $ = (sel) => { const e = w.document.querySelector(sel); if (!e) throw new Error('missing ' + sel); return e; };
-  const click = (sel) => $(sel).click();
+  const click = (sel) => { const m = /^\[data-act="tab"\]\[data-k="([^"]+)"\]$/.exec(sel);
+    /* a branch page inside a merged menu entry: open the entry, then its chip at the top of the page */
+    if (m && !w.document.querySelector(sel)) { const x = w.eval('tabsFor()').find((y) => y.k === m[1]); if (x && x.bm) { const nav = [...w.document.querySelectorAll('#tabsIn [data-act="tab"]')].find((b) => w.eval('tabsFor()').some((y) => y.k === b.dataset.k && y.bm === x.bm)); if (nav) nav.click(); } }
+    return $(sel).click(); };
   const type = (digits) => { for (const c of digits) click(`[data-act="pinKey"][data-k="${c}"]`); };
   const setVal = (id, v) => { const e = $('#' + id); e.value = v; e.dispatchEvent(new w.Event('input', { bubbles: true })); e.dispatchEvent(new w.Event('change', { bubbles: true })); };
   const signIn = async (code) => {
