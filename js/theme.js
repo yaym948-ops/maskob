@@ -49,13 +49,8 @@ function dtWrap(i){if(i._dtw)return;const p=i.parentNode;if(!p)return;const w=do
   new MutationObserver(m=>m.forEach(x=>x.addedNodes.forEach(n=>{if(n.nodeType!==1)return;if(n.matches&&n.matches('input[type=date],input[type=month]'))dtWrap(n);else scan(n)}))).observe(document.body,{childList:true,subtree:true})})();
 
 /* the branch: receiving sits inside "My orders"; operations: attendance inside the work schedule */
-{const _t=tabsFor;tabsFor=function(){const L=_t();if(S.role!=='branch')return L;const rc=L.find(x=>x.k==='tasks');if(!rc)return L;
-  return L.filter(x=>x.k!=='tasks').map(x=>x.k==='orders'?Object.assign({},x,{b:(+x.b||0)+(+rc.b||0),late:x.late||rc.late}):x)}}
+/* (2026-12) the branch receiving is its own chip under Orders again (js/bmerge.js), no second row of chips */
 {const _v=view;view=function(){
-  if(S.role==='branch'&&(S.tab==='orders'||S.tab==='tasks')){if(S.tab==='tasks'){S.tab='orders';S.ordSub='recv'}const r=S.ordSub==='recv';
-    const n=(()=>{try{const L=_tabsAll();const x=L.find(y=>y.k==='tasks');return x?+x.b||0:0}catch(e){return 0}})();
-    const bar=`<div class="filters" style="margin-bottom:8px"><button class="chip" aria-pressed="${!r}" data-act="ordSub" data-k="">${esc(t('tab_mine'))}</button><button class="chip" aria-pressed="${r}" data-act="ordSub" data-k="recv">${esc(t('tab_tasks'))}${n?' <span class="badge num">'+n+'</span>':''}</button></div>`;
-    if(r){S.tab='tasks';let h='';try{h=_v()}finally{S.tab='orders'}return bar+h}return bar+_v()}
   if(S.role==='manager'&&S.tab==='work'&&typeof attendView==='function'){const a=S.wkSub==='att';
     const bar=`<div class="filters" style="margin-bottom:8px"><button class="chip" aria-pressed="${!a}" data-act="wkSub" data-k="">${esc(t('tab_shifts'))}</button><button class="chip" aria-pressed="${a}" data-act="wkSub" data-k="att">${esc(t('tab_attend'))}</button></div>`;
     return bar+(a?attendView():_v())}

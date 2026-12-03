@@ -22,10 +22,10 @@
      (early warning, audit trail) · Mail.
    Loaded after theme.js, so it wraps every earlier tabsFor/view/navHtml. */
 const BM_CFG={
-  branch:{groups:[['home','bm_home',['mhome','kpi','opsCal']],['inv','nav_inv',['bstock','prod','count','xfer','expiry']],
-      ['close','tab_dclose',['sales','custody2']],['qual','bm_qual',['checks','blogs','visits']],['team','bm_team',['lr','forms','reviews','empPerm']]],
-    order:['mhome','kpi','opsCal','new','tasks','orders','ckOrd','bstock','prod','count','xfer','expiry','sales','custody2','checks','blogs','visits','|',
-      'lr','forms','reviews','empPerm','maint','opsGuide','mail'],
+  branch:{groups:[['home','bm_home',['mhome','kpi','opsCal']],['ord','nav_orders',['new','orders','tasks','ckOrd']],['inv','nav_inv',['bstock','prod','count','xfer','expiry']],
+      ['close','tab_dclose',['sales','custody2']],['qual','bm_qual',['checks','blogs','maint','visits']],['team','bm_team',['lr','forms','reviews','empPerm']]],
+    order:['mhome','kpi','opsCal','new','orders','tasks','ckOrd','bstock','prod','count','xfer','expiry','sales','custody2','checks','blogs','maint','visits','|',
+      'lr','forms','reviews','empPerm','opsGuide','mail'],
     mgr:['reviews','empPerm']},
   warehouse:{groups:[['in','bm_whIn',['prep','ckSupply','sched','incoming']],['inv','nav_inv',['stock','expiry']]],
     order:['mhome','prep','ckSupply','sched','incoming','stock','expiry','purReq','mail'],
@@ -63,6 +63,7 @@ const bmGroupOf=k=>{const c=bmCfg();return c?c.groups.find(g=>g[2].includes(k)):
   const O=c.order,div=O.indexOf('|'),end=div<0?O.length:div,pos=k=>{const i=O.indexOf(k);return i<0?end-.5:i};
   L=L.map((x,i)=>({x,i})).sort((a,b)=>pos(a.x.k)-pos(b.x.k)||a.i-b.i).map(o=>{const x=Object.assign({},o.x),g=bmGroupOf(x.k);
     if(g){x.bm=g[0];delete x.g}
+    if(S.role==='branch'&&x.k==='tasks')x.l=t('tab_tasks');
     if(c.hide&&c.hide.includes(x.k))x.navHide=true;
     if(x.k==='opsGuide')x.l=t('bm_guide');if(x.k==='mhome')x.l=t('bm_today');if(c.ren&&c.ren[x.k])x.l=t(c.ren[x.k]);return x});
   if(div>=0){const first=L.find(x=>pos(x.k)>div);if(first)first.bmDiv=true}return L}}

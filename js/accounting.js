@@ -212,6 +212,7 @@ function reportsView(){const[from,to]=rpPeriod(),R=rpCalc(),by=R.by,it=by==='ite
 const TBX_ROLES=['finance','manager','hr','warehouse','admin','dash','branch','marketing','purchasing','central'];
 function tblCell(c){const s=String(c.textContent||'').replace(/\s+/g,' ').trim();const a=s.replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/[,٬\s]/g,'').replace('−','-');return /^-?\d+(\.\d+)?%?$/.test(a)&&!/%$/.test(a)&&a.length<16?+a:s}
 {const _r=render;render=function(){_r.apply(this,arguments);try{if(!S.role||!TBX_ROLES.includes(S.role))return;const m=document.getElementById('main');if(!m)return;
+  if(m.querySelector('[data-act="kpXls"]'))return;   // the indicators page has its own Excel export: no second button
   m.querySelectorAll('table.tbl').forEach((tb,i)=>{if(tb.closest('.gl-e')||tb.dataset.tbx||tb.rows.length<2||tb.querySelector('input,select,textarea'))return;tb.dataset.tbx='1';const host=tb.closest('.scroll')||tb;
     const b=document.createElement('div');b.className='tbx-bar';b.innerHTML=`<button class="btn btn-ghost rp-btn tbx-btn" data-act="tblXls" data-i="${i}">⬇ ${esc(t('tbx_xls'))}</button>`;host.parentNode.insertBefore(b,host)})}catch(e){}}}
 

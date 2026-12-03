@@ -1629,7 +1629,7 @@ test('menus: indicators first, new order under orders, expiry under stock, excus
   await d.signIn('9191'); d.setVal('ownerBranch', 'branch:' + b); await sleep(250);
   const L = w.eval('tabsFor()');
   assert.equal(L[0].k, 'kpi', 'indicators first for the branch');
-  assert.equal(L.find((x) => x.k === 'new').g, 'ord'); assert.equal(L.find((x) => x.k === 'orders').g, 'ord');
+  assert.equal(L.find((x) => x.k === 'new').bm, 'ord'); assert.equal(L.find((x) => x.k === 'orders').bm, 'ord');
   assert.equal(L.find((x) => x.k === 'expiry').bm, 'inv');
   assert.ok(!L.some((x) => x.k === 'excuses'), 'excuses moved into the work schedule');
   assert.ok(w.eval('kpiCalc')(w.eval('monthKey(Date.now())')).every((r) => r.b === b), 'a branch sees its own indicators');
@@ -2001,7 +2001,7 @@ test('settings tabs per department with sub-users and a lead; department lead ad
   // branch waste with a reason
   const it = w.eval('ITEMS')[0].id;
   d.setVal('ownerBranch', 'branch:' + b); await sleep(250);
-  d.click('[data-act="tab"][data-k="prod"]'); d.click('[data-act="invWaste"]'); await sleep(20);
+  d.click('[data-act="tab"][data-k="bstock"]'); d.click('[data-act="invWaste"]'); await sleep(20);
   Object.assign(w.eval('S.hrDraft'), { item: it, qty: '2', why: 'hosp', reason: 'ضيف' }); w.eval('A.invWasteSave()'); await sleep(300);
   const m = w.eval('MEM')('bmoves').filter((x) => x.kind === 'waste' && x.item === it).pop();
   assert.ok(m && m.why === 'hosp' && m.qty === -2 && m.ref.includes(w.eval('t')('wz_hosp')), 'waste with its reason');
@@ -2074,9 +2074,10 @@ test('attendance in the work schedule, receiving inside my orders, operations ca
   const d = driver(w), b = w.eval('S.branches')[0];
   await d.signIn('9191'); d.setVal('ownerBranch', 'branch:' + b); await sleep(250);
   const ks = w.eval('tabsFor()').map((x) => x.k);
-  assert.ok(!ks.includes('tasks') && !ks.includes('attend') && ks.includes('orders'));
-  d.click('[data-act="tab"][data-k="orders"]'); d.click('[data-act="ordSub"][data-k="recv"]');
-  assert.ok(w.document.body.textContent.includes(w.eval('t')('tab_tasks')), 'receiving inside my orders');
+  assert.ok(!ks.includes('attend') && ks.includes('orders'));
+  d.click('[data-act="tab"][data-k="orders"]');
+  assert.deepEqual([...w.document.querySelectorAll('.bm-chips [data-act="tab"]')].map((x) => x.dataset.k).slice(0, 3), ['new', 'orders', 'tasks'], 'orders: new, my orders, receiving as one row of chips');
+  assert.ok(!w.document.querySelector('[data-act="ordSub"]'), 'no second row of chips');
   d.click('[data-act="tab"][data-k="lr"]'); assert.ok(w.document.querySelector('[data-act="shSub"][data-k="att"]'), 'attendance in the schedule');
   assert.equal(w.eval('roleL')('manager'), 'التشغيل');
   d.click('[data-act="tab"][data-k="new"]'); const it = w.eval('ITEMS')[0].id;
@@ -2342,4 +2343,14 @@ test('item cost: no separate page; the unit cost is typed beside each material i
   inp.value = '12.5'; inp.dispatchEvent(new w.Event('input', { bubbles: true })); inp.dispatchEvent(new w.Event('change', { bubbles: true })); await sleep(1500);
   assert.equal(w.eval('itemCost')(it), 12.5, 'saved');
   w.eval('A.icCosts()'); assert.equal(w.eval('S.tab'), 'itemsCost');
+});
+
+test('branch menu, second pass: eight entries; orders as one row of chips with receiving; maintenance in tasks and quality; no duplicate waste or Excel buttons', async () => {
+  const d = driver(w), b = w.eval('S.branches')[0];
+  await d.signIn('9191'); d.setVal('ownerBranch', 'branch:' + b); await sleep(250);
+  const nav = [...w.document.querySelectorAll('#tabsIn [data-act="tab"]')].map((x) => x.dataset.k).filter((k) => k !== 'mhome');
+  assert.equal(nav.length, 8, 'eight entries: ' + nav.join()); assert.ok(!w.document.querySelector('#tabsIn [data-act="navGrp"]'), 'no opening group left');
+  d.click('[data-act="tab"][data-k="maint"]'); assert.ok(w.document.querySelector('.bm-chips [data-k="checks"]'), 'maintenance under tasks and quality');
+  d.click('[data-act="tab"][data-k="prod"]'); assert.ok(!w.document.querySelector('#main [data-act="invWaste"]'), 'waste only from branch stock');
+  d.click('[data-act="tab"][data-k="kpi"]'); assert.ok(!w.document.querySelector('#main [data-act="tblXls"]'), 'one Excel export on the indicators');
 });
