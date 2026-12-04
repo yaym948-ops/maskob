@@ -40,8 +40,8 @@ function kpiView(){const mk=S.kpiMonth||monthKey(Date.now()),rows=kpiCalc(mk),fu
   <div class="stats">${kpi(t('kp_sales'),sar2(tot.sales)+' '+t('sar'))}${kpi(t('kp_inv'),sar2(tot.inv))}${kpi(t('kp_hours'),sar2(tot.hours))}${kpi(t('kp_splh'),tot.hours?sar2(tot.sales/tot.hours):'—')}</div>
   <div class="scroll"><table class="tbl fn-tbl"><thead><tr><th>${t('r_branch')}</th>${cols.map(([l])=>`<th>${esc(t(l))}</th>`).join('')}</tr></thead><tbody>
   ${rows.map(r=>`<tr><td><b>${esc(r.b)}</b><div class="hint">${esc(t('kp_days',{n:r.days}))}</div></td>${cols.map(([,f])=>`<td class="n">${f(r)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>
-  <div class="rp-sec"><h3>${t('kp_ranges')}</h3><div class="kpi-ranges">${Object.keys(KPI_RANGES).filter(k=>full||k==='cogs').map(k=>`<span class="tag">${esc(t('kp_'+k))}: ${KPI_RANGES[k][0]}–${KPI_RANGES[k][1]}%</span>`).join('')}</div>
-  <p class="hint">${esc(t('kp_legend'))}</p></div>
+  ${S.role==='branch'?'':`<div class="rp-sec"><h3>${t('kp_ranges')}</h3><div class="kpi-ranges">${Object.keys(KPI_RANGES).filter(k=>full||k==='cogs').map(k=>`<span class="tag">${esc(t('kp_'+k))}: ${KPI_RANGES[k][0]}–${KPI_RANGES[k][1]}%</span>`).join('')}</div>
+  <p class="hint">${esc(t('kp_legend'))}</p></div>`}
   ${best.length>1?`<div class="rp-sec"><h3>${t('kp_splhRank')}</h3><p class="hint">${esc(t('kp_splhHint'))}</p><div class="list">${best.map(r=>`<div class="oc" style="cursor:default"><span class="t" style="flex:1">${esc(r.b)}</span><span class="side"><b class="num">${esc(sar2(r.splh))}</b> ${esc(t('kp_perH'))}</span></div>`).join('')}</div></div>`:''}`}
 document.addEventListener('change',ev=>{const el=ev.target;if(el.id==='kpiMonth'&&/^\d{4}-\d{2}$/.test(el.value)){S.kpiMonth=el.value;render()}});
 EXT.tabs.push({k:'kpi',l:'tab_kpi',roles:['manager'],g:'rep',view:kpiView});

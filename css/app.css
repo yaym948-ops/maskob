@@ -1309,3 +1309,7 @@ html.signin,html.signin body{background:#06203f !important}
 .chx-anim .chb-bar.neg{transform-origin:100% 50%}[dir="rtl"] .chx-anim .chb-bar.neg{transform-origin:0 50%}
 @media (prefers-reduced-motion:reduce){.chx-anim *{animation:none!important}}
 @media (max-width:520px){.chx .ch-ax{font-size:15px}.chx-kv{font-size:22px}}
+
+/* no explanation line under page titles (a «keep» hint stays: e.g. check the VAT return before filing) */
+#main h2 + p.hint,#main .row:has(> h2) + p.hint{display:none}
+#main p.hint.keep{display:block !important}

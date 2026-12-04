@@ -161,7 +161,7 @@ function fiVatView(){const f=fiF(),P=fiVatPeriods(),list=f.vP==='m'?P.m:P.q,cur=
   const line=(b,o,bold)=>`<tr${bold?' style="font-weight:700"':''}><td class="num">${b}</td><td>${esc(t('fv_b'+b))}</td><td class="num">${o?n(o.amt):''}</td><td class="num">${o?'0':''}</td><td class="num">${o?n(o.vat):''}</td></tr>`;
   const inp=(id,v)=>`<input class="field num" id="${id}" data-in="fi" data-f="${id}" value="${esc(v)}" dir="ltr" inputmode="decimal" style="max-width:140px">`;
   const src=(l,o,none)=>`<tr><td>${esc(l)}</td><td class="num">${n(o.net!=null?o.net:o.amt)}</td><td class="num">${n(o.vat)}</td><td class="num">${none!=null?n(none):'—'}</td></tr>`;
-  return`<h2>${t('tab_fiVat')}</h2><p class="hint">${esc(t('fv_hint'))}</p>
+  return`<h2>${t('tab_fiVat')}</h2><p class="hint keep">${esc(t('fv_hint'))}</p>
     <div class="filters" style="margin:6px 0">${['q','m'].map(k=>`<button class="chip" aria-pressed="${f.vP===k}" data-act="fiVP" data-k="${k}">${esc(t('fv_'+k))}</button>`).join('')}</div>
     <div class="filters" style="margin:0 0 10px">${list.slice(0,8).map(x=>`<button class="chip" aria-pressed="${x.k===cur.k}" data-act="fiVK" data-k="${x.k}">${esc(x.l)}</button>`).join('')}</div>
     <div class="tbl-wrap"><table class="tbl"><thead><tr><th>${t('fv_box')}</th><th></th><th>${t('fv_amt')}</th><th>${t('fv_adj')}</th><th>${t('fv_vat')}</th></tr></thead><tbody>
@@ -199,7 +199,7 @@ function fiSimView(){const f=fiF(),B=fiSimBase(f.sScope);
   const p=(num(f.price)||0)/100,c=(num(f.food)||0)/100;let lose='';
   if(p>0&&!f._branch){const fixedN=N.lab+N.rent+N.other,per=B.rev*(1+p)-B.var*(1+c);if(per>0){const vol=(A.net+fixedN)/per-1;if(vol<0)lose=t('fs_lose',{p:Math.round(p*1000)/10,x:Math.round(-vol*1000)/10})}}
   const pay=inv>0?(gain>0?t('fs_payback',{n:Math.ceil(inv/gain)}):t('fs_noPayback')):'';
-  return`<h2>${t('tab_fiSim')}</h2><p class="hint">${esc(t('fs_base',{f:fiMonthL(B.from),t:fiMonthL(B.to)}))}</p>
+  return`<h2>${t('tab_fiSim')}</h2><p class="hint keep">${esc(t('fs_base',{f:fiMonthL(B.from),t:fiMonthL(B.to)}))}</p>
     <div class="box"><div class="sl-grid hr-grid">${scope}</div>
       <div style="margin-top:8px"><span class="hint">${t('fs_presets')}</span><div class="filters" style="margin-top:4px">
         ${[['price','fs_pPrice'],['rent','fs_pRent'],['emp','fs_pEmp'],['branch','fs_pBranch'],['reset','fs_pReset']].map(([k,l])=>`<button class="chip" aria-pressed="${f._preset===k}" data-act="fiPreset" data-k="${k}">${esc(t(l))}</button>`).join('')}</div></div>
