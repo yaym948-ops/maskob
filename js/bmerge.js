@@ -8,7 +8,7 @@
    The warehouse, five entries: Incoming orders (to prepare, central kitchen, schedule, returns) · Stock (stock, expiry) ·
      Purchase orders · Mail; the department's users stay as the icon on top (no menu entry).
    Finance, eleven entries: Financial summary (summary, early warning) · Approvals · Expenses and payments · Suppliers and
-     purchasing · Sales · Payroll · Items and cost · Profit and budget · Accounting, then after a line Archive · Mail.
+     purchasing · Sales · Payroll · Items and cost · Profit and budget · Accounting · Finance assistant (fiai.js), then after a line Archive · Mail.
    HR, eight entries: Employees (employees, files, documents, reviews) · Attendance and leave (attendance, leave, excuses) ·
      Requests and approvals · Pay and dues (payroll, advances, vouchers, forms) · Custody, vehicles and licences, then after
      a line Operating guide · Archive · Mail.
@@ -35,9 +35,9 @@ const BM_CFG={
     hide:['deptUsers']},
   finance:{groups:[['fhome','bm_fHome',['mhome','fsum','warn']],['pay','bm_pay',['expenses','vouchers','advances','custodyAll']],
       ['sup','bm_sup',['purReq','poMatch','supinv','suppliers','supst']],['sales','bm_sales',['salesAll','apps','menuEng']],['payroll','bm_payroll',['payroll']],
-      ['cost','bm_cost',['itemsCost','mcounts','ckCost']],['profit','bm_profit',['pnl','brProfit','budget','cash']],['acc','bm_acc',['ledger','close','assets','comply','audit']]],
+      ['cost','bm_cost',['itemsCost','mcounts','ckCost']],['profit','bm_profit',['pnl','brProfit','budget','cash']],['acc','bm_acc',['ledger','close','assets','comply','audit']],['fiai','bm_fiAi',['fiAnom','fiVat','fiSim']]],
     order:['mhome','fsum','warn','approvals','expenses','vouchers','advances','custodyAll','purReq','poMatch','supinv','suppliers','supst','salesAll','apps','menuEng',
-      'payroll','itemsCost','mcounts','ckCost','pnl','brProfit','budget','cash','ledger','close','assets','comply','audit','|','archive','mail'],
+      'payroll','itemsCost','mcounts','ckCost','pnl','brProfit','budget','cash','ledger','close','assets','comply','audit','fiAnom','fiVat','fiSim','|','archive','mail'],
     hide:['deptUsers']},
   hr:{groups:[['emps','tab_emps',['emps','empFiles','docs','reviewsAll']],['att','bm_att',['attend','leaves','excuses']],['req','bm_req',['selfReqs','approvals']],
       ['pay','bm_hrPay',['payroll','advances','vouchers','forms']],['assets','bm_hrAst',['custody','vehicles','lic']]],

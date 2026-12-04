@@ -285,8 +285,8 @@ test('finance department: expenses, supplier invoice paid by voucher, monthly su
   await d.signIn('6060');
   assert.equal(w.eval('S.role'), 'finance');
   const tabs = [...w.document.querySelectorAll('#tabsIn [data-act="tab"]')].map((b) => b.dataset.k);
-  // eleven entries: pages of one entry switch with chips at the top; the department users only as the icon on top
-  assert.equal(tabs.length, 11, 'eleven entries: ' + tabs.join());
+  // twelve entries (with the finance assistant): pages of one entry switch with chips at the top; the department users only as the icon on top
+  assert.equal(tabs.length, 12, 'twelve entries: ' + tabs.join());
   assert.deepEqual(tabs.slice(0, 2), ['fsum', 'approvals']); assert.ok(!tabs.includes('deptUsers'));
   assert.ok(w.document.querySelector('#tabsIn .bm-div'), 'a line before the archive and mail');
   assert.deepEqual([...w.eval('tabsFor()').filter((x) => x.bm === 'pay').map((x) => x.k)], ['expenses', 'vouchers', 'advances', 'custodyAll']);
