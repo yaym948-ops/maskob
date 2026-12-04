@@ -6,8 +6,8 @@
 const BK_DAYS=7;
 const BK_COLS=['orders','sales','targets','maintenance','checks','stock','stockMoves','employees','leaves','custody','advances','licenses','payroll','vouchers','forms','leaveReqs','staff','shifts',
   'expenses','supInvoices','suppliers','appPays','assets','products','recipes','invItems','bstock','bmoves','prods','bcounts','transfers','visits','pm','vehicles','pos','psales','fsales','posOrders','posShifts','journal','appInv','ads','slips','selfReq','reviews','ckItems','ckstock','ckBatches','ckSupply','ckOrders','exp','purReq','att','meet','content','ws','periods','glp','yclose','bankSt',
-  'obligations','closes','menuOff','bprinters','archive','archiveSecs','mail'];
-const BK_CONFIG=['catalog','company','costs','finance','hr','checklist','menuCats','invUnits','payMethods','posCfg','supList','foodicsMap','contact'];
+  'obligations','closes','menuOff','bprinters','archive','archiveSecs','mail','content','ads','mkPlans'];
+const BK_CONFIG=['catalog','company','costs','finance','hr','checklist','menuCats','invUnits','payMethods','posCfg','supList','foodicsMap','contact','mkOcc','mkUtm'];
 /* the archive's rules let each department read only its own documents, so a whole-collection read is refused even
    for the general manager: the archive is read one department at a time, its section names one document at a time */
 const BK_ARC=['hr','ops','fin'];

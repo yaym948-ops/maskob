@@ -17,7 +17,7 @@
      the two pages called Production become Branch production and Kitchen production, Stock becomes Warehouse stock (here only).
    Central kitchen, four entries: Branch orders · Production and recipes · Stock (kitchen stock, materials from the
      warehouse, expiry) · Mail.
-   Marketing, four entries: Indicators and analytics · Content and occasions · Ads and offers · Mail. Purchasing: purchase
+   Marketing, five entries: Indicators and analytics · Content and occasions · Ads and offers · Marketing assistant (mkai.js) · Mail. Purchasing: purchase
      orders and mail. General manager: Indicators (with the weekly report) · Approvals · Profit and budget · Oversight
      (early warning, audit trail) · Mail.
    System admin: Settings (general, branches) · Operating guide · Mail; Users and activity (accounts, activity log) opens
@@ -53,8 +53,9 @@ const BM_CFG={
     hide:['deptUsers'],ren:{prodAll:'bm_prodBr',ckProd:'bm_prodCk',stock:'bm_whStock',mhome:'bm_today'}},
   central:{groups:[['prod','bm_ckProd',['ckProd','ckProds']],['inv','nav_inv',['ckStock','ckSupply','expiry']]],
     order:['mhome','ckOrders','ckProd','ckProds','ckStock','ckSupply','expiry','mail'],hide:['deptUsers']},
-  marketing:{groups:[['kpi','bm_mkKpi',['mkKpi','mktStats']],['cont','bm_mkCont',['content','mkOcc']],['ads','bm_mkAds',['mkAds','offers']]],
-    order:['mhome','mkKpi','mktStats','content','mkOcc','mkAds','offers','mail'],hide:['deptUsers']},
+  marketing:{groups:[['kpi','bm_mkKpi',['mkKpi','mktStats']],['cont','bm_mkCont',['content','mkOcc']],['ads','bm_mkAds',['mkAds','offers']],
+      ['ai','bm_mkAi',['maWrite','maReview','maPlan','maTrack']]],
+    order:['mhome','mkKpi','mktStats','content','mkOcc','mkAds','offers','maWrite','maReview','maPlan','maTrack','mail'],hide:['deptUsers']},
   purchasing:{groups:[],order:['mhome','purReq','mail'],hide:['deptUsers']},
   dash:{groups:[['dash','tab_dash',['dash','weekRep']],['profit','bm_profit',['brProfit','budget']],['ctl','bm_ctl',['warn','audit']]],
     order:['mhome','dash','weekRep','approvals','brProfit','budget','warn','audit','mail']},

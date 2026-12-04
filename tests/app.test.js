@@ -2292,11 +2292,12 @@ test('the central kitchen menu in four entries: branch orders, production and re
   assert.ok(w.document.querySelector('.bm-chips [data-k="ckProd"]'), 'production with recipes');
 });
 
-test('marketing in four entries, purchasing in two, the general manager in five (indicators with the weekly report, approvals, profit and budget, oversight, mail)', async () => {
+test('marketing in five entries (with the marketing assistant), purchasing in two, the general manager in five (indicators with the weekly report, approvals, profit and budget, oversight, mail)', async () => {
   const d = driver(w);
   const nav = () => [...w.document.querySelectorAll('#tabsIn [data-act="tab"]')].map((x) => x.dataset.k).filter((k) => k !== 'mhome');
   await d.signIn('9191'); d.setVal('ownerView', 'marketing'); await sleep(250);
-  assert.equal(nav().length, 4, 'marketing: ' + nav().join()); assert.equal(nav()[0], 'mkKpi');
+  assert.equal(nav().length, 5, 'marketing: ' + nav().join()); assert.equal(nav()[0], 'mkKpi');
+  d.click('[data-act="tab"][data-k="maTrack"]'); assert.deepEqual([...w.document.querySelectorAll('.bm-chips [data-act="tab"]')].map((x) => x.dataset.k), ['maWrite', 'maReview', 'maPlan', 'maTrack'], 'the four assistant tools as chips');
   d.click('[data-act="tab"][data-k="offers"]'); assert.ok(w.document.querySelector('.bm-chips [data-k="mkAds"]'), 'ads and offers together');
   d.setVal('ownerView', 'purchasing'); await sleep(250);
   assert.deepEqual(nav(), ['purReq', 'mail'], 'purchasing');
