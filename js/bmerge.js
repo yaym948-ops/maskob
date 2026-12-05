@@ -3,7 +3,8 @@
    The branch, nine entries instead of twenty-two:
      daily:      Home (phone home, indicators, calendar) · Orders (new, my orders/receiving) · Stock (stock, production,
                  count, transfers, expiry) · Daily closing (sales, custody) · Tasks and quality (checks, logs, visits)
-     occasional: Team (schedule, forms, reviews, permissions) · Maintenance · Guide · Mail
+     · Team (notes and warnings, team.js)
+     occasional: Staff matters (leave request, forms, reviews, permissions) · Maintenance · Guide · Mail
      Reviews and employee permissions are for the branch manager (the branch code itself), not its sub-users.
    The warehouse, five entries: Incoming orders (to prepare, central kitchen, schedule, returns) · Stock (stock, expiry) ·
      Purchase orders · Mail; the department's users stay as the icon on top (no menu entry).
@@ -26,8 +27,8 @@
    Loaded after theme.js, so it wraps every earlier tabsFor/view/navHtml. */
 const BM_CFG={
   branch:{groups:[['home','bm_home',['mhome','kpi','opsCal']],['ord','nav_orders',['new','orders','tasks','ckOrd']],['inv','nav_inv',['bstock','prod','count','xfer','expiry']],
-      ['close','tab_dclose',['sales','custody2']],['qual','bm_qual',['checks','blogs','maint','visits']],['team','bm_team',['lr','forms','reviews','empPerm']]],
-    order:['mhome','kpi','opsCal','new','orders','tasks','ckOrd','bstock','prod','count','xfer','expiry','sales','custody2','checks','blogs','maint','visits','|',
+      ['close','tab_dclose',['sales','custody2']],['qual','bm_qual',['checks','blogs','maint','visits']],['team','bm_staffAff',['lr','forms','reviews','empPerm']]],
+    order:['mhome','kpi','opsCal','new','orders','tasks','ckOrd','bstock','prod','count','xfer','expiry','sales','custody2','checks','blogs','maint','visits','brTeam','|',
       'lr','forms','reviews','empPerm','opsGuide','mail'],
     mgr:['reviews','empPerm']},
   warehouse:{groups:[['in','bm_whIn',['prep','ckSupply','sched','incoming']],['inv','nav_inv',['stock','expiry']]],
@@ -45,10 +46,10 @@ const BM_CFG={
       '|','opsGuide','archive','mail'],
     hide:['deptUsers']},
   manager:{groups:[['rep','bm_mRep',['mhome','kpi','report','salesAll','bestBr']],['ord','nav_orders',['pending','all','poAll']],
-      ['fol','bm_mFol',['visits','blogsAll','maintAll','ckItems']],['team','bm_mTeam',['work','opsCal','reviewsAll']],
+      ['fol','bm_mFol',['visits','brWarnOps','blogsAll','maintAll','ckItems']],['team','bm_mTeam',['work','opsCal','reviewsAll']],
       ['brInv','bm_mBrInv',['bstockAll','prodAll','xferAll','expiry','stockVal']],['whck','bm_mWhCk',['stock','ckStock','ckProd']],
       ['prod','bm_mProd',['products','recipes','ckProds','pcost','menuEng','ckCost']]],
-    order:['mhome','kpi','report','salesAll','bestBr','pending','all','poAll','visits','blogsAll','maintAll','ckItems','work','opsCal','reviewsAll',
+    order:['mhome','kpi','report','salesAll','bestBr','pending','all','poAll','visits','brWarnOps','blogsAll','maintAll','ckItems','work','opsCal','reviewsAll',
       'bstockAll','prodAll','xferAll','expiry','stockVal','stock','ckStock','ckProd','products','recipes','ckProds','pcost','menuEng','ckCost','|','opsGuide','archive','mail'],
     hide:['deptUsers'],ren:{prodAll:'bm_prodBr',ckProd:'bm_prodCk',stock:'bm_whStock',mhome:'bm_today'}},
   central:{groups:[['prod','bm_ckProd',['ckProd','ckProds']],['inv','nav_inv',['ckStock','ckSupply','expiry']]],

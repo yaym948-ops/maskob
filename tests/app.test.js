@@ -2346,11 +2346,11 @@ test('item cost: no separate page; the unit cost is typed beside each material i
   w.eval('A.icCosts()'); assert.equal(w.eval('S.tab'), 'itemsCost');
 });
 
-test('branch menu, second pass: eight entries; orders as one row of chips with receiving; maintenance in tasks and quality; no duplicate waste or Excel buttons', async () => {
+test('branch menu, second pass: nine entries (the team page added); orders as one row of chips with receiving; maintenance in tasks and quality; no duplicate waste or Excel buttons', async () => {
   const d = driver(w), b = w.eval('S.branches')[0];
   await d.signIn('9191'); d.setVal('ownerBranch', 'branch:' + b); await sleep(250);
   const nav = [...w.document.querySelectorAll('#tabsIn [data-act="tab"]')].map((x) => x.dataset.k).filter((k) => k !== 'mhome');
-  assert.equal(nav.length, 8, 'eight entries: ' + nav.join()); assert.ok(!w.document.querySelector('#tabsIn [data-act="navGrp"]'), 'no opening group left');
+  assert.equal(nav.length, 9, 'nine entries: ' + nav.join()); assert.ok(!w.document.querySelector('#tabsIn [data-act="navGrp"]'), 'no opening group left');
   d.click('[data-act="tab"][data-k="maint"]'); assert.ok(w.document.querySelector('.bm-chips [data-k="checks"]'), 'maintenance under tasks and quality');
   d.click('[data-act="tab"][data-k="prod"]'); assert.ok(!w.document.querySelector('#main [data-act="invWaste"]'), 'waste only from branch stock');
   d.click('[data-act="tab"][data-k="kpi"]'); assert.ok(!w.document.querySelector('#main [data-act="tblXls"]'), 'one Excel export on the indicators');

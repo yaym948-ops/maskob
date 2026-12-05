@@ -1,7 +1,6 @@
-/* Maskob — the inspector's report and swiping the side menu.
-   - Inspector report (تقرير المفتش): from the branch logs page, the branch opens a clean page of its temperature
-     readings and cleaning rounds for a period (last 7 or 30 days, this month or last month; 30 days by default) to show
-     a municipal inspector: one table per device (day × reading times, outside the allowed range in red, missed times
+/* Maskob — the logs report and swiping the side menu.
+   - Logs report (عرض التقرير): from the branch logs page, the branch opens a clean page of its temperature
+     readings and cleaning rounds for a period (last 7 or 30 days, this month or last month; 30 days by default): one table per device (day × reading times, outside the allowed range in red, missed times
      marked) and one per cleaning area (day × rounds with the time each was done), and how many checks were done on
      time. The logs of the period are read once when the page opens (the branch screen keeps only the last 7 days live).
      Print / Save as PDF uses the company letterhead.
@@ -9,7 +8,7 @@
      screen edge on its side opens it. */
 
 Object.assign(T,{
-  br_btn:['عرض التقرير للمفتش','Report for the inspector','পরিদর্শকের জন্য রিপোর্ট','انسپکٹر کے لیے رپورٹ'],
+  br_btn:['عرض التقرير','View report','রিপোর্ট দেখুন','رپورٹ دیکھیں'],
   br_title:['سجل درجات الحرارة والنظافة','Temperature and cleaning log','তাপমাত্রা ও পরিচ্ছন্নতার লগ','درجہ حرارت اور صفائی کا ریکارڈ'],
   br_d7:['آخر 7 أيام','Last 7 days','শেষ ৭ দিন','آخری 7 دن'],br_d30:['آخر 30 يوماً','Last 30 days','শেষ ৩০ দিন','آخری 30 دن'],
   br_mThis:['هذا الشهر','This month','এই মাস','اس مہینے'],br_mLast:['الشهر الماضي','Last month','গত মাস','پچھلے مہینے'],
