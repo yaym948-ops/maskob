@@ -18,7 +18,7 @@ const GD={new:['اختر الأصناف والكميات وأرسل طلبك ل�
   poMatch:['طابق أمر الشراء والاستلام والفاتورة قبل الدفع.','Match order, receipt and invoice before paying.'],close:['قائمة الإقفال الشهري.','Monthly close checklist.'],comply:['تقويم الالتزامات ومساعد إقرار الضريبة.','Obligations calendar and VAT helper.'],
   branches:['الإعدادات: الفروع ورموز الدخول.','Settings: branches and codes.'],users:['الحسابات الشخصية.','Personal accounts.'],actlog:['سجل النشاط.','Activity log.'],catalog:['كتالوج المستودع.','Warehouse catalogue.'],payMethods:['طرق الدفع ونص الفاتورة.','Payment methods and receipt text.'],
   pos:['بيع واستلام الدفع.','Sell and take payment.'],posOrders:['طلبات اليوم: إعادة طباعة أو إلغاء.','Today\'s orders: reprint or void.'],posShift:['إغلاق الوردية وتسجيل المبيعات.','Close the shift and record sales.'],printer:['طريقة الطباعة لهذا الجهاز.','Printing on this device.'],bprinters:['طابعات الشبكة والجهاز الوسيط.','Network printers and bridge.'],
-  kds:['طلبات المطبخ: بدء التحضير ثم جاهز.','Kitchen orders: start, then ready.'],ods:['أرقام التحضير والجاهز؛ اضغط عند التسليم.','Preparing and ready numbers.'],dash:['ملخص الصباح ولوحة المدير العام.','Morning board and dashboard.']};
+  kds:['طلبات المطبخ: بدء التحضير ثم جاهز.','Kitchen orders: start, then ready.'],ods:['أرقام التحضير والجاهز؛ اضغط عند التسليم.','Preparing and ready numbers.'],dash:['مؤشرات الأداء ولوحة المدير العام.','Performance indicators and dashboard.']};
 const TRIAL={
   branch:[['أرسل طلباً من «طلب جديد»','Send an order'],['سجّل إغلاق اليوم مع صوره','Close today with photos'],['أرسل أمر شراء من «طلباتي»','Send a purchase order'],['استلم طلباً وتأكد أن المخزون زاد','Receive an order and check stock rose'],['اجرد صنفين وتأكد من الأرقام','Count two items'],['حوّل صنفاً لفرع آخر وأكّده من هناك','Transfer an item and confirm it there']],
   manager:[['اعتمد طلب الفرع','Approve a branch order'],['اعتمد أمر شراء','Approve a purchase order'],['أضف منتجاً وتكلفته','Add a product and its cost'],['سجّل زيارة وأغلقها بخصم ثم ألغه','Record a visit with a deduction, then cancel it'],['راجع لوحة المؤشرات','Review the indicators']],
@@ -28,7 +28,7 @@ const TRIAL={
   admin:[['أضف طريقة دفع','Add a payment method'],['أنشئ حساب كاشير لفرع','Create a cashier account'],['تأكد من الرقم الضريبي في بيانات الشركة','Check the VAT number']],
   cashier:[['افتح وردية بمبلغ الدرج','Open a shift'],['بع طلباً بإضافة ونقدي مع باقي','Sell with an add-on and cash change'],['اطبع الفاتورة على طابعتك','Print the invoice'],['ألغِ طلباً تجريبياً','Void a test order'],['أغلق الوردية وتأكد من ظهور المبيعات','Close the shift and check sales']],
   kitchen:[['استقبل طلباً واضغط «جاهز»','Receive an order and mark it ready']],display:[['سلّم طلباً بالضغط على رقمه','Hand over by tapping the number']],
-  dash:[['اقرأ ملخص الصباح','Read the morning board'],['نزّل نسخة احتياطية','Download a backup']]};
+  dash:[['اقرأ مؤشرات الأداء','Read the performance indicators'],['نزّل نسخة احتياطية','Download a backup']]};
 const trialState=()=>LS.get('mk.trial',{})||{};
 function guideView(){const tb=S.gdTab||'pages',role=S.role,L=(S._allTabs||tabsFor()).filter(x=>x.k!=='guide'),hidden=hiddenTabs();
   const head=`<h2>${t('tab_guide')}</h2><div class="kind" style="margin-bottom:10px">${[['pages',['صفحاتك','Your pages']],['trial',['قائمة التجربة','Trial checklist']],['menu',['تخصيص القائمة','Menu setup']]].map(([k,l])=>`<button aria-pressed="${tb===k}" data-act="gdTab" data-k="${k}">${esc(gl(l))}</button>`).join('')}</div>`;

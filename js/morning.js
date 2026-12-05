@@ -1,4 +1,4 @@
-/* Maskob — the general manager's morning board: yesterday per branch and what needs attention, on top of the dashboard. */
+/* Maskob — the general manager's morning board: yesterday per branch and what needs attention, (no longer shown on the dashboard since 2026-12). */
 function morningData(){const today=dayKey(Date.now()),y=addDays(today,-1);
   const rows=S.branches.map(b=>{const L=(S.sales||[]).filter(r=>r.branch===b),yd=L.find(r=>r.date===y);
     const prev=L.filter(r=>r.date>=addDays(y,-7)&&r.date<y),avg=prev.length?prev.reduce((s0,r)=>s0+(+r.sales||0),0)/prev.length:0;
@@ -23,7 +23,7 @@ function morningCard(){const M=morningData(),total=M.rows.reduce((s0,r)=>s0+(r.y
 /* open the page, switching the general manager's view to that department */
 A.mgGo=el=>{const role=el.dataset.role,tab=el.dataset.tab;if(role==='dash'){S.tab=tab;render();return}
   const sel=document.getElementById('ownerView');if(!sel)return;sel.value=role;sel.dispatchEvent(new Event('change',{bubbles:true}));setTimeout(()=>{S.tab=tab;render()},400)};
-if(typeof dashboardView==='function'){const _mgDash=dashboardView;dashboardView=function(){return(S.realRole==='owner'?morningCard():'')+_mgDash()}}
+/* the morning board was taken off the dashboard (2026-12); morningCard stays for reuse */
 /* the extra lists the board reads */
 function mgStart(u,onErr){if(S.role!=='dash')return;
   for(const[col,key]of[['pos','pos'],['pm','pm'],['visits','visits']])u.push(db.collection(col).onSnapshot(s=>{S[key]=s.docs.map(d=>Object.assign({},d.data(),{id:d.id}));render()},onErr))}

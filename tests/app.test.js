@@ -1327,7 +1327,7 @@ test('early warning, offer calculator, obligations and VAT helper', async () => 
 test('morning board, device alerts baseline, menu hiding, guide and trial checklist', async () => {
   const d = driver(w), S = w.eval('S'), b = w.eval('S.branches')[0];
   await d.signIn('9191'); d.setVal('ownerView', 'dash'); await sleep(200);
-  assert.ok(w.document.querySelector('.mg-card'), 'morning board on the general manager dashboard');
+  assert.ok(!w.document.querySelector('.mg-card'), 'no morning board on the general manager dashboard');
   const M = w.eval('morningData()');
   assert.equal(M.rows.length, w.eval('S.branches').length);
   // the user guide was removed from every department

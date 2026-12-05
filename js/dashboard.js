@@ -1,6 +1,7 @@
 /* Maskob — Dashboard for the general manager: the whole business on one page.
    Loaded by index.html as a classic script: files share one global scope and run in the order listed there.
    Shown when a general manager (role 'owner') picks «لوحة المؤشرات»; every card opens the department behind it. */
+Object.assign(T,{dash_perf:['مؤشرات الأداء','Performance indicators','পারফরম্যান্স সূচক','کارکردگی کے اشاریے']});
 function dashboardView(){
   const mk=monthKey(Date.now());
   // sales and targets
@@ -21,7 +22,7 @@ function dashboardView(){
   const low=stockLow().length;
   const card=(title,big,sub,go,hot)=>`<button class="dash-card ${hot?'hot':''}" data-act="dashGo" data-v="${esc(go[0])}" data-k="${esc(go[1]||'')}">
     <span class="dash-t">${esc(title)}</span><b class="num">${big}</b>${sub?`<span class="dash-s">${sub}</span>`:''}</button>`;
-  return`<div class="row" style="justify-content:space-between"><h2>${t('tab_dash')}</h2><span class="hint">${esc(monthName(mk))}</span></div>
+  return`<div class="row" style="justify-content:space-between"><h2>${t('dash_perf')}</h2><span class="hint">${esc(monthName(mk))}</span></div>
   <div class="rp-sec"><h3>${t('tab_sales')}</h3>
     <div class="dash-grid">
       ${card(t('dh_sales'),esc(sar(sales))+' <small>'+t('sar')+'</small>',target?esc(t('dh_ofTarget',{p:Math.round(sales/target*100),t:sar(target)})):esc(t('tg_none')),['manager','salesAll'])}
