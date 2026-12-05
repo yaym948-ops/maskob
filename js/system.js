@@ -110,6 +110,7 @@ function sysStart(u,onErr){u.push(db.doc('config/labels').onSnapshot(s=>{S.label
 EXT.sheets.unshift(()=>S.lblEdit?lblSheet():'',()=>S.openEc?expCatSheet():'');
 EXT.close.push(()=>{S.lblEdit=null;S.openEc=false});
 
-/* the general manager's first page always opens on the indicators */
-if(typeof dashboardView==='function'&&typeof kpiView==='function'){const _sd=dashboardView;dashboardView=function(){if(S.realRole!=='owner')return _sd();const h=_sd(),i=h.indexOf('<div class="box mg-card">');
-  const k='<div class="dash-kpi">'+kpiView()+'</div>';if(i<0)return k+h;const j=h.indexOf('</div></div>',h.indexOf('mg-chips',i));return j<0?k+h:h.slice(0,j+12)+k+h.slice(j+12)}}
+/* the general manager's branch indicators: their own page «مؤشرات الفروع» beside the dashboard (2026-12), not on it */
+Object.assign(T,{tab_dashKpi:['مؤشرات الفروع','Branch indicators','শাখার সূচক','برانچ اشاریے']});
+if(typeof kpiView==='function')EXT.tabs.push({k:'dashKpi',l:'tab_dashKpi',roles:['dash'],view:()=>'<div class="dash-kpi">'+kpiView().replace(/<h2>[^<]*<\/h2>/,'<h2>'+t('tab_dashKpi')+'</h2>')+'</div>'});
+if(typeof NAV_ICON!=='undefined')NAV_ICON.dashKpi='bars';

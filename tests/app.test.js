@@ -1368,7 +1368,8 @@ test('batch 1: renamed labels, account page/branch limits, new expense type, sig
   w.eval('SIG').fmEmp = undefined;
   assert.equal(w.eval('S.branches').join(), all.join());
   d.setVal('ownerView', 'dash'); await sleep(200);
-  assert.ok(w.document.querySelector('.dash-kpi'), 'the general manager first page shows the indicators');
+  assert.ok(!w.document.querySelector('.dash-kpi'), 'no indicators table on the general manager dashboard');
+  assert.ok(w.document.querySelector('.bm-chips [data-k="dashKpi"]'), 'branch indicators on their own page beside it');
 });
 
 test('batch 2: cash custody (closing in, invoice paid out, finance approves into expense), branch logs, excuses, monthly count', async () => {
