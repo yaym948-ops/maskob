@@ -141,3 +141,49 @@ function tmStart(u,onErr){const r=S.role,list=(q,key)=>u.push(q.onSnapshot(s=>{S
   else if(r==='emp'){let un=null;u.push(()=>{if(un)un()});
     u.push(db.doc('users/'+S.userId).onSnapshot(s=>{const id=s.exists?s.data().emp||'':'';if(un){un();un=null}S.myWarn=[];if(!id){render();return}
       un=db.collection('brWarn').where('emp','==',id).where('status','==','approved').onSnapshot(q=>{S.myWarn=q.docs.map(d=>Object.assign({},d.data(),{id:d.id}));render()},onErr)},onErr))}}
+
+/* ---------- team notes in the employee's self-service, with a device alert ----------
+   An entry named after the employee's branch lists the branch manager's notes; its count is the notes not opened yet
+   (kept on the device). A new note shows a phone/device notification (when alerts are allowed and the app is open or
+   in the background) or a message on screen. Operations gets the same kind of alert for each new branch warning. */
+Object.assign(T,{
+  tab_myTeam:['الفرع','Branch','শাখা','برانچ'],
+  tm_branchOf:['فرع {b}','{b} branch','{b} শাখা','{b} برانچ'],
+  tm_newNoteAl:['ملاحظة جديدة من مدير الفرع','New note from the branch manager','শাখা ব্যবস্থাপকের নতুন নোট','برانچ مینیجر کا نیا نوٹ'],
+  tm_newWarnAl:['إنذار جديد من فرع {b}: {n}','New warning from {b}: {n}','{b} থেকে নতুন সতর্কতা: {n}','{b} سے نئی وارننگ: {n}'],
+  tm_alHint:['فعّل إشعارات الجهاز لتصلك ملاحظات الفرع على الجوال.','Turn on device alerts to get branch notes on your phone.','শাখার নোট ফোনে পেতে ডিভাইস সতর্কতা চালু করুন।','برانچ کے نوٹس فون پر پانے کے لیے ڈیوائس الرٹس آن کریں۔']
+});
+const tmEmpB=()=>{const e=typeof ssMe==='function'?ssMe():null;return e&&e.branch||''};
+const tmSeenKey=()=>'tm.seen.'+(S.myEmpId||S.userId||'');
+const tmSeen=()=>{try{return localStorage.getItem(tmSeenKey())||''}catch(e){return''}};
+const tmUnread=()=>{const s=tmSeen();return(S.empNotes||[]).filter(n=>String(n.at)>s).length};
+function tmDevice(title,body,tag){
+  if(typeof Notification!=='undefined'&&Notification.permission==='granted'&&document.hidden){const opt={body,tag,renotify:true,icon:'maskob-wordmark.png'};
+    if(navigator.serviceWorker&&navigator.serviceWorker.ready)navigator.serviceWorker.ready.then(r=>r.showNotification(title,opt)).catch(()=>{try{new Notification(title,opt)}catch(e){}});
+    else try{new Notification(title,opt)}catch(e){}}
+  else toast(title+(body?' — '+body:''))}
+/* new records after the first load ring once */
+function tmRing(key,L,fn){const K=S._tmKnown||(S._tmKnown={}),ids=new Set(L.map(x=>x.id));
+  if(!K[key]){K[key]=ids;return}const fresh=L.filter(x=>!K[key].has(x.id));K[key]=ids;fresh.forEach(fn)}
+function tmEmpView(){const b=tmEmpB(),L=[...(S.empNotes||[])].sort((a,c)=>String(c.at).localeCompare(String(a.at))).slice(0,60);
+  const top=L[0];if(top&&String(top.at)>tmSeen())try{localStorage.setItem(tmSeenKey(),String(top.at))}catch(e){}
+  const al=typeof Notification!=='undefined'&&Notification.permission==='default'?`<div class="note-bar" style="margin-bottom:10px"><span>${esc(t('tm_alHint'))}</span> <button class="btn btn-navy rp-btn" data-act="alOn">${esc(t('al_enable'))}</button></div>`:'';
+  return`<h2>${esc(b?t('tm_branchOf',{b:placeL(b)}):t('tab_myTeam'))}</h2>${al}
+  ${L.length?L.map(n=>`<div class="box" style="margin-bottom:8px"><span class="hint">${esc(tmWhen(n))}</span>
+    ${n.text?`<p style="white-space:pre-wrap;margin:6px 0 0">${esc(n.text)}</p>`:''}${+n.photos?phBlock('teamNotes',n.id,{readOnly:true}):''}</div>`).join(''):`<div class="empty">${esc(t('tm_noNotes'))}</div>`}`}
+EXT.tabs.push({k:'myTeam',l:'tab_myTeam',roles:['emp'],view:tmEmpView,badge:()=>S.tab==='myTeam'?0:tmUnread()});
+if(typeof AL_SKIP!=='undefined'){AL_SKIP.add('myTeam');AL_SKIP.add('brWarnOps')}
+/* the entry carries the branch name; the live notes follow the employee's branch */
+{const _t=tabsFor;tabsFor=function(){const L=_t();if(S.role!=='emp')return L;tmEmpSync();const b=tmEmpB();
+  return L.map(x=>x.k==='myTeam'&&b?Object.assign({},x,{l:t('tm_branchOf',{b:placeL(b)})}):x)}}
+function tmEmpSync(){if(!S.fb)return;const b=tmEmpB();if(b===S._tmB)return;S._tmB=b;if(S._tmUn){S._tmUn();S._tmUn=null}S.empNotes=[];if(!b)return;
+  S._tmUn=db.collection('teamNotes').where('branch','==',b).onSnapshot(s=>{S.empNotes=s.docs.map(d=>Object.assign({},d.data(),{id:d.id}));
+    tmRing('notes',S.empNotes,n=>tmDevice(t('tm_branchOf',{b:placeL(b)})+' — '+t('tm_newNoteAl'),String(n.text||'').slice(0,140),'maskob-note-'+n.id));render()},()=>{})}
+{const _ld=tmLoadDemo;tmLoadDemo=function(){_ld();if(S.role==='emp'){const u=MEM('users').find(x=>x.id===S.userId),e=u&&MEM('employees').find(x=>x.id===u.emp);
+    S.empNotes=e&&e.branch?MEM('teamNotes').filter(x=>x.branch===e.branch):[];tmRing('notes',S.empNotes,n=>tmDevice(t('tm_newNoteAl'),String(n.text||'').slice(0,140),'maskob-note-'+n.id))}
+  if(S.role==='manager')tmRing('warn',tmPending(),w=>tmDevice(t('tm_newWarnAl',{b:w.branch,n:w.empName}),String(w.reason||'').slice(0,140),'maskob-warn-'+w.id))}}
+{const _st=tmStart;tmStart=function(u,onErr){S._tmKnown={};
+  if(S.role==='emp'){u.push(()=>{if(S._tmUn)S._tmUn();S._tmUn=null;S._tmB=null});return _st(u,onErr)}
+  if(S.role==='manager'){u.push(db.collection('brWarn').where('status','==','pending').onSnapshot(s=>{
+    tmRing('warn',s.docs.map(d=>Object.assign({},d.data(),{id:d.id})),w=>tmDevice(t('tm_newWarnAl',{b:w.branch,n:w.empName}),String(w.reason||'').slice(0,140),'maskob-warn-'+w.id))},onErr))}
+  return _st(u,onErr)}}

@@ -636,12 +636,15 @@ service cloud.firestore {
       }
     }
     // the branch team page (team.js): notes for the branch team, and warnings the branch manager raises for operations
+    // an employee reads the notes of the branch in their HR file (self-service)
+    function empBranch() { return get(/databases/$(db)/documents/employees/$(myEmp())).data.get('branch', '-'); }
     match /teamNotes/{id} {
-      allow read: if brOwn(resource.data.branch);
+      allow read: if brOwn(resource.data.branch) || (isEmp() && resource.data.branch == empBranch());
       allow create: if brOwn(request.resource.data.branch);
       allow delete: if brOwn(resource.data.branch);
       match /photos/{p} {
         allow read, delete: if isBranch() && resource.data.branch == myBranch();
+        allow read: if isEmp() && resource.data.branch == empBranch();
         allow create: if isBranch() && request.resource.data.branch == myBranch();
       }
     }
