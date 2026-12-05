@@ -1313,3 +1313,23 @@ html.signin,html.signin body{background:#06203f !important}
 /* no explanation line under page titles (a «keep» hint stays: e.g. check the VAT return before filing) */
 #main h2 + p.hint,#main .row:has(> h2) + p.hint{display:none}
 #main p.hint.keep{display:block !important}
+
+/* side menu in Maskob orange (2026-12): orange panel, white text and icons; the open page is a white pill with orange text.
+   Dark mode uses a deeper orange. */
+:root{--sn-bg:#e98118;--sn-hover:rgba(255,255,255,.16);--sn-ink:#a5520c}
+:root[data-theme="dark"]{--sn-bg:#9c4d0d;--sn-hover:rgba(255,255,255,.12);--sn-ink:#9c4d0d}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--sn-bg:#9c4d0d;--sn-hover:rgba(255,255,255,.12);--sn-ink:#9c4d0d}}
+.sidenav{background:var(--sn-bg) !important;color:#fff}
+.sidenav .tab,.sidenav .tab-grp,.sidenav .tab-grp.in{color:#fff !important;font-weight:600}
+.sidenav .tab .tab-ico,.sidenav .tab-ico,.sidenav .tab-ico.warm,.sidenav .tab-grp.in .tab-ico{color:#fff !important;background:transparent !important}
+.sidenav .tab:hover{background:var(--sn-hover) !important;color:#fff !important}
+.sidenav .tab[aria-selected="true"],[dir="rtl"] .sidenav .tab[aria-selected="true"]{background:#fff !important;color:var(--sn-ink) !important;font-weight:700}
+.sidenav .tab[aria-selected="true"] .tab-ico,.sidenav .tab[aria-selected="true"] .tab-ico.warm{color:var(--sn-ink) !important}
+.sidenav .tab .badge{background:#fff;color:var(--sn-ink);border:0}
+.sidenav .tab[aria-selected="true"] .badge{background:var(--sn-bg);color:#fff}
+.sidenav .tab .badge.late{background:#c62828;color:#fff}
+.sidenav .bm-div{background:rgba(255,255,255,.35)}
+.sidenav .tab-car{color:#fff !important}
+.sidenav .tab:focus-visible{outline:2px solid #fff;outline-offset:2px}
+.sidenav .tab .ic,.sidenav .tab-grp .ic{color:#fff !important}
+.sidenav .tab[aria-selected="true"] .ic{color:var(--sn-ink) !important}
