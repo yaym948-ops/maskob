@@ -187,3 +187,94 @@ function tmEmpSync(){if(!S.fb)return;const b=tmEmpB();if(b===S._tmB)return;S._tm
   if(S.role==='manager'){u.push(db.collection('brWarn').where('status','==','pending').onSnapshot(s=>{
     tmRing('warn',s.docs.map(d=>Object.assign({},d.data(),{id:d.id})),w=>tmDevice(t('tm_newWarnAl',{b:w.branch,n:w.empName}),String(w.reason||'').slice(0,140),'maskob-warn-'+w.id))},onErr))}
   return _st(u,onErr)}}
+
+/* ---------- the employee's reply to an approved warning (حق الرد) ----------
+   On their file page the employee writes one reply to each approved warning; it is kept on the warning (reply, replyAt),
+   shown to the branch, to operations on «إنذارات الفروع» and to HR on the warning form; operations and HR get an alert. */
+/* ---------- quick thanks (شكر وتقدير) ----------
+   The branch manager thanks an employee of the branch in two taps: brThanks/{id} {branch, staffId, emp, empName, text, at, by,
+   form}; an approved HR form of type 'thanks' goes to the employee's file at once, and the employee sees it on their file page
+   with a device alert. */
+Object.assign(T,{
+  tm_reply:['ردّك على الإنذار','Your reply to the warning','সতর্কতার উত্তর','وارننگ پر آپ کا جواب'],
+  tm_replyPh:['اكتب توضيحك أو ردّك، يصل للتشغيل والموارد البشرية ويُحفظ مع الإنذار.','Write your explanation; it reaches operations and HR and is kept with the warning.','আপনার ব্যাখ্যা লিখুন; এটি অপারেশন ও HR-এ যাবে।','اپنی وضاحت لکھیں؛ یہ آپریشنز اور HR تک جائے گی۔'],
+  tm_replySend:['إرسال الرد','Send reply','উত্তর পাঠান','جواب بھیجیں'],tm_replySent:['أُرسل ردّك.','Your reply was sent.','উত্তর পাঠানো হয়েছে।','جواب بھیج دیا گیا۔'],
+  tm_needReply:['اكتب الرد أولاً.','Write the reply first.','আগে উত্তর লিখুন।','پہلے جواب لکھیں۔'],
+  tm_empReply:['ردّ الموظف','Employee reply','কর্মীর উত্তর','ملازم کا جواب'],
+  tm_newReplyAl:['ردّ {n} على إنذاره','{n} replied to the warning','{n} সতর্কতার উত্তর দিয়েছেন','{n} نے وارننگ کا جواب دیا'],
+  tm_thanks:['شكر وتقدير','Thanks','ধন্যবাদ','شکریہ'],
+  tm_thanksNew:['شكر موظف','Thank an employee','কর্মীকে ধন্যবাদ','ملازم کا شکریہ'],
+  tm_thanksText:['نص الشكر','Message','বার্তা','پیغام'],
+  tm_thanksP1:['شكراً على التزامك وانضباطك','Thank you for your commitment','আপনার নিষ্ঠার জন্য ধন্যবাদ','آپ کی پابندی کا شکریہ'],
+  tm_thanksP2:['أداء مميز اليوم، الله يعطيك العافية','Great work today','আজ চমৎকার কাজ','آج بہترین کام'],
+  tm_thanksP3:['تعاملك الراقي مع العملاء محل تقدير','Your care for customers is appreciated','গ্রাহকদের প্রতি আপনার যত্ন প্রশংসনীয়','گاہکوں سے آپ کا اچھا برتاؤ قابلِ قدر ہے'],
+  tm_thanksP4:['شكراً على مساعدة زملائك','Thank you for helping your colleagues','সহকর্মীদের সাহায্যের জন্য ধন্যবাদ','ساتھیوں کی مدد کا شکریہ'],
+  tm_needThanks:['اختر الموظف واكتب الشكر.','Pick the employee and write the message.','কর্মী বাছুন ও বার্তা লিখুন।','ملازم منتخب کریں اور پیغام لکھیں۔'],
+  tm_thanksSent:['وصل الشكر للموظف وسُجّل في ملفه.','The thanks reached the employee and is in their file.','ধন্যবাদ পৌঁছেছে ও ফাইলে রাখা হয়েছে।','شکریہ پہنچ گیا اور فائل میں محفوظ ہے۔'],
+  tm_noThanks:['لا يوجد شكر بعد.','No thanks yet.','এখনো কিছু নেই।','ابھی کچھ نہیں۔'],
+  tm_newThanksAl:['شكر وتقدير من مدير الفرع','Thanks from the branch manager','শাখা ব্যবস্থাপকের ধন্যবাদ','برانچ مینیجر کی طرف سے شکریہ']
+});
+/* the branch page gets a third tab */
+{const _v=tmView;tmView=function(){if(!tmMgr()||S.tmTab!=='thanks')return _v().replace(/(<button role="tab" aria-selected="(?:true|false)" data-act="tmTab" data-k="warns">[\s\S]*?<\/button>)/,`$1<button role="tab" aria-selected="false" data-act="tmTab" data-k="thanks">${esc(t('tm_thanks'))}</button>`);
+  const tabs=`<div class="kind" role="tablist" style="margin-bottom:10px">${['notes','warns','thanks'].map(k=>`<button role="tab" aria-selected="${k==='thanks'}" data-act="tmTab" data-k="${k}">${esc(t(k==='thanks'?'tm_thanks':'tm_'+k))}${k==='warns'&&tmPending().length?` <span class="badge num">${tmPending().length}</span>`:''}</button>`).join('')}</div>`;
+  return`<h2>${t('tab_brTeam')}</h2>${tabs}${tmThanksHtml()}`};
+  const tb=EXT.tabs.find(x=>x.k==='brTeam');if(tb)tb.view=tmView}
+function tmThanksHtml(){const D=S.tmTh||(S.tmTh={staffId:'',text:''}),st=activeStaff(S.branch),L=[...(S.brThanks||[])].sort((a,b)=>String(b.at).localeCompare(String(a.at))).slice(0,40);
+  return`<div class="box" style="margin-bottom:12px"><b>${esc(t('tm_thanksNew'))}</b>
+    <label style="display:block;margin-top:6px"><span class="hint keep">${esc(t('tm_emp'))}</span><select class="field" data-in="tmTh" data-f="staffId"><option value="">${esc(t('tm_pickEmp'))}</option>${st.map(s=>`<option value="${esc(s.id)}" ${D.staffId===s.id?'selected':''}>${esc(s.name)}${s.no?' #'+esc(s.no):''}</option>`).join('')}</select></label>
+    <div class="filters" style="margin:8px 0">${['tm_thanksP1','tm_thanksP2','tm_thanksP3','tm_thanksP4'].map(k=>`<button class="chip" aria-pressed="${D.text===t(k)}" data-act="tmThPick" data-k="${k}">${esc(t(k))}</button>`).join('')}</div>
+    <label style="display:block"><span class="hint keep">${esc(t('tm_thanksText'))}</span><textarea class="field" rows="2" data-in="tmTh" data-f="text">${esc(D.text||'')}</textarea></label>
+    <div class="row" style="justify-content:flex-end;margin-top:8px"><button class="btn btn-sun" data-act="tmThSend">${esc(t('tm_send'))}</button></div></div>
+  ${L.length?L.map(x=>`<div class="box" style="margin-bottom:8px"><b>${esc(x.empName||'')}</b> <span class="hint">· ${esc(tmWhen(x))}</span><p style="white-space:pre-wrap;margin:6px 0 0">${esc(x.text||'')}</p></div>`).join(''):`<div class="empty">${esc(t('tm_noThanks'))}</div>`}`}
+/* the reply on the cards of the branch and operations */
+{const _c=tmWarnCard;tmWarnCard=function(w,ops){const h=_c(w,ops);if(!w.reply)return h;
+  return h.replace(/<\/div>$/,`<div class="note-bar" style="margin-top:8px"><b>${esc(t('tm_empReply'))}:</b> <span style="white-space:pre-wrap">${esc(w.reply)}</span> <span class="hint">· ${esc(w.replyAt?dateLabel(dayKey(new Date(w.replyAt))):'')}</span></div></div>`)}}
+/* the employee's file page: thanks first, then warnings with the reply box */
+{const _v=ssMeView;ssMeView=function(){let h=_v();const TH=[...(S.myThanks||[])].sort((a,b)=>String(b.at).localeCompare(String(a.at))),W=S.myWarn||[];
+  if(W.length){const D=S.tmRep||(S.tmRep={});
+    W.forEach(w=>{const box=w.reply?`<div class="note-bar" style="margin-top:6px"><b>${esc(t('tm_reply'))}:</b> <span style="white-space:pre-wrap">${esc(w.reply)}</span></div>`
+      :`<textarea class="field" rows="2" data-in="tmRep" data-id="${esc(w.id)}" placeholder="${esc(t('tm_replyPh'))}" style="margin-top:8px">${esc(D[w.id]||'')}</textarea>
+        <div class="row" style="justify-content:flex-end;margin-top:6px"><button class="btn btn-navy rp-btn" data-act="tmRepSend" data-id="${esc(w.id)}">${esc(t('tm_replySend'))}</button></div>`;
+      const reason=esc(w.reason||'');const i=h.indexOf(`<p style="white-space:pre-wrap;margin:6px 0 0">${reason}</p>`);
+      if(i>=0){const j=h.indexOf('</div>',i);h=h.slice(0,j)+box+h.slice(j)}})}
+  if(!TH.length)return h;
+  const sec=`<div class="rp-sec"><h3>${esc(t('tm_thanks'))}</h3>${TH.map(x=>`<div class="box" style="margin-bottom:8px">${typeof ico==='function'?ico('spark'):''} <span class="hint">${esc(tmWhen(x))} · ${esc(x.branch)}</span><p style="white-space:pre-wrap;margin:6px 0 0">${esc(x.text||'')}</p></div>`).join('')}</div>`;
+  const k=h.indexOf(`<div class="rp-sec"><h3>${esc(t('tm_myWarns'))}</h3>`);return k<0?h+sec:h.slice(0,k)+sec+h.slice(k)};
+  const tb=EXT.tabs.find(x=>x.k==='me');if(tb)tb.view=ssMeView}
+/* HR sees the reply on the warning form */
+if(typeof formSheet==='function'){const _f=formSheet;formSheet=function(){const h=_f(),f=(S.forms||[]).find(x=>x.id===S.openForm);if(!h||!f||!f.brWarn)return h;
+  const w=(S.brWarn||[]).find(x=>x.id===f.brWarn);if(!w||!w.reply)return h;
+  return h.replace('<div class="sh-foot">',`<div class="box" style="margin:0 16px 10px"><h4>${esc(t('tm_empReply'))}</h4><div dir="auto" style="white-space:pre-wrap">${esc(w.reply)}</div><div class="hint">${esc(w.replyAt?dateLabel(dayKey(new Date(w.replyAt))):'')}</div></div><div class="sh-foot">`)}}
+Object.assign(A,{
+  tmThPick(el){(S.tmTh||(S.tmTh={})).text=t(el.dataset.k);render()},
+  tmThSend(){if(!tmMgr())return;const D=S.tmTh||{},text=String(D.text||'').trim(),st=activeStaff(S.branch).find(x=>x.id===D.staffId);
+    if(!st||!text){toast(t('tm_needThanks'));return}
+    const id=hrId('T'),fid=hrId('F'),tm=nowIso();
+    guard(async()=>{await X.put('forms',fid,{branch:S.branch,staffId:st.id,emp:st.emp||'',empName:st.name,empNo:String(st.no||''),type:'thanks',date:dayKey(Date.now()),
+        reason:text,amount:null,days:null,level:null,status:'approved',by:'branch',thanks:id,createdAt:tm,decidedAt:tm});
+      await X.put('brThanks',id,{branch:S.branch,staffId:st.id,emp:st.emp||'',empName:st.name,text,at:tm,by:S.userName||'',form:fid});S.tmTh={staffId:'',text:''}},()=>t('tm_thanksSent'))},
+  tmRepSend(el){const id=el.dataset.id,w=(S.myWarn||[]).find(x=>x.id===id);if(!w||w.reply)return;const r=String((S.tmRep||{})[id]||'').trim();if(!r){toast(t('tm_needReply'));return}
+    guard(async()=>{await X.upd('brWarn',id,{reply:r,replyAt:nowIso()});if(S.tmRep)delete S.tmRep[id]},()=>t('tm_replySent'))}
+});
+document.addEventListener('input',ev=>{const el=ev.target,k=el.dataset&&el.dataset.in;if(!k)return;
+  if(k==='tmTh')(S.tmTh||(S.tmTh={}))[el.dataset.f]=el.value;
+  else if(k==='tmRep')(S.tmRep||(S.tmRep={}))[el.dataset.id]=el.value});
+document.addEventListener('change',ev=>{const el=ev.target;if(el.dataset&&el.dataset.in==='tmTh'&&el.tagName==='SELECT'){(S.tmTh||(S.tmTh={}))[el.dataset.f]=el.value;render()}});
+/* data: the branch's thanks, the employee's thanks, and HR's view of warnings for replies; alerts on new thanks and replies */
+const tmReplies=()=>(S.brWarn||[]).filter(x=>x.reply);
+{const _ld=tmLoadDemo;tmLoadDemo=function(){_ld();const r=S.role;
+  if(r==='branch')S.brThanks=MEM('brThanks').filter(x=>x.branch===S.branch);
+  if(r==='hr')S.brWarn=MEM('brWarn').filter(x=>x.status==='approved');
+  if(r==='emp'){const u=MEM('users').find(x=>x.id===S.userId),id=u&&u.emp||'';S.myThanks=id?MEM('brThanks').filter(x=>x.emp===id):[];
+    tmRing('thanks',S.myThanks,x=>tmDevice(t('tm_newThanksAl'),String(x.text||'').slice(0,140),'maskob-thanks-'+x.id))}
+  if(r==='manager'||r==='hr')tmRing('reply',tmReplies(),w=>tmDevice(t('tm_newReplyAl',{n:w.empName}),String(w.reply||'').slice(0,140),'maskob-reply-'+w.id))}}
+{const _st=tmStart;tmStart=function(u,onErr){const r=S.role,list=(q,key,after)=>u.push(q.onSnapshot(s=>{S[key]=s.docs.map(d=>Object.assign({},d.data(),{id:d.id}));if(after)after();render()},onErr));
+  const ringReply=()=>tmRing('reply',tmReplies(),w=>tmDevice(t('tm_newReplyAl',{n:w.empName}),String(w.reply||'').slice(0,140),'maskob-reply-'+w.id));
+  if(r==='branch'&&S.branch)list(db.collection('brThanks').where('branch','==',S.branch),'brThanks');
+  if(r==='hr')list(db.collection('brWarn').where('status','==','approved'),'brWarn',ringReply);
+  if(r==='manager')list(db.collection('brWarn').where('status','==','approved'),'_brWarnAp',()=>{S._brWarnApR=(S._brWarnAp||[]).filter(x=>x.reply);tmRing('reply',S._brWarnApR,w=>tmDevice(t('tm_newReplyAl',{n:w.empName}),String(w.reply||'').slice(0,140),'maskob-reply-'+w.id))});
+  if(r==='emp'){let un=null;u.push(()=>{if(un)un()});
+    u.push(db.doc('users/'+S.userId).onSnapshot(s=>{const id=s.exists?s.data().emp||'':'';if(un){un();un=null}S.myThanks=[];if(!id){render();return}
+      un=db.collection('brThanks').where('emp','==',id).onSnapshot(q=>{S.myThanks=q.docs.map(d=>Object.assign({},d.data(),{id:d.id}));
+        tmRing('thanks',S.myThanks,x=>tmDevice(t('tm_newThanksAl'),String(x.text||'').slice(0,140),'maskob-thanks-'+x.id));render()},onErr)},onErr))}
+  return _st(u,onErr)}}

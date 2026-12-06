@@ -64,8 +64,27 @@ service cloud.firestore {
 
     // codes/{hash} -> {role, branch}: lets a device find which role a code belongs to with
     // one direct read. Only fetchable by exact hash (no listing), so knowing the code is required.
+    // sign-in attempts (tries.js): at most 15 per device identity in 10 minutes; each names the code hashes it may look up
+    function triesPath() { return /databases/$(db)/documents/tries/$(request.auth.uid); }
+    function triesShape() {
+      return request.resource.data.keys().hasOnly(['n', 'since', 'at', 'hs']) && request.resource.data.at == request.time
+        && request.resource.data.hs is list && request.resource.data.hs.size() > 0 && request.resource.data.hs.size() <= 60;
+    }
+    function triedNow(h) {
+      return signedIn() && exists(triesPath()) && h in get(triesPath()).data.hs && request.time < get(triesPath()).data.at + duration.value(1, 'm');
+    }
+    match /tries/{uid} {
+      allow read: if signedIn() && request.auth.uid == uid;
+      allow create: if signedIn() && request.auth.uid == uid && triesShape()
+        && request.resource.data.n == 1 && request.resource.data.since == request.time;
+      allow update: if signedIn() && request.auth.uid == uid && triesShape()
+        && ((request.time < resource.data.since + duration.value(10, 'm') && request.resource.data.since == resource.data.since
+              && request.resource.data.n == resource.data.n + 1 && request.resource.data.n <= 15)
+          || (request.time >= resource.data.since + duration.value(10, 'm') && request.resource.data.since == request.time && request.resource.data.n == 1));
+    }
     match /codes/{h} {
-      allow get: if signedIn();
+      // only a hash of this device's last counted attempt, your own code, or an account manager checking a new code is free
+      allow get: if triedNow(h) || (valid() && (sess().h == h || sess().role in ['admin', 'owner', 'hr'] || deptLead(sess().role)));
       allow list: if false;
       allow create: if isAdmin()
         || (isMgr() && !adminSet() && request.resource.data.role == 'admin')
@@ -95,7 +114,9 @@ service cloud.firestore {
       allow create, update: if signedIn() && request.auth.uid == uid
         && exists(pinsPath())
         && request.resource.data.role in ['admin', 'manager', 'warehouse', 'branch', 'hr', 'finance', 'owner', 'cashier', 'kitchen', 'display', 'marketing', 'purchasing', 'central', 'emp']
-        && codeMatches(request.resource.data);
+        && codeMatches(request.resource.data)
+        // a new code only through a counted attempt; the same code may rewrite its session (the general manager's view)
+        && (triedNow(request.resource.data.h) || (resource != null && resource.data.h == request.resource.data.h));
     }
 
     // personal accounts: managed by the system admin only (the code hash never leaves this collection
@@ -648,11 +669,21 @@ service cloud.firestore {
         allow create: if isBranch() && request.resource.data.branch == myBranch();
       }
     }
+    // quick thanks from the branch manager to an employee of the branch (team.js)
+    match /brThanks/{id} {
+      allow read: if brOwn(resource.data.branch) || isRole('hr') || isMgr() || empOwn(resource.data);
+      allow create: if brOwn(request.resource.data.branch);
+      allow delete: if brOwn(resource.data.branch);
+    }
     match /brWarn/{id} {
       allow read: if isMgr() || isRole('hr') || brOwn(resource.data.branch) || (empOwn(resource.data) && resource.data.status == 'approved');
       allow create: if brOwn(request.resource.data.branch) && request.resource.data.status == 'pending';
       allow update: if isMgr() && resource.data.status == 'pending' && request.resource.data.status in ['approved', 'rejected']
-                    && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'decidedAt', 'decidedBy', 'opsNote', 'form']);
+                    && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'decidedAt', 'decidedBy', 'opsNote', 'form'])
+                    // the employee's one reply to an approved warning
+                    || (empOwn(resource.data) && resource.data.status == 'approved' && resource.data.get('reply', '') == ''
+                        && request.resource.data.reply is string && request.resource.data.reply.size() > 0 && request.resource.data.reply.size() <= 2000
+                        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['reply', 'replyAt']));
       allow delete: if brOwn(resource.data.branch) && resource.data.status == 'pending';
       match /photos/{p} {
         allow read: if isMgr() || isRole('hr') || (isBranch() && resource.data.branch == myBranch());
@@ -753,7 +784,9 @@ service cloud.firestore {
                     // a warning or deduction decided on a branch visit by operations goes straight to HR as approved
                     || (isMgr() && request.resource.data.by == 'ops' && request.resource.data.status == 'approved' && request.resource.data.type in ['warning', 'deduction'] && request.resource.data.visit is string)
                     // a warning a branch manager raised (brWarn), approved by operations
-                    || (isMgr() && request.resource.data.by == 'ops' && request.resource.data.status == 'approved' && request.resource.data.type == 'warning' && request.resource.data.brWarn is string);
+                    || (isMgr() && request.resource.data.by == 'ops' && request.resource.data.status == 'approved' && request.resource.data.type == 'warning' && request.resource.data.brWarn is string)
+                    // a thanks from the branch manager goes to the employee's file at once
+                    || (isBranch() && request.resource.data.branch == myBranch() && request.resource.data.by == 'branch' && request.resource.data.status == 'approved' && request.resource.data.type == 'thanks' && request.resource.data.thanks is string);
       allow update: if isRole('hr')
                     // operations may cancel a deduction it decided on a branch visit
                     || (isMgr() && resource.data.by == 'ops' && resource.data.type == 'deduction' && resource.data.status == 'approved' && request.resource.data.status == 'cancelled'
