@@ -76,17 +76,31 @@ service cloud.firestore {
     // joining links: HR makes a one-time link (7 days); the new employee, signed in anonymously without a code, reads it
     // only by its secret id (no listing), uploads up to three photos and sends their details once; then HR takes it over
     function invPath(t) { return /databases/$(db)/documents/invites/$(t); }
-    function invOpen(t) { return exists(invPath(t)) && get(invPath(t)).data.status == 'open' && request.time < get(invPath(t)).data.exp; }
+    function invOpen(t) { return exists(invPath(t)) && get(invPath(t)).data.status == 'open' && request.time < get(invPath(t)).data.exp
+      && get(invPath(t)).data.get('kind', '') != 'group'; }
+    // group link: open, not expired, and places left
+    function invG(t) { return exists(invPath(t)) && get(invPath(t)).data.get('kind', '') == 'group' && get(invPath(t)).data.status == 'open'
+      && request.time < get(invPath(t)).data.exp && get(invPath(t)).data.used < get(invPath(t)).data.max; }
+    function subPath(t, s) { return /databases/$(db)/documents/invites/$(t)/subs/$(s); }
+    function jnF(f) { return f is map && f.keys().hasOnly(['phone','email','iban','addr'])
+      && f.phone is string && f.phone.size() <= 20 && f.email is string && f.email.size() <= 120
+      && f.iban is string && f.iban.size() <= 40 && f.addr is string && f.addr.size() <= 600; }
     match /invites/{t} {
       allow list, delete: if isRole('hr');
       allow get: if isRole('hr') || (signedIn() && resource.data.status == 'open' && request.time < resource.data.exp);
       allow create: if isRole('hr') && t.size() >= 20 && request.resource.data.status == 'open'
-        && request.resource.data.keys().hasOnly(['name','branch','job','by','status','at','exp'])
+        && request.resource.data.keys().hasOnly(['name','branch','job','by','status','at','exp','kind','max','used'])
+        && (request.resource.data.get('kind', '') == ''
+          || (request.resource.data.kind == 'group' && request.resource.data.max is int && request.resource.data.max >= 1
+            && request.resource.data.max <= 200 && request.resource.data.used == 0))
         && request.resource.data.name is string && request.resource.data.name.size() > 0 && request.resource.data.name.size() <= 120
         && request.resource.data.at == request.time && request.resource.data.exp is timestamp
         && request.resource.data.exp <= request.time + duration.value(8, 'd');
       allow update: if isRole('hr')
-        || (signedIn() && resource.data.status == 'open' && request.time < resource.data.exp
+        || (signedIn() && resource.data.get('kind', '') == 'group' && resource.data.status == 'open' && request.time < resource.data.exp
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['used'])
+          && request.resource.data.used == resource.data.used + 1 && request.resource.data.used <= resource.data.max)
+        || (signedIn() && resource.data.get('kind', '') != 'group' && resource.data.status == 'open' && request.time < resource.data.exp
           && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status','f','sentAt'])
           && request.resource.data.status == 'sent' && request.resource.data.sentAt == request.time
           && request.resource.data.f is map && request.resource.data.f.keys().hasOnly(['phone','email','iban','addr'])
@@ -94,6 +108,30 @@ service cloud.firestore {
           && request.resource.data.f.email is string && request.resource.data.f.email.size() <= 120
           && request.resource.data.f.iban is string && request.resource.data.f.iban.size() <= 40
           && request.resource.data.f.addr is string && request.resource.data.f.addr.size() <= 600);
+      // one employee's request on a group link; it can be sent only together with the link's count going up by one
+      match /subs/{s} {
+        allow read, update, delete: if isRole('hr');
+        allow create: if signedIn() && invG(t) && s.size() >= 16
+          && request.resource.data.keys().hasOnly(['name','branch','job','f','status','at'])
+          && request.resource.data.status == 'sent' && request.resource.data.at == request.time
+          && request.resource.data.name is string && request.resource.data.name.size() > 0 && request.resource.data.name.size() <= 120
+          && request.resource.data.branch is string && request.resource.data.branch.size() > 0 && request.resource.data.branch.size() <= 60
+          && request.resource.data.job is string && request.resource.data.job.size() <= 80
+          && jnF(request.resource.data.f)
+          && getAfter(invPath(t)).data.used == get(invPath(t)).data.used + 1;
+        // photos go up before the request and can no longer change once it is sent
+        match /files/{k} {
+          allow read, delete: if isRole('hr');
+          allow create, update: if signedIn() && k in ['id','pass','photo'] && invG(t) && !exists(subPath(t, s))
+            && request.resource.data.keys().hasOnly(['type','parts','at']) && request.resource.data.type == 'image/jpeg'
+            && request.resource.data.parts is int && request.resource.data.parts >= 1 && request.resource.data.parts <= 4;
+          match /parts/{p} {
+            allow read, delete: if isRole('hr');
+            allow create, update: if signedIn() && p in ['p0','p1','p2','p3'] && invG(t) && !exists(subPath(t, s))
+              && request.resource.data.keys().hasOnly(['data']) && request.resource.data.data is string && request.resource.data.data.size() < 900000;
+          }
+        }
+      }
       match /files/{k} {
         allow read, delete: if isRole('hr');
         allow create, update: if signedIn() && k in ['id','pass','photo'] && invOpen(t)
@@ -106,6 +144,7 @@ service cloud.firestore {
         }
       }
     }
+    match /{path=**}/subs/{s} { allow read: if isRole('hr'); }
     match /tries/{uid} {
       allow read: if signedIn() && request.auth.uid == uid;
       allow create: if signedIn() && request.auth.uid == uid && triesShape()

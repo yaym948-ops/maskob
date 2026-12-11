@@ -3,6 +3,9 @@
    photo, IBAN, mobile, email and national address, with their consent. The first HR device that is open afterwards
    claims the submission, reads the ID and passport with Gemini (number, expiry, birth date, nationality), creates the
    employee file with the photos as attachments, removes the photos from the link and rings a device alert.
+   Group link: HR names a batch and the expected count (≤200, 7 days); each employee also writes their name and picks
+   their branch and job. Submissions wait in the links sheet; HR can change the branch or job, look at the photos,
+   then approve (creates the file in that branch) or reject (removes the data). invites/{token}/subs/{id}.
    Works on the free Firebase plan: no server code, the database rules guard every step.
    Store: invites/{token} {name,branch,job,by,at,exp,status:'open'|'sent'|'proc'|'done',f,sentAt,emp}
           invites/{token}/files/{id|pass|photo} {type,parts,at} + parts/p0.. {data} (live); localStorage in demo. */
@@ -57,6 +60,25 @@ Object.assign(T,{
   jn_gone:['هذا الرابط غير صالح أو انتهت صلاحيته أو استُخدم من قبل. اطلب رابطاً جديداً من الموارد البشرية.','This link is not valid, has expired or was already used. Ask HR for a new one.','লিংকটি অবৈধ, মেয়াদোত্তীর্ণ বা আগে ব্যবহৃত। এইচআর থেকে নতুন লিংক নিন।','یہ لنک درست نہیں، میعاد ختم یا پہلے استعمال ہو چکا۔ ایچ آر سے نیا لنک لیں۔'],
   jn_loading:['جارٍ التحميل…','Loading…','লোড হচ্ছে…','لوڈ ہو رہا ہے…'],
   jn_fail:['تعذّر الإرسال، تأكد من الاتصال وحاول مرة أخرى','Could not send. Check the connection and try again','পাঠানো যায়নি, সংযোগ দেখে আবার চেষ্টা করুন','نہیں بھیجا جا سکا، کنکشن دیکھ کر دوبارہ کوشش کریں'],
+  jn_one:['لموظف واحد','One employee','একজন কর্মী','ایک ملازم'],
+  jn_group:['رابط جماعي','Group link','গ্রুপ লিংক','گروپ لنک'],
+  jn_hintG:['رابط واحد لعدة موظفين: كل موظف يكتب اسمه ويختار فرعه ووظيفته، وتظهر الطلبات هنا لتعتمدها فيُنشأ الملف في فرعه.','One link for several employees: each writes their name and picks their branch and job; requests show here and approving one creates the file in that branch.','একাধিক কর্মীর জন্য এক লিংক: প্রত্যেকে নাম, শাখা ও পদ দেয়; অনুমোদন করলে সেই শাখায় ফাইল তৈরি হয়।','کئی ملازمین کے لیے ایک لنک: ہر ایک نام، برانچ اور عہدہ دیتا ہے؛ منظوری پر اسی برانچ میں فائل بنتی ہے۔'],
+  jn_gName:['اسم الدفعة (مثل: تعيينات ديسمبر)','Batch name (e.g. December hires)','ব্যাচের নাম','بیچ کا نام'],
+  jn_max:['عدد الموظفين المتوقع','Expected number of employees','প্রত্যাশিত কর্মী সংখ্যা','متوقع ملازمین کی تعداد'],
+  jn_needGName:['اكتب اسم الدفعة','Write the batch name','ব্যাচের নাম লিখুন','بیچ کا نام لکھیں'],
+  jn_needMax:['اكتب عدد الموظفين من 1 إلى 200','Write a number of employees from 1 to 200','১ থেকে ২০০ এর মধ্যে সংখ্যা লিখুন','1 سے 200 تک تعداد لکھیں'],
+  jn_st_grp:['استُخدم {u} من {m} · ينتهي {d}','{u} of {m} used · ends {d}','{m} এর মধ্যে {u} ব্যবহৃত · শেষ {d}','{m} میں سے {u} استعمال · ختم {d}'],
+  jn_st_grpEnd:['انتهى · استُخدم {u} من {m}','Ended · {u} of {m} used','শেষ · {m} এর মধ্যে {u}','ختم · {m} میں سے {u}'],
+  jn_msgG:['مرحباً، أكمل بيانات ملفك الوظيفي من هذا الرابط:','Hello, please complete your employee file at this link:','হ্যালো, এই লিংকে আপনার কর্মী ফাইল পূরণ করুন:','السلام علیکم، اس لنک سے اپنی ملازمت فائل مکمل کریں:'],
+  jn_pend:['بانتظار الاعتماد','Waiting for approval','অনুমোদনের অপেক্ষায়','منظوری کا انتظار'],
+  jn_photos:['عرض الصور','Show photos','ছবি দেখুন','تصاویر دیکھیں'],
+  jn_ok:['اعتماد وإنشاء الملف','Approve and create file','অনুমোদন ও ফাইল তৈরি','منظور کریں اور فائل بنائیں'],
+  jn_no:['رفض','Reject','প্রত্যাখ্যান','مسترد'],
+  jn_rejected:['تم رفض الطلب وحذف بياناته','Request rejected and its data removed','অনুরোধ বাতিল ও তথ্য মুছে ফেলা হয়েছে','درخواست مسترد اور معلومات حذف'],
+  jn_newSub:['طلب تعيين جديد','New joining request','নতুন যোগদানের অনুরোধ','نئی شمولیت کی درخواست'],
+  jn_welcomeG:['أهلاً بك','Welcome','স্বাগতম','خوش آمدید'],
+  jn_fullName:['الاسم الكامل','Full name','পূর্ণ নাম','پورا نام'],
+  jn_myBranch:['الفرع الذي تعمل فيه','The branch you work in','আপনি যে শাখায় কাজ করেন','وہ برانچ جہاں آپ کام کرتے ہیں'],
   hr_email:['البريد الإلكتروني','Email','ইমেইল','ای میল'],
   hr_addr:['العنوان الوطني','National address','জাতীয় ঠিকানা','قومی پتہ']
 });
@@ -65,7 +87,7 @@ const JN_DAYS=7,JN_FILES=['id','pass','photo'];
 const jnMs=x=>x&&typeof x.toMillis==='function'?x.toMillis():+x||0;
 const jnTok=()=>{const a=new Uint8Array(18);crypto.getRandomValues(a);return Array.from(a,b=>'abcdefghijkmnpqrstuvwxyz23456789'[b%32]).join('')};
 const jnLink=tk=>location.origin+location.pathname+'?join='+tk;
-const jnLive=x=>x.status==='open'&&jnMs(x.exp)>Date.now();
+const jnLive=x=>x.status==='open'&&jnMs(x.exp)>Date.now()&&(x.kind!=='group'||(x.used||0)<x.max);
 S.joinT=(new URLSearchParams(location.search).get('join')||'').replace(/[^a-z0-9]/g,'').slice(0,40)||null;
 
 /* ---------- storage: Firestore when live, localStorage in demo ---------- */
@@ -78,24 +100,41 @@ const JN={
     if(S.fb){const s=await db.doc('invites/'+tk).get();return s.exists?Object.assign({},s.data(),{id:tk}):null}
     return LS.get('mk.demo.invites',[]).find(x=>x.id===tk)||null;
   },
-  async putFile(tk,k,data){
+  // b = where the photos sit: 'invites/{token}' (one employee) or 'invites/{token}/subs/{id}' (group link)
+  async putFile(b,k,data){
     const parts=[];for(let i=0;i<data.length;i+=EF_PART)parts.push(data.slice(i,i+EF_PART));
-    if(S.fb){for(let i=0;i<parts.length;i++)await db.doc('invites/'+tk+'/files/'+k+'/parts/p'+i).set({data:parts[i]});
-      return db.doc('invites/'+tk+'/files/'+k).set({type:'image/jpeg',parts:parts.length,at:firebase.firestore.FieldValue.serverTimestamp()})}
-    LS.set('mk.demo.jnf.'+tk+'.'+k,data);
+    if(S.fb){for(let i=0;i<parts.length;i++)await db.doc(b+'/files/'+k+'/parts/p'+i).set({data:parts[i]});
+      return db.doc(b+'/files/'+k).set({type:'image/jpeg',parts:parts.length,at:firebase.firestore.FieldValue.serverTimestamp()})}
+    LS.set('mk.demo.jnf.'+b+'.'+k,data);
   },
-  async getFile(tk,k){
-    if(S.fb){const m=await db.doc('invites/'+tk+'/files/'+k).get();if(!m.exists)return'';let s='';
-      for(let i=0;i<(m.data().parts||1);i++){const p=await db.doc('invites/'+tk+'/files/'+k+'/parts/p'+i).get();s+=p.exists?p.data().data:''}return s}
-    return LS.get('mk.demo.jnf.'+tk+'.'+k,'')||'';
+  async getFile(b,k){
+    if(S.fb){const m=await db.doc(b+'/files/'+k).get();if(!m.exists)return'';let s='';
+      for(let i=0;i<(m.data().parts||1);i++){const p=await db.doc(b+'/files/'+k+'/parts/p'+i).get();s+=p.exists?p.data().data:''}return s}
+    return LS.get('mk.demo.jnf.'+b+'.'+k,'')||'';
   },
-  async dropFiles(tk){
+  async dropFiles(b){
     for(const k of JN_FILES){
-      if(S.fb){const m=await db.doc('invites/'+tk+'/files/'+k).get().catch(()=>null);if(!m||!m.exists)continue;
-        for(let i=0;i<(m.data().parts||1);i++)await db.doc('invites/'+tk+'/files/'+k+'/parts/p'+i).delete().catch(()=>{});
-        await db.doc('invites/'+tk+'/files/'+k).delete().catch(()=>{})}
-      else localStorage.removeItem('mk.demo.jnf.'+tk+'.'+k);
+      if(S.fb){const m=await db.doc(b+'/files/'+k).get().catch(()=>null);if(!m||!m.exists)continue;
+        for(let i=0;i<(m.data().parts||1);i++)await db.doc(b+'/files/'+k+'/parts/p'+i).delete().catch(()=>{});
+        await db.doc(b+'/files/'+k).delete().catch(()=>{})}
+      else localStorage.removeItem('mk.demo.jnf.'+b+'.'+k);
     }
+  },
+  /* group link: one employee's submission + the link's count, in one write */
+  async subAdd(tk,sid,d){
+    if(S.fb){const b=db.batch();b.set(db.doc('invites/'+tk+'/subs/'+sid),Object.assign({},d,{status:'sent',at:firebase.firestore.FieldValue.serverTimestamp()}));
+      b.update(db.doc('invites/'+tk),{used:firebase.firestore.FieldValue.increment(1)});return b.commit()}
+    LS.set('mk.demo.jnsubs',LS.get('mk.demo.jnsubs',[]).concat([Object.assign({},d,{id:sid,inv:tk,status:'sent',at:nowIso()})]));
+    LS.set('mk.demo.invites',LS.get('mk.demo.invites',[]).map(x=>x.id===tk?Object.assign({},x,{used:(x.used||0)+1}):x));
+  },
+  async subUpd(s,patch){
+    if(S.fb)return db.doc('invites/'+s.inv+'/subs/'+s.id).update(patch);
+    MEMSET('jnsubs',MEM('jnsubs').map(v=>v.id===s.id?Object.assign({},v,patch):v));xLoadDemo();render();
+  },
+  async subDel(s){
+    await JN.dropFiles('invites/'+s.inv+'/subs/'+s.id);
+    if(S.fb)return db.doc('invites/'+s.inv+'/subs/'+s.id).delete();
+    MEMSET('jnsubs',MEM('jnsubs').filter(v=>v.id!==s.id));xLoadDemo();render();
   },
   async submit(tk,f){
     if(S.fb)return db.doc('invites/'+tk).update({status:'sent',f,sentAt:firebase.firestore.FieldValue.serverTimestamp()});
@@ -114,7 +153,7 @@ const JN={
     MEMSET('invites',MEM('invites').map(v=>v.id===tk?Object.assign({},v,patch):v));xLoadDemo();render();
   },
   async del(tk){
-    await JN.dropFiles(tk);
+    await JN.dropFiles('invites/'+tk);
     if(S.fb)return db.doc('invites/'+tk).delete();
     MEMSET('invites',MEM('invites').filter(v=>v.id!==tk));xLoadDemo();render();
   }
@@ -125,18 +164,36 @@ function jnSheet(){
   if(!S.jnOpen||S.role!=='hr')return'';
   const d=S.jnDraft||{};const list=[...(S.invites||[])].sort((a,b)=>jnMs(b.at)-jnMs(a.at)||String(b.at).localeCompare(String(a.at)));
   const made=S.jnMade&&list.find(x=>x.id===S.jnMade);
-  const st=x=>x.status==='done'?t('jn_st_done'):x.status==='sent'||x.status==='proc'?t('jn_st_sent'):jnLive(x)?t('jn_st_open',{d:dmy(dayKey(jnMs(x.exp)))}):t('jn_st_exp');
-  const share=x=>`<button class="btn" data-act="jnCopy" data-id="${esc(x.id)}">${t('jn_copy')}</button><a class="btn" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent(t('jn_msg',{n:x.name})+' '+jnLink(x.id))}">${t('jn_wa')}</a>`;
-  const body=`<p class="hint">${esc(t('jn_hint'))}</p>
-  <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px">
+  const grp=x=>x.kind==='group';
+  const st=x=>grp(x)?(jnLive(x)?t('jn_st_grp',{u:x.used||0,m:x.max,d:dmy(dayKey(jnMs(x.exp)))}):t('jn_st_grpEnd',{u:x.used||0,m:x.max})):x.status==='done'?t('jn_st_done'):x.status==='sent'||x.status==='proc'?t('jn_st_sent'):jnLive(x)?t('jn_st_open',{d:dmy(dayKey(jnMs(x.exp)))}):t('jn_st_exp');
+  const share=x=>`<button class="btn" data-act="jnCopy" data-id="${esc(x.id)}">${t('jn_copy')}</button><a class="btn" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent((grp(x)?t('jn_msgG'):t('jn_msg',{n:x.name}))+' '+jnLink(x.id))}">${t('jn_wa')}</a>`;
+  const G=d.mode==='group';
+  const pend=(S.jnSubs||[]).filter(s=>s.status==='sent').sort((a,b)=>String(a.at&&a.at.seconds||a.at).localeCompare(String(b.at&&b.at.seconds||b.at)));
+  const ed=S.jnEd||{},pv=S.jnPrev||{};
+  const review=pend.length?`<h4 class="hr-sub">${t('jn_pend')} <span class="num">(${pend.length})</span></h4>${pend.map(s=>{const e=Object.assign({branch:s.branch,job:s.job},ed[s.id]);const f=s.f||{};return`<div class="card" style="padding:10px;margin-bottom:8px">
+    <div class="row" style="justify-content:space-between;flex-wrap:wrap;gap:6px"><b>${esc(s.name)}</b><span class="hint" dir="ltr">${esc(f.phone||'')} · ${esc(f.email||'')}</span></div>
+    <div class="hint">${esc(f.addr||'')}</div>
+    ${pv[s.id]?`<div class="row" style="gap:6px;margin:6px 0">${pv[s.id].filter(Boolean).map(u=>`<img src="${u}" alt="" style="max-height:110px;max-width:32%;border-radius:6px">`).join('')}</div>`:''}
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;margin-top:6px">
+      <label><span class="hint">${t('hr_branch')}</span><select class="field" id="jr-b-${esc(s.id)}" data-in="jnR" data-id="${esc(s.id)}" data-f="branch">${hrPlaces().map(p=>`<option value="${esc(p)}"${e.branch===p?' selected':''}>${esc(placeL(p))}</option>`).join('')}</select></label>
+      <label><span class="hint">${t('hr_job')}</span><input class="field" id="jr-j-${esc(s.id)}" data-in="jnR" data-id="${esc(s.id)}" data-f="job" value="${esc(e.job||'')}"></label>
+    </div>
+    <div class="row" style="margin-top:8px;gap:6px">${pv[s.id]?'':`<button class="btn" data-act="jnPrev" data-id="${esc(s.id)}">${t('jn_photos')}</button>`}<button class="btn btn-sun" data-act="jnOk" data-id="${esc(s.id)}">${t('jn_ok')}</button><button class="btn" data-act="jnNo" data-id="${esc(s.id)}">${t('jn_no')}</button></div>
+  </div>`}).join('')}`:'';
+  const body=`${review}<p class="hint">${esc(t('jn_hint'))}</p>
+  <div class="row" style="gap:6px;margin-bottom:8px"><button class="btn${G?'':' btn-sun'}" data-act="jnMode" data-m="one">${t('jn_one')}</button><button class="btn${G?' btn-sun':''}" data-act="jnMode" data-m="group">${t('jn_group')}</button></div>
+  ${G?`<p class="hint">${esc(t('jn_hintG'))}</p><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px">
+    <label><span class="hint">${t('jn_gName')}</span><input class="field" id="jn-name" data-in="jnF" data-f="name" value="${esc(d.name||'')}"></label>
+    <label><span class="hint">${t('jn_max')}</span><input class="field num" type="number" min="1" max="200" id="jn-max" data-in="jnF" data-f="max" value="${esc(d.max||'')}"></label>
+  </div>`:`<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px">
     <label><span class="hint">${t('hr_name')}</span><input class="field" id="jn-name" data-in="jnF" data-f="name" value="${esc(d.name||'')}"></label>
     <label><span class="hint">${t('hr_branch')}</span><select class="field" id="jn-branch" data-in="jnF" data-f="branch">${hrPlaces().map(p=>`<option value="${esc(p)}"${(d.branch||S.branches[0])===p?' selected':''}>${esc(placeL(p))}</option>`).join('')}</select></label>
     <label><span class="hint">${t('hr_job')}</span><input class="field" id="jn-job" data-in="jnF" data-f="job" value="${esc(d.job||'')}"></label>
-  </div>
+  </div>`}
   <div class="row" style="margin:10px 0 16px"><button class="btn btn-sun" data-act="jnMake">${t('jn_make')}</button></div>
   ${made&&jnLive(made)?`<div class="note-bar" style="display:block"><div dir="ltr" style="word-break:break-all;margin-bottom:8px" class="num">${esc(jnLink(made.id))}</div><div class="row">${share(made)}</div></div>`:''}
   <div class="jn-list">${list.length?list.map(x=>`<div class="ef-row" style="flex-wrap:wrap;gap:8px">
-    <div style="flex:1;min-width:160px"><b>${esc(x.name)}</b> <span class="hint">· ${esc(placeL(x.branch))}${x.job?' · '+esc(x.job):''}</span><div class="hint">${esc(st(x))}</div></div>
+    <div style="flex:1;min-width:160px"><b>${grp(x)?'👥 ':''}${esc(x.name)}</b> ${grp(x)?'':`<span class="hint">· ${esc(placeL(x.branch))}${x.job?' · '+esc(x.job):''}</span>`}<div class="hint">${esc(st(x))}</div></div>
     <div class="row">${jnLive(x)?share(x)+`<button class="btn" data-act="jnDel" data-id="${esc(x.id)}">${t('jn_cancel')}</button>`:x.status==='done'&&x.emp&&empById(x.emp)?`<button class="btn" data-act="jnEmp" data-id="${esc(x.emp)}">${t('jn_open')}</button>`:x.status==='open'?`<button class="btn" data-act="jnDel" data-id="${esc(x.id)}">${t('del')}</button>`:''}</div>
   </div>`).join(''):`<div class="hint">${t('jn_none')}</div>`}</div>`;
   return hrSheetWrap(t('jn_title'),body,'');
@@ -145,26 +202,40 @@ EXT.sheets.push(jnSheet);
 EXT.close.push(()=>{S.jnOpen=false;S.jnMade=null});
 document.addEventListener('input',ev=>{const el=ev.target;if(el.dataset&&el.dataset.in==='jnF'){S.jnDraft=Object.assign({},S.jnDraft,{[el.dataset.f]:el.value})}});
 document.addEventListener('change',ev=>{const el=ev.target;if(el.dataset&&el.dataset.in==='jnF'){S.jnDraft=Object.assign({},S.jnDraft,{[el.dataset.f]:el.value})}});
+['input','change'].forEach(n=>document.addEventListener(n,ev=>{const el=ev.target;if(!el.dataset||el.dataset.in!=='jnR')return;
+  const E=S.jnEd||(S.jnEd={});E[el.dataset.id]=Object.assign({},E[el.dataset.id],{[el.dataset.f]:el.value})}));
 Object.assign(A,{
   jnOpen(){S.jnOpen=true;S.jnMade=null;S.jnDraft={branch:S.hrPlace||S.branches[0]||'@office'};render()},
-  jnMake(){const d=S.jnDraft||{};const name=String(d.name||'').trim();if(!name){toast(t('jn_needName'));return}
+  jnMode(el){S.jnDraft=Object.assign({},S.jnDraft,{mode:el.dataset.m});render()},
+  jnMake(){const d=S.jnDraft||{};const name=String(d.name||'').trim();const G=d.mode==='group';
+    if(!name){toast(t(G?'jn_needGName':'jn_needName'));return}
+    const max=Math.round(+d.max);if(G&&!(max>=1&&max<=200)){toast(t('jn_needMax'));return}
     const tk=jnTok();
-    guard(async()=>{await JN.create(tk,{name,branch:d.branch||S.branches[0]||'@office',job:String(d.job||'').trim(),by:S.userName||'hr',status:'open'});
-      S.jnMade=tk;S.jnDraft={branch:d.branch};
+    guard(async()=>{await JN.create(tk,G?{name,kind:'group',max,used:0,by:S.userName||'hr',status:'open'}:{name,branch:d.branch||S.branches[0]||'@office',job:String(d.job||'').trim(),by:S.userName||'hr',status:'open'});
+      S.jnMade=tk;S.jnDraft={branch:d.branch,mode:d.mode};
       try{await navigator.clipboard.writeText(jnLink(tk));toast(t('jn_copied'))}catch(e){}},null);
   },
   async jnCopy(el){try{await navigator.clipboard.writeText(jnLink(el.dataset.id));toast(t('jn_copied'))}catch(e){prompt('',jnLink(el.dataset.id))}},
   jnDel(el){const id=el.dataset.id;if(S.confirm!=='jnDel'+id){S.confirm='jnDel'+id;toast(t('tm_sure'));render();return}
-    S.confirm=null;guard(()=>JN.del(id),null)},
+    S.confirm=null;guard(async()=>{for(const s of (S.jnSubs||[]).filter(s=>s.inv===id&&s.status==='sent'))await JN.subDel(s);await JN.del(id)},null)},
+  async jnPrev(el){const s=(S.jnSubs||[]).find(v=>v.id===el.dataset.id);if(!s)return;const b='invites/'+s.inv+'/subs/'+s.id;
+    S.jnPrev=Object.assign({},S.jnPrev,{[s.id]:await Promise.all(JN_FILES.map(k=>JN.getFile(b,k).catch(()=>'')))});render()},
+  jnOk(el){const s=(S.jnSubs||[]).find(v=>v.id===el.dataset.id);if(!s)return;
+    const e=Object.assign({branch:s.branch,job:s.job},(S.jnEd||{})[s.id]);
+    guard(async()=>{await jnBuild({id:s.id,base:'invites/'+s.inv+'/subs/'+s.id,name:s.name,branch:e.branch,job:String(e.job||'').trim(),f:s.f,sub:s})},()=>t('jn_made',{n:s.name}))},
+  jnNo(el){const id=el.dataset.id;if(S.confirm!=='jnNo'+id){S.confirm='jnNo'+id;toast(t('tm_sure'));render();return}
+    const s=(S.jnSubs||[]).find(v=>v.id===id);S.confirm=null;if(s)guard(()=>JN.subDel(s),()=>t('jn_rejected'))},
   jnEmp(el){S.jnOpen=false;A.tab({dataset:{k:'hr'}});A.hrOpen({dataset:{id:el.dataset.id}})}
 });
 /* the button beside «+ add employee» */
 {const _v=hrEmpsView;hrEmpsView=function(){const h=_v();
-  return h.replace('<button class="btn btn-sun" data-act="hrNew">',`<button class="btn" data-act="jnOpen">🔗 ${t('jn_btn')}</button><button class="btn btn-sun" data-act="hrNew">`)}}
+  const n=(S.jnSubs||[]).filter(s=>s.status==='sent').length;
+  return h.replace('<button class="btn btn-sun" data-act="hrNew">',`<button class="btn" data-act="jnOpen">🔗 ${t('jn_btn')}${n?` <span class="badge num">${n}</span>`:''}</button><button class="btn btn-sun" data-act="hrNew">`)}}
 
 /* ---------- HR: turn a received link into an employee file ---------- */
 async function jnBuild(x){
-  const f=x.f||{};const files={};for(const k of JN_FILES)files[k]=await JN.getFile(x.id,k);
+  const base=x.base||'invites/'+x.id;
+  const f=x.f||{};const files={};for(const k of JN_FILES)files[k]=await JN.getFile(base,k);
   const read={};
   for(const k of ['id','pass'])if(files[k]&&typeof readIdAI==='function'&&S.fb){try{const r=await readIdAI(files[k]);if(r)for(const [a,b] of Object.entries(r))if(a!=='kind'&&a!=='name'&&a!=='job'&&b&&!read[a])read[a]=b}catch(e){}}
   const id='E-J'+x.id.slice(0,10).toUpperCase();
@@ -175,8 +246,8 @@ async function jnBuild(x){
     const nm={id:t('jn_idPh'),pass:t('jn_passPh'),photo:t('jn_selfPh')},kd={id:'iqama',pass:'passport',photo:'other'};
     for(const k of JN_FILES)if(files[k])await EF.add(id,{kind:kd[k],name:nm[k]+'.jpg',type:'image/jpeg',size:Math.round(files[k].length*0.75)},files[k]);
   }
-  await JN.dropFiles(x.id);
-  await JN.upd(x.id,{status:'done',emp:id,f:{}});
+  await JN.dropFiles(base);
+  if(x.sub)await JN.subUpd(x.sub,{status:'done',emp:id,f:{}});else await JN.upd(x.id,{status:'done',emp:id,f:{}});
   return id;
 }
 async function jnAuto(){
@@ -192,9 +263,13 @@ async function jnAuto(){
     catch(e){try{await JN.upd(x.id,{status:'sent'})}catch(_){}}
   }}finally{S._jnBusy=false}
 }
-function jnLoadDemo(){if(S.joinT)return;S.invites=S.role==='hr'?MEM('invites'):[];if(S.role==='hr')setTimeout(jnAuto,0)}
+/* a device alert for each new group-link submission waiting for approval */
+function jnRingSubs(){if(typeof tmRing!=='function')return;tmRing('jnSubs',(S.jnSubs||[]).filter(s=>s.status==='sent'),s=>{
+  if(typeof tmDevice==='function')tmDevice(t('jn_newSub'),s.name+' · '+placeL(s.branch),'jns-'+s.id)})}
+function jnLoadDemo(){if(S.joinT)return;S.invites=S.role==='hr'?MEM('invites'):[];S.jnSubs=S.role==='hr'?MEM('jnsubs'):[];if(S.role==='hr'){jnRingSubs();setTimeout(jnAuto,0)}}
 function jnStart(u,onErr){if(S.role!=='hr')return;
-  u.push(db.collection('invites').onSnapshot(s=>{S.invites=s.docs.map(d=>Object.assign({},d.data(),{id:d.id}));render();jnAuto()},onErr))}
+  u.push(db.collection('invites').onSnapshot(s=>{S.invites=s.docs.map(d=>Object.assign({},d.data(),{id:d.id}));render();jnAuto()},onErr));
+  u.push(db.collectionGroup('subs').onSnapshot(s=>{S.jnSubs=s.docs.map(d=>Object.assign({},d.data(),{id:d.id,inv:d.ref.parent.parent.id}));jnRingSubs();render()},onErr))}
 /* keep email and address when HR edits the file later */
 {const _e=empData;empData=function(d,id){const r=_e(d,id);r.email=String(d.email??'').trim();r.addr=String(d.addr??'').trim();return r}}
 
@@ -205,7 +280,7 @@ function jnShrink(file,max){return new Promise((res,rej)=>{const url=URL.createO
   i.onerror=e=>{URL.revokeObjectURL(url);rej(e)};i.src=url})}
 async function jnLoad(){
   for(let i=0;i<120&&S.fb&&!(db&&S.uid);i++)await new Promise(r=>setTimeout(r,150));
-  try{const x=await JN.get(S.joinT);S.jnInv=x&&x.status==='open'&&jnMs(x.exp)>Date.now()?x:false}catch(e){S.jnInv=false}
+  try{const x=await JN.get(S.joinT);S.jnInv=x&&jnLive(x)?x:false}catch(e){S.jnInv=false}
   render();
 }
 function jnView(){
@@ -217,9 +292,13 @@ function jnView(){
   const pic=(k,l,opt)=>`<div class="card" style="padding:10px;text-align:center"><div class="hint" style="margin-bottom:6px">${esc(l)}${opt?` <small>(${t('jn_opt')})</small>`:''}</div>
     ${ph[k]?`<img src="${ph[k]}" alt="" style="max-width:100%;max-height:140px;border-radius:8px;display:block;margin:0 auto 6px">`:''}
     <label class="btn" style="cursor:pointer">${ph[k]?t('jn_change'):t('jn_pick')}<input type="file" accept="image/*" data-jnph="${k}" hidden></label></div>`;
+  const G=x.kind==='group';
   return`<div style="max-width:640px;margin:0 auto">
-  <h2>${esc(t('jn_welcome',{n:x.name}))}</h2>
-  <p class="hint">${esc(placeL(x.branch))}${x.job?' · '+esc(x.job):''}</p><p>${esc(t('jn_intro'))}</p>
+  ${G?`<h2>${esc(t('jn_welcomeG'))}</h2><p class="hint">${esc(x.name)}</p><p>${esc(t('jn_intro'))}</p>
+  <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px;margin-bottom:8px">${inp('name',t('jn_fullName'))}
+    <label><span class="hint">${t('jn_myBranch')}</span><select class="field" id="jv-branch" data-in="jnV" data-f="branch"><option value=""></option>${hrPlaces().map(p=>`<option value="${esc(p)}"${v.branch===p?' selected':''}>${esc(placeL(p))}</option>`).join('')}</select></label>
+    ${inp('job',t('hr_job'))}</div>`:`<h2>${esc(t('jn_welcome',{n:x.name}))}</h2>
+  <p class="hint">${esc(placeL(x.branch))}${x.job?' · '+esc(x.job):''}</p><p>${esc(t('jn_intro'))}</p>`}
   <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px;margin:12px 0">${pic('id',t('jn_idPh'))}${pic('pass',t('jn_passPh'),1)}${pic('photo',t('jn_selfPh'))}</div>
   <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px">${inp('phone',t('jn_phone'),'tel')}${inp('email',t('jn_email'),'email')}${inp('iban',t('jn_iban'))}</div>
   <h3 style="margin-top:16px">${t('jn_addr')}</h3>
@@ -237,7 +316,8 @@ document.addEventListener('change',async ev=>{const el=ev.target;
   render();
 });
 A.jnSend=async function(){
-  const v=S.jnV||{},ph=S.jnPh||{};const miss=[];
+  const v=S.jnV||{},ph=S.jnPh||{};const miss=[];const G=S.jnInv&&S.jnInv.kind==='group';
+  if(G){if(!String(v.name||'').trim())miss.push(t('jn_fullName'));if(!v.branch)miss.push(t('jn_myBranch'));if(!String(v.job||'').trim())miss.push(t('hr_job'))}
   if(!ph.id)miss.push(t('jn_idPh'));if(!ph.photo)miss.push(t('jn_selfPh'));
   [['phone','jn_phone'],['email','jn_email'],['iban','jn_iban'],['bld','jn_bld'],['street','jn_street'],['dist','jn_dist'],['city','jn_city'],['zip','jn_zip']].forEach(([k,l])=>{if(!String(v[k]||'').trim())miss.push(t(l))});
   if(!v.agree)miss.push(t('jn_agree'));
@@ -248,8 +328,10 @@ A.jnSend=async function(){
   const c=s=>String(jnDig(s)||'').trim().slice(0,120);
   const addr=[c(v.short),[c(v.bld),c(v.street)].filter(Boolean).join(' '),c(v.dist),[c(v.city),c(v.zip)].filter(Boolean).join(' '),v.extra?t('jn_extra')+' '+c(v.extra):''].filter(Boolean).join('، ');
   S.jnBusy=true;render();
-  try{for(const k of JN_FILES)if(ph[k])await JN.putFile(S.joinT,k,ph[k]);
-    await JN.submit(S.joinT,{phone,email,iban,addr});
+  try{if(G){const sid=jnTok();for(const k of JN_FILES)if(ph[k])await JN.putFile('invites/'+S.joinT+'/subs/'+sid,k,ph[k]);
+      await JN.subAdd(S.joinT,sid,{name:String(v.name).trim().replace(/\s+/g,' ').slice(0,120),branch:v.branch,job:String(v.job).trim().slice(0,80),f:{phone,email,iban,addr}})}
+    else{for(const k of JN_FILES)if(ph[k])await JN.putFile('invites/'+S.joinT,k,ph[k]);
+      await JN.submit(S.joinT,{phone,email,iban,addr})}
     S.jnSent=true;S.jnPh={};S.jnV={};
   }catch(e){toast(t('jn_fail'))}
   S.jnBusy=false;render();
