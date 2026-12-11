@@ -85,7 +85,7 @@ Object.assign(T,{
 
 const JN_DAYS=7,JN_FILES=['id','pass','photo'];
 const jnMs=x=>x&&typeof x.toMillis==='function'?x.toMillis():+x||0;
-const jnTok=()=>{const a=new Uint8Array(18);crypto.getRandomValues(a);return Array.from(a,b=>'abcdefghijkmnpqrstuvwxyz23456789'[b%32]).join('')};
+const jnTok=()=>{const a=new Uint8Array(24);crypto.getRandomValues(a);return Array.from(a,b=>'abcdefghijkmnpqrstuvwxyz23456789'[b%32]).join('')};
 const jnLink=tk=>location.origin+location.pathname+'?join='+tk;
 const jnLive=x=>x.status==='open'&&jnMs(x.exp)>Date.now()&&(x.kind!=='group'||(x.used||0)<x.max);
 S.joinT=(new URLSearchParams(location.search).get('join')||'').replace(/[^a-z0-9]/g,'').slice(0,40)||null;
