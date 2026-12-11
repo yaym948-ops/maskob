@@ -60,6 +60,17 @@ Object.assign(T,{
   jn_gone:['هذا الرابط غير صالح أو انتهت صلاحيته أو استُخدم من قبل. اطلب رابطاً جديداً من الموارد البشرية.','This link is not valid, has expired or was already used. Ask HR for a new one.','লিংকটি অবৈধ, মেয়াদোত্তীর্ণ বা আগে ব্যবহৃত। এইচআর থেকে নতুন লিংক নিন।','یہ لنک درست نہیں، میعاد ختم یا پہلے استعمال ہو چکا۔ ایچ آر سے نیا لنک لیں۔'],
   jn_loading:['جارٍ التحميل…','Loading…','লোড হচ্ছে…','لوڈ ہو رہا ہے…'],
   jn_fail:['تعذّر الإرسال، تأكد من الاتصال وحاول مرة أخرى','Could not send. Check the connection and try again','পাঠানো যায়নি, সংযোগ দেখে আবার চেষ্টা করুন','نہیں بھیجا جا سکا، کنکشن دیکھ کر دوبارہ کوشش کریں'],
+  jn_thanksT:['تم الإرسال','Sent','পাঠানো হয়েছে','بھیج دیا گیا'],
+  jn_prog:['اكتمل {d} من {n}','{d} of {n} done','{n} এর মধ্যে {d} সম্পূর্ণ','{n} میں سے {d} مکمل'],
+  jn_s1:['بياناتك','Your details','আপনার তথ্য','آپ کی معلومات'],
+  jn_s1hG:['اكتب اسمك كما في الهوية واختر فرعك','Write your name as on your ID and pick your branch','আইডির মতো নাম লিখুন ও শাখা বাছুন','شناختی کارڈ والا نام لکھیں اور برانچ چنیں'],
+  jn_s2:['الصور','Photos','ছবি','تصاویر'],
+  jn_s2h:['صوّر المستند كاملاً في مكان مضيء وبدون انعكاس','Photograph the whole document in good light, without glare','ভালো আলোতে পুরো কাগজের ছবি তুলুন','اچھی روشنی میں پوری دستاویز کی تصویر لیں'],
+  jn_s3:['التواصل والبنك','Contact and bank','যোগাযোগ ও ব্যাংক','رابطہ اور بینک'],
+  jn_s4h:['اختياري، يمكنك تركه','Optional, you can skip it','ঐচ্ছিক, বাদ দিতে পারেন','اختیاری، چھوڑ سکتے ہیں'],
+  jn_ibanPh:['شهادة الآيبان','IBAN certificate','আইবান সার্টিফিকেট','آئی بان سرٹیفکیٹ'],
+  jn_tap:['اضغط للتصوير أو الاختيار','Tap to take or choose','ছবি তুলতে বা বাছতে চাপুন','تصویر لینے یا چننے کے لیے دبائیں'],
+  jn_ibanDiff:['تنبيه: الآيبان في الشهادة ({a}) يختلف عما كتبه الموظف','Check: the IBAN on the certificate ({a}) differs from the one the employee wrote','সতর্কতা: সার্টিফিকেটের আইবান ({a}) লেখা নম্বর থেকে আলাদা','توجہ: سرٹیفکیٹ کا آئی بان ({a}) لکھے گئے سے مختلف ہے'],
   jn_one:['لموظف واحد','One employee','একজন কর্মী','ایک ملازم'],
   jn_group:['رابط جماعي','Group link','গ্রুপ লিংক','گروپ لنک'],
   jn_hintG:['رابط واحد لعدة موظفين: كل موظف يكتب اسمه ويختار فرعه ووظيفته، وتظهر الطلبات هنا لتعتمدها فيُنشأ الملف في فرعه.','One link for several employees: each writes their name and picks their branch and job; requests show here and approving one creates the file in that branch.','একাধিক কর্মীর জন্য এক লিংক: প্রত্যেকে নাম, শাখা ও পদ দেয়; অনুমোদন করলে সেই শাখায় ফাইল তৈরি হয়।','کئی ملازمین کے لیے ایک لنک: ہر ایک نام، برانچ اور عہدہ دیتا ہے؛ منظوری پر اسی برانچ میں فائل بنتی ہے۔'],
@@ -83,7 +94,7 @@ Object.assign(T,{
   hr_addr:['العنوان الوطني','National address','জাতীয় ঠিকানা','قومی پتہ']
 });
 
-const JN_DAYS=7,JN_FILES=['id','pass','photo'];
+const JN_DAYS=7,JN_FILES=['id','pass','photo','iban'];
 const jnMs=x=>x&&typeof x.toMillis==='function'?x.toMillis():+x||0;
 const jnTok=()=>{const a=new Uint8Array(24);crypto.getRandomValues(a);return Array.from(a,b=>'abcdefghijkmnpqrstuvwxyz23456789'[b%32]).join('')};
 const jnLink=tk=>location.origin+location.pathname+'?join='+tk;
@@ -238,12 +249,14 @@ async function jnBuild(x){
   const f=x.f||{};const files={};for(const k of JN_FILES)files[k]=await JN.getFile(base,k);
   const read={};
   for(const k of ['id','pass'])if(files[k]&&typeof readIdAI==='function'&&S.fb){try{const r=await readIdAI(files[k]);if(r)for(const [a,b] of Object.entries(r))if(a!=='kind'&&a!=='name'&&a!=='job'&&b&&!read[a])read[a]=b}catch(e){}}
+  let bank='',note=t('jn_note');
+  if(files.iban&&S.fb){try{const r=await jnReadIban(files.iban);if(r){bank=r.bank||'';if(r.iban&&r.iban!==normIban(f.iban||''))note+=' · '+t('jn_ibanDiff',{a:r.iban});if(!f.iban&&r.iban)f.iban=r.iban}}catch(e){}}
   const id='E-J'+x.id.slice(0,10).toUpperCase();
   if(!empById(id)){
     const draft=Object.assign({},read,{name:x.name,branch:x.branch,job:x.job||read.job||'',status:'active',
-      phone:f.phone||'',email:f.email||'',iban:f.iban||'',addr:f.addr||'',note:t('jn_note'),hire:dayKey(Date.now())});
+      phone:f.phone||'',email:f.email||'',iban:f.iban||'',addr:f.addr||'',bank,note,hire:dayKey(Date.now())});
     await X.put('employees',id,empData(draft,id));
-    const nm={id:t('jn_idPh'),pass:t('jn_passPh'),photo:t('jn_selfPh')},kd={id:'iqama',pass:'passport',photo:'other'};
+    const nm={id:t('jn_idPh'),pass:t('jn_passPh'),photo:t('jn_selfPh'),iban:t('jn_ibanPh')},kd={id:'iqama',pass:'passport',photo:'other',iban:'other'};
     for(const k of JN_FILES)if(files[k])await EF.add(id,{kind:kd[k],name:nm[k]+'.jpg',type:'image/jpeg',size:Math.round(files[k].length*0.75)},files[k]);
   }
   await JN.dropFiles(base);
@@ -270,6 +283,15 @@ function jnLoadDemo(){if(S.joinT)return;S.invites=S.role==='hr'?MEM('invites'):[
 function jnStart(u,onErr){if(S.role!=='hr')return;
   u.push(db.collection('invites').onSnapshot(s=>{S.invites=s.docs.map(d=>Object.assign({},d.data(),{id:d.id}));render();jnAuto()},onErr));
   u.push(db.collectionGroup('subs').onSnapshot(s=>{S.jnSubs=s.docs.map(d=>Object.assign({},d.data(),{id:d.id,inv:d.ref.parent.parent.id}));jnRingSubs();render()},onErr))}
+/* read the IBAN certificate with Gemini: the IBAN and the bank's name */
+const JN_IBAN_PROMPT='This photo is a bank IBAN certificate or bank letter from Saudi Arabia. Read it exactly as printed. Answer with JSON only, null for anything not printed: {"iban":string (the IBAN, letters and digits only),"bank":string (the bank name, in Arabic if printed in Arabic)}.';
+async function jnReadIban(dataUrl){if(typeof aiModel!=='function'||!S.fb)return null;const data=dataUrl.split(',')[1];
+  for(const name of AI_MODELS){if(typeof aiDead!=='undefined'&&aiDead[name])continue;
+    try{const m=await aiModel(name);const res=await Promise.race([m.generateContent([JN_IBAN_PROMPT,{inlineData:{mimeType:'image/jpeg',data}}]),new Promise((_,rej)=>setTimeout(()=>rej(new Error('timeout')),25000))]);
+      const j=JSON.parse(res.response.text().replace(/^\s*\x60\x60\x60(?:json)?|\x60\x60\x60\s*$/g,''));
+      const iban=j&&j.iban?normIban(jnDig(j.iban)):'';return{iban:ibanOk(iban)?iban:'',bank:j&&j.bank?String(j.bank).trim().slice(0,60):''}}
+    catch(e){}}
+  return null}
 /* keep email and address when HR edits the file later */
 {const _e=empData;empData=function(d,id){const r=_e(d,id);r.email=String(d.email??'').trim();r.addr=String(d.addr??'').trim();return r}}
 
@@ -284,42 +306,50 @@ async function jnLoad(){
   render();
 }
 function jnView(){
-  if(S.jnSent)return`<div class="card" style="max-width:560px;margin:30px auto;text-align:center"><h2>✓</h2><p>${esc(t('jn_thanks'))}</p></div>`;
-  if(S.jnInv==null)return`<p class="hint" style="text-align:center;margin-top:40px">${t('jn_loading')}</p>`;
-  if(!S.jnInv)return`<div class="card" style="max-width:560px;margin:30px auto"><p>${esc(t('jn_gone'))}</p></div>`;
-  const x=S.jnInv,v=S.jnV||{},ph=S.jnPh||{};
-  const inp=(k,l,type,opt)=>`<label><span class="hint">${esc(l)}${opt?` <small>(${t('jn_opt')})</small>`:''}</span><input class="field${type==='tel'?' num':''}" id="jv-${k}" data-in="jnV" data-f="${k}" type="${type||'text'}" value="${esc(v[k]||'')}"${['phone','email','iban','short','zip','bld','extra'].includes(k)?' dir="ltr"':''}></label>`;
-  const pic=(k,l,opt)=>`<div class="card" style="padding:10px;text-align:center"><div class="hint" style="margin-bottom:6px">${esc(l)}${opt?` <small>(${t('jn_opt')})</small>`:''}</div>
-    ${ph[k]?`<img src="${ph[k]}" alt="" style="max-width:100%;max-height:140px;border-radius:8px;display:block;margin:0 auto 6px">`:''}
-    <label class="btn" style="cursor:pointer">${ph[k]?t('jn_change'):t('jn_pick')}<input type="file" accept="image/*" data-jnph="${k}" hidden></label></div>`;
-  const G=x.kind==='group';
-  return`<div style="max-width:640px;margin:0 auto">
-  ${G?`<h2>${esc(t('jn_welcomeG'))}</h2><p class="hint">${esc(x.name)}</p><p>${esc(t('jn_intro'))}</p>
-  <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px;margin-bottom:8px">${inp('name',t('jn_fullName'))}
-    <label><span class="hint">${t('jn_myBranch')}</span><select class="field" id="jv-branch" data-in="jnV" data-f="branch"><option value=""></option>${hrPlaces().map(p=>`<option value="${esc(p)}"${v.branch===p?' selected':''}>${esc(placeL(p))}</option>`).join('')}</select></label>
-    ${inp('job',t('hr_job'))}</div>`:`<h2>${esc(t('jn_welcome',{n:x.name}))}</h2>
-  <p class="hint">${esc(placeL(x.branch))}${x.job?' · '+esc(x.job):''}</p><p>${esc(t('jn_intro'))}</p>`}
-  <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px;margin:12px 0">${pic('id',t('jn_idPh'))}${pic('pass',t('jn_passPh'),1)}${pic('photo',t('jn_selfPh'))}</div>
-  <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px">${inp('phone',t('jn_phone'),'tel')}${inp('email',t('jn_email'),'email')}${inp('iban',t('jn_iban'))}</div>
-  <h3 style="margin-top:16px">${t('jn_addr')}</h3>
-  <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px">${inp('short',t('jn_short'),'text',1)}${inp('bld',t('jn_bld'),'tel')}${inp('street',t('jn_street'))}${inp('dist',t('jn_dist'))}${inp('city',t('jn_city'))}${inp('zip',t('jn_zip'),'tel')}${inp('extra',t('jn_extra'),'tel',1)}</div>
-  <label class="row" style="margin:16px 0;gap:8px;align-items:flex-start"><input type="checkbox" id="jv-agree" data-in="jnV" data-f="agree"${v.agree?' checked':''}><span>${esc(t('jn_agree'))}</span></label>
-  <button class="btn btn-sun" data-act="jnSend" style="width:100%"${S.jnBusy?' disabled':''}>${S.jnBusy?t('jn_sending'):t('jn_send')}</button>
+  const wrap=h=>`<div class="jn"><div class="jn-hero">${h}</div></div>`;
+  if(S.jnSent)return wrap(`<div class="jn-done">✓</div><h1>${esc(t('jn_thanksT'))}</h1><p>${esc(t('jn_thanks'))}</p>`);
+  if(S.jnInv==null)return wrap(`<p class="hint">${t('jn_loading')}</p>`);
+  if(!S.jnInv)return wrap(`<p>${esc(t('jn_gone'))}</p>`);
+  const x=S.jnInv,v=S.jnV||{},ph=S.jnPh||{},G=x.kind==='group';
+  const has=k=>!!String(v[k]||'').trim();
+  const req1=G?['name','branch','job'].filter(has).length===3:true;
+  const req2=!!(ph.id&&ph.photo&&ph.iban),req3=has('phone')&&has('email')&&has('iban');
+  const all=[...(G?['name','branch','job'].map(has):[]),!!ph.id,!!ph.photo,!!ph.iban,has('phone'),has('email'),has('iban'),!!v.agree];
+  const done=all.filter(Boolean).length,pct=Math.round(done/all.length*100);
+  const inp=(k,l,type,opt)=>`<label class="jn-f"><span>${esc(l)}${opt?` <small>${t('jn_opt')}</small>`:''}</span><input class="field${type==='tel'?' num':''}" id="jv-${k}" data-in="jnV" data-f="${k}" type="${type||'text'}" value="${esc(v[k]||'')}"${['phone','email','iban','short','zip','bld','extra'].includes(k)?' dir="ltr"':''}${k==='iban'?' placeholder="SA00 0000 0000 0000 0000 0000"':''}${k==='phone'?' placeholder="05XXXXXXXX"':''} autocomplete="${{phone:'tel',email:'email',name:'name'}[k]||'off'}"></label>`;
+  const pic=(k,l,ic,opt)=>`<label class="jn-tile${ph[k]?' has':''}">${ph[k]?`<img src="${ph[k]}" alt="">`:`<span class="jn-ti">${ic}</span>`}
+    <span class="jn-tl">${esc(l)}${opt?` <small>${t('jn_opt')}</small>`:''}</span><span class="jn-ta">${ph[k]?t('jn_change'):t('jn_tap')}</span><input type="file" accept="image/*" data-jnph="${k}" hidden></label>`;
+  const step=(n,ok,title,hint,body)=>`<section class="jn-step${ok?' ok':''}"><div class="jn-sh"><span class="jn-n">${ok?'✓':n}</span><div><h3>${esc(title)}</h3>${hint?`<p>${esc(hint)}</p>`:''}</div></div>${body}</section>`;
+  const s1=G?`<div class="jn-g">${inp('name',t('jn_fullName'))}
+      <label class="jn-f"><span>${t('jn_myBranch')}</span><select class="field" id="jv-branch" data-in="jnV" data-f="branch"><option value="">—</option>${hrPlaces().map(p=>`<option value="${esc(p)}"${v.branch===p?' selected':''}>${esc(placeL(p))}</option>`).join('')}</select></label>
+      ${inp('job',t('hr_job'))}</div>`
+    :`<div class="jn-who"><b>${esc(x.name)}</b><span>${esc(placeL(x.branch))}${x.job?' · '+esc(x.job):''}</span></div>`;
+  return`<div class="jn">
+  <div class="jn-hero">
+    <h1>${esc(G?t('jn_welcomeG'):t('jn_welcome',{n:x.name}))}</h1><p>${esc(t('jn_intro'))}</p>
+    <div class="jn-prog" role="progressbar" aria-valuenow="${pct}" aria-valuemin="0" aria-valuemax="100"><span style="width:${pct}%"></span></div>
+    <div class="jn-pl num">${esc(t('jn_prog',{d:done,n:all.length}))}</div></div>
+  ${step(1,req1,t('jn_s1'),G?t('jn_s1hG'):'',s1)}
+  ${step(2,req2,t('jn_s2'),t('jn_s2h'),`<div class="jn-tiles">${pic('id',t('jn_idPh'),'🪪')}${pic('iban',t('jn_ibanPh'),'🏦')}${pic('photo',t('jn_selfPh'),'🙂')}${pic('pass',t('jn_passPh'),'🛂',1)}</div>`)}
+  ${step(3,req3,t('jn_s3'),'',`<div class="jn-g">${inp('phone',t('jn_phone'),'tel')}${inp('email',t('jn_email'),'email')}${inp('iban',t('jn_iban'))}</div>`)}
+  ${step(4,false,t('jn_addr'),t('jn_s4h'),`<div class="jn-g sm">${inp('short',t('jn_short'),'text',1)}${inp('bld',t('jn_bld'),'tel',1)}${inp('street',t('jn_street'),'text',1)}${inp('dist',t('jn_dist'),'text',1)}${inp('city',t('jn_city'),'text',1)}${inp('zip',t('jn_zip'),'tel',1)}${inp('extra',t('jn_extra'),'tel',1)}</div>`)}
+  <label class="jn-agree"><input type="checkbox" id="jv-agree" data-in="jnV" data-f="agree"${v.agree?' checked':''}><span>${esc(t('jn_agree'))}</span></label>
+  <div class="jn-bar"><button class="btn btn-sun" data-act="jnSend"${S.jnBusy?' disabled':''}>${S.jnBusy?t('jn_sending'):t('jn_send')}</button></div>
   </div>`;
 }
 const jnDig=s=>String(s||'').replace(/[٠-٩]/g,c=>'٠١٢٣٤٥٦٧٨٩'.indexOf(c)).replace(/[۰-۹]/g,c=>'۰۱۲۳۴۵۶۷۸۹'.indexOf(c));
 document.addEventListener('input',ev=>{const el=ev.target;if(el.dataset&&el.dataset.in==='jnV')S.jnV=Object.assign({},S.jnV,{[el.dataset.f]:el.type==='checkbox'?el.checked:el.value})});
 document.addEventListener('change',async ev=>{const el=ev.target;
-  if(el.dataset&&el.dataset.in==='jnV'){S.jnV=Object.assign({},S.jnV,{[el.dataset.f]:el.type==='checkbox'?el.checked:el.value});if(el.type==='checkbox')render();return}
+  if(el.dataset&&el.dataset.in==='jnV'){S.jnV=Object.assign({},S.jnV,{[el.dataset.f]:el.type==='checkbox'?el.checked:el.value});render();return}
   const k=el.dataset&&el.dataset.jnph;if(!k||!el.files||!el.files[0])return;
-  try{S.jnPh=Object.assign({},S.jnPh,{[k]:await jnShrink(el.files[0],S.fb?(k==='photo'?900:1800):900)})}catch(e){toast(t('m_photoFail'))}
+  try{S.jnPh=Object.assign({},S.jnPh,{[k]:await jnShrink(el.files[0],S.fb?(k==='photo'?900:1800):700)})}catch(e){toast(t('m_photoFail'))}
   render();
 });
 A.jnSend=async function(){
   const v=S.jnV||{},ph=S.jnPh||{};const miss=[];const G=S.jnInv&&S.jnInv.kind==='group';
   if(G){if(!String(v.name||'').trim())miss.push(t('jn_fullName'));if(!v.branch)miss.push(t('jn_myBranch'));if(!String(v.job||'').trim())miss.push(t('hr_job'))}
-  if(!ph.id)miss.push(t('jn_idPh'));if(!ph.photo)miss.push(t('jn_selfPh'));
-  [['phone','jn_phone'],['email','jn_email'],['iban','jn_iban'],['bld','jn_bld'],['street','jn_street'],['dist','jn_dist'],['city','jn_city'],['zip','jn_zip']].forEach(([k,l])=>{if(!String(v[k]||'').trim())miss.push(t(l))});
+  if(!ph.id)miss.push(t('jn_idPh'));if(!ph.iban)miss.push(t('jn_ibanPh'));if(!ph.photo)miss.push(t('jn_selfPh'));
+  [['phone','jn_phone'],['email','jn_email'],['iban','jn_iban']].forEach(([k,l])=>{if(!String(v[k]||'').trim())miss.push(t(l))});
   if(!v.agree)miss.push(t('jn_agree'));
   if(miss.length){toast(t('jn_need',{f:miss.join('، ')}));return}
   const phone=jnDig(v.phone).replace(/[^\d+]/g,'');if(!/^\+?\d{9,15}$/.test(phone)){toast(t('jn_badPhone'));return}
@@ -341,7 +371,7 @@ if(S.joinT){
   const _r=render;render=function(){
     applyLang();
     document.getElementById('tabs').hidden=true;document.getElementById('menuBtn').hidden=true;
-    document.getElementById('layout').classList.add('no-nav');document.getElementById('app').classList.add('signin');
+    document.getElementById('layout').classList.add('no-nav');document.getElementById('app').classList.remove('signin');document.documentElement.classList.remove('signin');document.getElementById('app').classList.add('jn-mode');
     ['who','logoutBox','cart','sheet'].forEach(i=>{const e=document.getElementById(i);if(e)e.innerHTML=''});
     const ae=document.activeElement,fid=ae&&ae.id;
     document.getElementById('main').innerHTML=jnView();

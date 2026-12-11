@@ -122,7 +122,7 @@ service cloud.firestore {
         // photos go up before the request and can no longer change once it is sent
         match /files/{k} {
           allow read, delete: if isRole('hr');
-          allow create, update: if signedIn() && k in ['id','pass','photo'] && invG(t) && !exists(subPath(t, s))
+          allow create, update: if signedIn() && k in ['id','pass','photo','iban'] && invG(t) && !exists(subPath(t, s))
             && request.resource.data.keys().hasOnly(['type','parts','at']) && request.resource.data.type == 'image/jpeg'
             && request.resource.data.parts is int && request.resource.data.parts >= 1 && request.resource.data.parts <= 4;
           match /parts/{p} {
@@ -134,7 +134,7 @@ service cloud.firestore {
       }
       match /files/{k} {
         allow read, delete: if isRole('hr');
-        allow create, update: if signedIn() && k in ['id','pass','photo'] && invOpen(t)
+        allow create, update: if signedIn() && k in ['id','pass','photo','iban'] && invOpen(t)
           && request.resource.data.keys().hasOnly(['type','parts','at']) && request.resource.data.type == 'image/jpeg'
           && request.resource.data.parts is int && request.resource.data.parts >= 1 && request.resource.data.parts <= 4;
         match /parts/{p} {
