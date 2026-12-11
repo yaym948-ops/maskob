@@ -95,6 +95,7 @@ function empSheet(){
     ${hrIn('name',t('hr_name'))}${hrIn('no',t('hr_no'),'text','dir="ltr"')}
     ${hrSel('branch',t('hr_branch'),hrPlaces().map(p=>[p,placeL(p)]))}${hrIn('job',t('hr_job'))}
     ${hrIn('nat',t('hr_nat'))}${hrIn('phone',t('hr_phone'),'tel')}
+    ${hrIn('email',t('hr_email'),'email','dir="ltr"')}${hrIn('addr',t('hr_addr'))}
     ${hrIn('idNo',t('hr_id'),'tel')}${hrIn('idExp',t('hr_idExp'),'date')}
     ${hrIn('passNo',t('hr_passNo'),'text','dir="ltr"')}${hrIn('passExp',t('hr_passExp'),'date')}${hrIn('birth',t('hr_birth'),'date')}
     ${hrIn('healthExp',t('hr_health'),'date')}${hrIn('contractEnd',t('hr_contract'),'date')}

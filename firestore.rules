@@ -73,6 +73,39 @@ service cloud.firestore {
     function triedNow(h) {
       return signedIn() && exists(triesPath()) && h in get(triesPath()).data.hs && request.time < get(triesPath()).data.at + duration.value(1, 'm');
     }
+    // joining links: HR makes a one-time link (7 days); the new employee, signed in anonymously without a code, reads it
+    // only by its secret id (no listing), uploads up to three photos and sends their details once; then HR takes it over
+    function invPath(t) { return /databases/$(db)/documents/invites/$(t); }
+    function invOpen(t) { return exists(invPath(t)) && get(invPath(t)).data.status == 'open' && request.time < get(invPath(t)).data.exp; }
+    match /invites/{t} {
+      allow list, delete: if isRole('hr');
+      allow get: if isRole('hr') || (signedIn() && resource.data.status == 'open' && request.time < resource.data.exp);
+      allow create: if isRole('hr') && t.size() >= 20 && request.resource.data.status == 'open'
+        && request.resource.data.keys().hasOnly(['name','branch','job','by','status','at','exp'])
+        && request.resource.data.name is string && request.resource.data.name.size() > 0 && request.resource.data.name.size() <= 120
+        && request.resource.data.at == request.time && request.resource.data.exp is timestamp
+        && request.resource.data.exp <= request.time + duration.value(8, 'd');
+      allow update: if isRole('hr')
+        || (signedIn() && resource.data.status == 'open' && request.time < resource.data.exp
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status','f','sentAt'])
+          && request.resource.data.status == 'sent' && request.resource.data.sentAt == request.time
+          && request.resource.data.f is map && request.resource.data.f.keys().hasOnly(['phone','email','iban','addr'])
+          && request.resource.data.f.phone is string && request.resource.data.f.phone.size() <= 20
+          && request.resource.data.f.email is string && request.resource.data.f.email.size() <= 120
+          && request.resource.data.f.iban is string && request.resource.data.f.iban.size() <= 40
+          && request.resource.data.f.addr is string && request.resource.data.f.addr.size() <= 600);
+      match /files/{k} {
+        allow read, delete: if isRole('hr');
+        allow create, update: if signedIn() && k in ['id','pass','photo'] && invOpen(t)
+          && request.resource.data.keys().hasOnly(['type','parts','at']) && request.resource.data.type == 'image/jpeg'
+          && request.resource.data.parts is int && request.resource.data.parts >= 1 && request.resource.data.parts <= 4;
+        match /parts/{p} {
+          allow read, delete: if isRole('hr');
+          allow create, update: if signedIn() && p in ['p0','p1','p2','p3'] && invOpen(t)
+            && request.resource.data.keys().hasOnly(['data']) && request.resource.data.data is string && request.resource.data.data.size() < 900000;
+        }
+      }
+    }
     match /tries/{uid} {
       allow read: if signedIn() && request.auth.uid == uid;
       allow create: if signedIn() && request.auth.uid == uid && triesShape()
