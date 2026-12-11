@@ -151,7 +151,7 @@ service cloud.firestore {
         && request.resource.data.n == 1 && request.resource.data.since == request.time;
       allow update: if signedIn() && request.auth.uid == uid && triesShape()
         && ((request.time < resource.data.since + duration.value(10, 'm') && request.resource.data.since == resource.data.since
-              && request.resource.data.n == resource.data.n + 1 && request.resource.data.n <= 15)
+              && request.resource.data.n == resource.data.n + 1 && request.resource.data.n <= 30)
           || (request.time >= resource.data.since + duration.value(10, 'm') && request.resource.data.since == request.time && request.resource.data.n == 1));
     }
     match /codes/{h} {

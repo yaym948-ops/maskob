@@ -1,14 +1,14 @@
 /* Maskob — a sign-in attempt limit kept by the database, not the browser (2026-12).
    Before a typed code (or one opened with the fingerprint) is checked, the device records the attempt in
    tries/{uid} {n, since, at, hs}: hs are the code hashes this attempt may look up. The rules allow
-   - at most TRY_MAX attempts in a TRY_WIN window per signed-in device identity (a page refresh does not reset it),
+   - at most TRY_MAX (30) attempts in a TRY_WIN window per signed-in device identity (a page refresh does not reset it),
    - reading codes/{h} only for a hash of the last attempt (within a minute), for your own session's code, or for the
      account managers who check that a new code is free,
    - a new session only for a hash of the last attempt (or the same code the session already has).
    The local lock (5 wrong codes → 30 seconds) is now kept on the device across a refresh as well.
    Limit: clearing the site's data gives a new anonymous identity; Firebase limits how fast those can be made, and
    App Check enforcement in the Firebase console would close it further. */
-const TRY_MAX=15,TRY_WIN=10*60*1000;
+const TRY_MAX=30,TRY_WIN=10*60*1000;
 Object.assign(T,{
   try_lock:['محاولات كثيرة من هذا الجهاز. انتظر حتى {t} ثم حاول مجدداً.','Too many attempts from this device. Wait until {t} and try again.','এই ডিভাইস থেকে অনেক চেষ্টা। {t} পর্যন্ত অপেক্ষা করুন।','اس ڈیوائس سے بہت زیادہ کوششیں۔ {t} تک انتظار کریں۔']
 });
@@ -32,11 +32,18 @@ async function tryBump(hs){
   S.lockUntil=Math.max(S.lockUntil||0,since?since.toMillis()+TRY_WIN:Date.now()+TRY_WIN);tryKeep();setTimeout(render,Math.max(0,S.lockUntil-Date.now())+200);
   return false}
 /* every code check goes through the limit first */
-{const _f=findCode;findCode=async function(pin){if(!S.fb)return _f(pin);
-  const keys=['u',...DEPTS,...(S.branches||[]).map(b=>'branch:'+b)];
-  const hs=[...new Set(await Promise.all(keys.map(k=>hashPin(k,pin))))].slice(0,60);
-  if(!await tryBump(hs)){if(S.pad)S.pad.err=t('try_lock',{t:tryHM(S.lockUntil)});return null}
-  return _f(pin)}}
+/* Checks run one after another: the pad checks a 6-digit code after the 4th, 5th and 6th digit, and overlapping
+   checks overwrote each other's attempt record, so the last (right) code was refused. A check whose digits were
+   already typed past is skipped without counting an attempt. */
+let tryChain=Promise.resolve();
+{const _f=findCode;findCode=function(pin){if(!S.fb)return _f(pin);
+  const run=async()=>{
+    if(S.pad&&S.pad.val&&S.pad.val!==pin)return null;
+    const keys=['u',...DEPTS,...(S.branches||[]).map(b=>'branch:'+b)];
+    const hs=[...new Set(await Promise.all(keys.map(k=>hashPin(k,pin))))].slice(0,60);
+    if(!await tryBump(hs)){if(S.pad)S.pad.err=t('try_lock',{t:tryHM(S.lockUntil)});return null}
+    return _f(pin)};
+  const p=tryChain.then(run,run);tryChain=p.catch(()=>{});return p}}
 /* a session for a code not checked through findCode (first-time setup) records its own attempt */
 {const _s=Store.fbTrySession.bind(Store);Store.fbTrySession=async function(role,branch,h,user,name){
   if(S.fb&&!(S._triedHs||[]).includes(h)&&!await tryBump([h]))return false;return _s(role,branch,h,user,name)}}
